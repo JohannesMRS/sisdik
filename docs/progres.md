@@ -2,7 +2,7 @@
 
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
-**Fase aktif:** Phase 3 — Student Module
+**Fase aktif:** Phase 4 — Lecturer Module
 **Terakhir diperbarui:** 2026-11-29
 
 ## Status Fase
@@ -11,7 +11,7 @@
 | 1 | Foundation | ✅ Selesai | [phase-1](phases/phase-1-foundation.md) |
 | 2 | Authentication & Security | ✅ Selesai | [phase-2](phases/phase-2-auth-security.md) |
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
-| 4 | Lecturer Module | ⬜ Belum | [phase-4](phases/phase-4-lecturer-module.md) |
+| 4 | Lecturer Module | 🟡 Berjalan | [phase-4](phases/phase-4-lecturer-module.md) |
 | 5 | Biometric Security | ⬜ Belum | [phase-5](phases/phase-5-biometric.md) |
 | 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
 
@@ -36,6 +36,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 ## Yang Sedang Dikerjakan
 - Phase 2: backend auth/session/password dan Flutter auth A1–A5 telah diimplementasikan serta diuji otomatis. Backend 14/14 test lulus dan Flutter analyze/2 widget test lulus. Akun 2405102086 berhasil diuji login dan ganti password; logout/expiry, lupa password end-to-end, dan role lintas endpoint belum terverifikasi penuh.
 - Phase 3: API dan layar mahasiswa telah diimplementasikan; spesifikasi S1–S7 ditambahkan ke `docs/ui-screens.md`. Backend 26/26 test lulus; Flutter analyze tidak menemukan issue dan 2 widget test lulus. Verifikasi upload mencakup PDF/DOCX/ZIP valid, batas 10 MB, `.exe`, konten palsu, deadline, revisi versi, UUID, URL statis, dan proteksi NIM/IPK. Alur login, navigasi, upload, dan perubahan status sudah berhasil diuji pada HP fisik.
+- Phase 4: endpoint dosen, kepemilikan MK/tugas, create/update/delete, daftar pengumpulan, unduh terautentikasi, audit, UI L1-L5, routing berbasis role, serta paket unduh/buka file telah diimplementasikan. Backend 34/34 test, Flutter analyze, dan 2 widget test lulus. Data dummy dosen tersedia di `backend-api/db/seeds/lecturer-test-data.csv`; alur lintas dosen-mahasiswa pada HP masih menjadi verifikasi terbuka.
 
 ## Log Perubahan
 | Tanggal | Perubahan |
@@ -55,3 +56,9 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-11-26 | Implementasi Mobile Phase 3 ditambahkan: S1–S7 dirumuskan, layanan API mahasiswa, Home/Courses/Detail MK/Detail Tugas/Profile, pemilihan file, konfirmasi, progres upload, serta state loading/error/empty. Flutter analyze lulus dan 2 widget test lulus; uji alur end-to-end di HP masih terbuka. |
 | 2026-11-29 | Verifikasi regresi Phase 3 ditutup untuk aturan upload: backend 26/26 test lulus, Flutter analyze dan 2 widget test lulus, format PDF/DOCX/ZIP, batas ukuran, magic bytes, revisi/deadline, UUID, URL statis, dan proteksi NIM/IPK terbukti. Hanya alur end-to-end HP yang tetap terbuka. |
 | 2026-11-29 | Phase 3 ditutup setelah seluruh goal terpenuhi, termasuk alur lengkap login → Home → mata kuliah → tugas → upload → status Sudah dikumpulkan pada HP fisik. Koneksi Android HTTP lokal diperbaiki melalui izin cleartext; backend 26/26 test, Flutter analyze, dan 2 widget test lulus. |
+| 2026-11-29 | Phase 4 backend/UI awal ditambahkan: endpoint dosen, audit tugas/file, layar L1-L5, routing berdasarkan role, dan data dummy dosen di `backend-api/db/seeds/lecturer-test-data.csv`. Backend 34/34 test, Flutter analyze, dan 2 widget test lulus. Pengujian HP lintas mahasiswa-dosen masih perlu dilakukan sebelum Phase 4 ditutup. |
+| 2026-11-29 | Implementasi Phase 4: endpoint dosen, kepemilikan MK/tugas, create/update/delete, daftar pengumpulan, unduh terautentikasi, audit, UI L1-L5, routing berbasis role, serta paket unduh/buka file telah diimplementasikan. Backend 34/34 test, Flutter analyze, dan 2 widget test lulus. Data dummy dosen tersedia di `backend-api/db/seeds/lecturer-test-data.csv`; alur lintas dosen-mahasiswa pada HP masih menjadi verifikasi terbuka. |
+| 2026-11-29 | Script `npm run seed` diperbaiki dari nilai tidak valid menjadi `node scripts/seed.js`; script membaca `db/seeds/demo.sql` dan telah lolos pemeriksaan sintaks serta tercatat pada npm scripts. Eksekusi seed tetap dilakukan saat testing sesuai instruksi database. |
+| 2026-11-29 | Seed demo diperbaiki: seluruh jam jadwal memakai format PostgreSQL `HH:MM` mengganti `HH.MM`, sehingga tidak lagi gagal pada konversi ke tipe `TIME`. |
+| 2026-11-29 | Diagnostik koneksi HP: backend Express dinyalakan ulang pada port 3000, `/api/v1/health` mengembalikan status `ok/db up`, `adb reverse tcp:3000 tcp:3000` aktif, dan aplikasi Flutter dipasang ulang dengan `API_URL=http://localhost:3000/api/v1`. |
+| 2026-11-29 | Verifikasi lintas role Phase 4 ditambahkan: backend 35/35 test lulus, termasuk tugas dosen yang muncul pada Home mahasiswa MK terkait. Flutter analyze dan 2 widget test lulus. Akun dosen dummy `19800202` ditambahkan ke seed relasi MK. Hanya alur HP lintas dosen-mahasiswa yang belum dilakukan manual. |

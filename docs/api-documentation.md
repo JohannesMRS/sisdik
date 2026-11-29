@@ -47,14 +47,14 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 ## Dosen (Phase 4)
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
-| GET | /lecturer/home/assignments | L | Tugas buatannya + jumlah pengumpulan | ⬜ |
-| GET | /lecturer/courses | L | MK yang diampu + jadwal | ⬜ |
-| GET | /lecturer/courses/:courseId/assignments | L | Tugas pada MK | ⬜ |
-| POST | /lecturer/courses/:courseId/assignments | L | Buat tugas `{title, description, deadline}` | ⬜ |
-| PUT | /lecturer/assignments/:assignmentId | L | Ubah tugas | ⬜ |
-| DELETE | /lecturer/assignments/:assignmentId | L | Hapus (ditolak bila sudah ada pengumpulan) | ⬜ |
-| GET | /lecturer/assignments/:assignmentId/submissions | L | Daftar pengumpulan (nama, NIM, waktu, status) | ⬜ |
-| GET | /lecturer/submissions/:submissionId/file | L | Unduh file (cek MK diampu) | ⬜ |
+| GET | /lecturer/home/assignments | L | Tugas buatannya + jumlah pengumpulan | ✅ |
+| GET | /lecturer/courses | L | MK yang diampu + jadwal | ✅ |
+| GET | /lecturer/courses/:courseId/assignments | L | Tugas pada MK | ✅ |
+| POST | /lecturer/courses/:courseId/assignments | L | Buat tugas `{title, description, deadline}` | ✅ |
+| PUT | /lecturer/assignments/:assignmentId | L | Ubah tugas | ✅ |
+| DELETE | /lecturer/assignments/:assignmentId | L | Hapus (ditolak bila sudah ada pengumpulan) | ✅ |
+| GET | /lecturer/assignments/:assignmentId/submissions | L | Daftar pengumpulan (nama, NIM, waktu, status) | ✅ |
+| GET | /lecturer/submissions/:submissionId/file | L | Unduh file (cek MK diampu) | ✅ |
 
 ## Biometric (Phase 5)
 | Method | Path | Auth | Fungsi | Status |

@@ -131,6 +131,69 @@ Gunakan widget bersama `SkeletonCard`, `ErrorState`, dan `EmptyState`. Skeleton 
 ### S7 — Bottom Navigation
 Navigasi tetap: `Home`, `Courses`, `Profile`. Tidak memakai tab atau badge tambahan untuk status tugas.
 
+## Dosen (Phase 4)
+
+### L1 — Home Dosen
+Urutan komponen:
+1. AppBar berjudul `Home`.
+2. Daftar tugas yang dibuat dosen, maksimal sesuai respons API.
+3. Setiap kartu menampilkan kode/nama MK, judul tugas, deadline, dan jumlah pengumpulan sebagai teks.
+4. Ketuk kartu membuka L4 Daftar Pengumpulan.
+- Loading: skeleton kartu.
+- Error: `Terjadi kesalahan. Coba lagi.` beserta tombol `Coba lagi`.
+- Empty: `Belum ada tugas yang dibuat.` dan deskripsi `Buat tugas dari mata kuliah yang Anda ampu.`
+
+### L2 — Courses Dosen
+Urutan komponen:
+1. AppBar berjudul `Courses`.
+2. Daftar MK yang diampu beserta kode, nama, SKS, dan jadwal.
+3. Ketuk kartu membuka L3 Detail Mata Kuliah.
+- Loading: skeleton kartu.
+- Error: tombol `Coba lagi`.
+- Empty: `Belum ada mata kuliah yang diampu.`
+
+### L3 — Detail Mata Kuliah Dosen
+Urutan komponen:
+1. AppBar dengan nama atau kode MK.
+2. Informasi kode, nama, SKS, semester, dan jadwal.
+3. Bagian `Tugas` berisi daftar tugas beserta deadline dan jumlah pengumpulan.
+4. Tombol buat tugas.
+5. Ketuk tugas membuka L4 Daftar Pengumpulan.
+- Loading: skeleton seluruh bagian.
+- Error: tombol `Coba lagi`.
+- Empty tugas: `Belum ada tugas untuk mata kuliah ini.`
+
+### L4 — Daftar Pengumpulan
+Urutan komponen:
+1. AppBar berjudul `Pengumpulan`.
+2. Judul tugas, nama MK, dan deadline.
+3. Daftar mahasiswa menampilkan nama, NIM, waktu kirim, status teks, dan nama file.
+4. Ketuk pengumpulan untuk mengunduh atau membuka file melalui endpoint terautentikasi.
+5. Tombol ubah tugas dan tombol hapus tugas.
+- Sebelum hapus, tampilkan dialog konfirmasi.
+- Jika tugas sudah memiliki pengumpulan, hapus ditolak dengan pesan backend.
+- Loading: skeleton.
+- Error: tombol `Coba lagi`.
+- Empty: `Belum ada mahasiswa yang mengumpulkan.`
+
+### L5 — Form Tugas dan Profile Dosen
+Urutan komponen L5A Form:
+1. Judul form `Buat Tugas` atau `Ubah Tugas`.
+2. Field judul, deskripsi, dan deadline.
+3. Deadline menggunakan date-time picker.
+4. Tombol simpan dengan loading; konfirmasi hanya diwajibkan sebelum hapus.
+
+Urutan komponen L5B Profile:
+1. AppBar berjudul `Profile`.
+2. Nama dan NIP.
+3. Riwayat perubahan password dari `/me/password-histories`.
+4. Tombol `Ganti Password`.
+5. Bagian biometric placeholder menyatakan `Biometric` dan `Belum dikonfigurasi`.
+6. Tombol `Keluar` dengan dialog konfirmasi.
+
+- Loading/error/empty mengikuti aturan bersama.
+- Bottom Navigation dosen tetap `Home`, `Courses`, `Profile`.
+
 ## Prioritas Dokumentasi
 
 Jika ditemukan konflik:

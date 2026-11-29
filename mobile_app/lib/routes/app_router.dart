@@ -8,6 +8,9 @@ import '../features/main_shell_screen.dart';
 import '../features/auth/splash_screen.dart';
 import '../features/student/course_detail_screen.dart';
 import '../features/student/assignment_detail_screen.dart';
+import '../features/lecturer/lecturer_course_detail_screen.dart';
+import '../features/lecturer/assignment_form_screen.dart';
+import '../features/lecturer/submission_list_screen.dart';
 
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
@@ -41,6 +44,10 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/session-expired', builder: (context, state) => const SessionExpiredScreen()),
       GoRoute(path: '/courses/:courseId', builder: (context, state) => CourseDetailScreen(courseId: state.pathParameters['courseId']!)),
       GoRoute(path: '/assignments/:assignmentId', builder: (context, state) => AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!)),
+      GoRoute(path: '/lecturer/courses/:courseId', builder: (context, state) => LecturerCourseDetailScreen(courseId: state.pathParameters['courseId']!)),
+      GoRoute(path: '/lecturer/courses/:courseId/assignments/create', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!)),
+      GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId'])),
+      GoRoute(path: '/lecturer/submissions/:assignmentId', builder: (context, state) => LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!)),
     ],
   );
 }

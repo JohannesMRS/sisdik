@@ -24,10 +24,10 @@ SELECT c.id, s.day_of_week, s.start_time::time, s.end_time::time, s.room
 FROM courses c
 CROSS JOIN LATERAL (
   VALUES
-    ('IF101', 1, '08.00', '09.40', 'A101'),
-    ('IF101', 3, '10.00', '11.40', 'A102'),
-    ('IF201', 2, '08.00', '09.40', 'B201'),
-    ('IF301', 4, '13.00', '14.40', 'C301')
+    ('IF101', 1, '08:00', '09:40', 'A101'),
+    ('IF101', 3, '10:00', '11:40', 'A102'),
+    ('IF201', 2, '08:00', '09:40', 'B201'),
+    ('IF301', 4, '13:00', '14:40', 'C301')
 ) AS s(code, day_of_week, start_time, end_time, room)
 WHERE c.code = s.code
 ON CONFLICT DO NOTHING;
