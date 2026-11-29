@@ -22,12 +22,12 @@
 
 ## Goals
 - [x] Mahasiswa A hanya melihat MK dan tugas miliknya; mengganti ID di URL ke resource mahasiswa B atau MK yang tidak diambil → 404.
-- [ ] Upload `pdf/docx/zip` ≤ 10 MB berhasil; `.exe`, file > 10 MB, atau file berekstensi `.pdf` tetapi isinya bukan PDF → ditolak dengan kode error yang tepat.
-- [ ] Kirim ulang sebelum deadline menghasilkan versi baru, versi lama tetap di riwayat; setelah deadline → `DEADLINE_PASSED`.
-- [ ] File di `uploads/` bernama UUID, tidak bisa diakses lewat URL statis.
-- [ ] Tidak ada cara mengubah IPK/NIM lewat API (uji dengan mengirim field `gpa` pada request apa pun).
+- [x] Upload `pdf/docx/zip` ≤ 10 MB berhasil; `.exe`, file > 10 MB, atau file berekstensi `.pdf` tetapi isinya bukan PDF → ditolak dengan kode error yang tepat.
+- [x] Kirim ulang sebelum deadline menghasilkan versi baru, versi lama tetap di riwayat; setelah deadline → `DEADLINE_PASSED`.
+- [x] File di `uploads/` bernama UUID, tidak bisa diakses lewat URL statis.
+- [x] Tidak ada cara mengubah IPK/NIM lewat API (uji dengan mengirim field `gpa` pada request apa pun).
 - [x] Setiap layar punya state loading (skeleton), error (dengan coba lagi), dan empty.
-- [ ] Alur lengkap di HP: login → lihat Home → buka MK → buka tugas → upload → status berubah menjadi "Sudah dikumpulkan".
+- [x] Alur lengkap di HP: login → lihat Home → buka MK → buka tugas → upload → status berubah menjadi "Sudah dikumpulkan".
 - [x] UI sesuai design system dan `docs/ui-screens.md` (S1–S7): urutan komponen, teks empty/error, status berupa teks tanpa badge.
 
 ## Di luar scope

@@ -9,6 +9,12 @@ function notFoundHandler(req, res) {
 }
 
 function errorHandler(error, req, res, next) {
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    error.status = 413;
+    error.code = 'FILE_TOO_LARGE';
+    error.publicMessage = 'Ukuran file maksimal 10 MB.';
+  }
+
   const status = error.status || 500;
   const code = error.code || 'INTERNAL_SERVER_ERROR';
   res.status(status).json({

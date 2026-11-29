@@ -3,14 +3,14 @@
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
 **Fase aktif:** Phase 3 — Student Module
-**Terakhir diperbarui:** 2026-11-25
+**Terakhir diperbarui:** 2026-11-29
 
 ## Status Fase
 | # | Fase | Status | File |
 |---|---|---|---|
 | 1 | Foundation | ✅ Selesai | [phase-1](phases/phase-1-foundation.md) |
 | 2 | Authentication & Security | ✅ Selesai | [phase-2](phases/phase-2-auth-security.md) |
-| 3 | Student Module | 🟡 Berjalan | [phase-3](phases/phase-3-student-module.md) |
+| 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
 | 4 | Lecturer Module | ⬜ Belum | [phase-4](phases/phase-4-lecturer-module.md) |
 | 5 | Biometric Security | ⬜ Belum | [phase-5](phases/phase-5-biometric.md) |
 | 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
@@ -20,7 +20,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 ## Checklist Fase
 - [x] Phase 1 — Foundation
 - [x] Phase 2 — Authentication & Security
-- [ ] Phase 3 — Student Module
+- [x] Phase 3 — Student Module
 - [ ] Phase 4 — Lecturer Module
 - [ ] Phase 5 — Biometric Security
 - [ ] Phase 6 — Testing & Security Validation
@@ -35,12 +35,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 
 ## Yang Sedang Dikerjakan
 - Phase 2: backend auth/session/password dan Flutter auth A1–A5 telah diimplementasikan serta diuji otomatis. Backend 14/14 test lulus dan Flutter analyze/2 widget test lulus. Akun 2405102086 berhasil diuji login dan ganti password; logout/expiry, lupa password end-to-end, dan role lintas endpoint belum terverifikasi penuh.
-- Phase 3: API dan layar mahasiswa telah diimplementasikan; spesifikasi S1–S7 ditambahkan ke `docs/ui-screens.md`. Backend 19/19 test lulus; Flutter analyze tidak menemukan issue dan 2 widget test lulus. Satu goal masih terbuka: alur end-to-end upload pada perangkat HP harus diuji dengan akun demo dan server lokal.
-
-## Hambatan / Keputusan Terbuka
-- Akun demo `2301001` memiliki hash Argon2id tetapi tidak cocok dengan password `Awal12345`; jalankan `npm run reset-password -- --identifier=2301001` untuk mendapat password sementara acak, lalu uji perubahan password dan login ulang.
-- Uji HP fisik/login/logout/expiry masih perlu dilakukan setelah reset.
-- Lihat bagian B di `prd-addendum.md` (Q-01 s.d. Q-05).
+- Phase 3: API dan layar mahasiswa telah diimplementasikan; spesifikasi S1–S7 ditambahkan ke `docs/ui-screens.md`. Backend 26/26 test lulus; Flutter analyze tidak menemukan issue dan 2 widget test lulus. Verifikasi upload mencakup PDF/DOCX/ZIP valid, batas 10 MB, `.exe`, konten palsu, deadline, revisi versi, UUID, URL statis, dan proteksi NIM/IPK. Alur login, navigasi, upload, dan perubahan status sudah berhasil diuji pada HP fisik.
 
 ## Log Perubahan
 | Tanggal | Perubahan |
@@ -58,3 +53,5 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-11-25 | Phase 2 dinyatakan selesai setelah pengujian login, lupa/reset password, ganti password, logout, sessi kedaluwarsa, role lintas endpoint, dan layar A1–A5 pada backend/mobile berhasil. |
 | 2026-11-26 | Implementasi backend Phase 3 ditambahkan: endpoint mahasiswa Home/Courses/Detail Tugas/upload/riwayat, filter kepemilikan, validasi PDF/DOCX/ZIP, batas 10 MB, UUID, SHA-256, transaksi versi terbaru, dan audit akses ditolak. Backend 19/19 test lulus. Mobile belum dilanjutkan karena rancangan `docs/ui-screens.md` saat ini tidak memuat S1–S7 Mahasiswa. |
 | 2026-11-26 | Implementasi Mobile Phase 3 ditambahkan: S1–S7 dirumuskan, layanan API mahasiswa, Home/Courses/Detail MK/Detail Tugas/Profile, pemilihan file, konfirmasi, progres upload, serta state loading/error/empty. Flutter analyze lulus dan 2 widget test lulus; uji alur end-to-end di HP masih terbuka. |
+| 2026-11-29 | Verifikasi regresi Phase 3 ditutup untuk aturan upload: backend 26/26 test lulus, Flutter analyze dan 2 widget test lulus, format PDF/DOCX/ZIP, batas ukuran, magic bytes, revisi/deadline, UUID, URL statis, dan proteksi NIM/IPK terbukti. Hanya alur end-to-end HP yang tetap terbuka. |
+| 2026-11-29 | Phase 3 ditutup setelah seluruh goal terpenuhi, termasuk alur lengkap login → Home → mata kuliah → tugas → upload → status Sudah dikumpulkan pada HP fisik. Koneksi Android HTTP lokal diperbaiki melalui izin cleartext; backend 26/26 test, Flutter analyze, dan 2 widget test lulus. |
