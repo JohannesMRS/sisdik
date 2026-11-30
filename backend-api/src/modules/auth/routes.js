@@ -2,8 +2,15 @@ const express = require('express');
 const controller = require('./controller');
 const { authenticate, requirePasswordChanged } = require('../../middlewares/authenticate');
 const { loginRateLimit } = require('../../middlewares/loginRateLimit');
+const multer = require('multer');
 
 const router = express.Router();
+
+const faceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, callback) => callback(null, ['image/jpeg', 'image/png'].includes(file.mimetype)),
+});
 
 router.post('/auth/login', loginRateLimit, controller.login);
 router.post('/auth/forgot-password', controller.forgotPassword);
@@ -16,5 +23,8 @@ router.get('/me/password-histories', authenticate, requirePasswordChanged, contr
 router.post('/auth/biometric/enable', authenticate, requirePasswordChanged, controller.enableBiometric);
 router.delete('/auth/biometric', authenticate, requirePasswordChanged, controller.disableBiometric);
 router.post('/auth/biometric/login', controller.biometricLogin);
+router.post('/auth/face/enroll', authenticate, requirePasswordChanged, faceUpload.single('selfie'), controller.enrollFace);
+router.post('/auth/face/verify', faceUpload.single('selfie'), controller.verifyFace);
+router.delete('/auth/face', authenticate, requirePasswordChanged, controller.disableFace);
 
 module.exports = router;

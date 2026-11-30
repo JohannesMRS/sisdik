@@ -32,6 +32,10 @@ const biometricLoginSchema = z.object({
   token: z.string().trim().min(32).max(128),
 });
 
+const faceVerifySchema = z.object({
+  identifier: z.string().trim().min(1).max(30),
+});
+
 module.exports = {
   loginSchema,
   changePasswordSchema,
@@ -39,4 +43,5 @@ module.exports = {
   biometricEnableSchema,
   biometricDisableSchema,
   biometricLoginSchema,
+  faceVerifySchema,
 };

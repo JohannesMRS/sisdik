@@ -254,6 +254,74 @@ async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
   return createSessionAndToken(credential, ipAddress);
 }
 
+async function callFaceService(path, selfieBuffer, fields = {}) {
+  const form = new FormData();
+  form.append('file', new Blob([selfieBuffer], { type: 'image/jpeg' }), 'selfie.jpg');
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  const response = await fetch(`${process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8001'}${path}`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw publicError(400, 'FACE_RECOGNITION_FAILED', payload.detail || 'Wajah tidak dapat diproses.');
+  }
+  return response.json();
+}
+
+async function enrollFace(userId, selfieBuffer, ipAddress) {
+  const result = await callFaceService('/enroll', selfieBuffer);
+  const embedding = Buffer.from(result.embedding, 'hex');
+  await query(
+    `UPDATE face_credentials SET revoked_at = now()
+     WHERE user_id = $1 AND revoked_at IS NULL`,
+    [userId],
+  );
+  await query(
+    `INSERT INTO face_credentials (user_id, embedding, model_version)
+     VALUES ($1, $2, $3)`,
+    [userId, embedding, result.modelVersion],
+  );
+  await writeAudit({ userId, action: 'FACE_ENROLLED', ipAddress, metadata: { modelVersion: result.modelVersion } });
+  return { enrolled: true, modelVersion: result.modelVersion };
+}
+
+async function disableFace(userId, ipAddress) {
+  await query('UPDATE face_credentials SET revoked_at = now(), updated_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+  await writeAudit({ userId, action: 'FACE_DISABLED', ipAddress });
+  return null;
+}
+
+async function verifyFace({ identifier, selfie, ipAddress }) {
+  const credential = await query(
+    `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
+            s.full_name, s.gpa, l.full_name AS lecturer_name,
+            fc.embedding, fc.model_version
+     FROM users u
+     LEFT JOIN students s ON s.user_id = u.id
+     LEFT JOIN lecturers l ON l.user_id = u.id
+     JOIN face_credentials fc ON fc.user_id = u.id AND fc.revoked_at IS NULL
+     WHERE u.identifier = $1 AND u.is_active = true
+     ORDER BY fc.created_at DESC LIMIT 1`,
+    [identifier],
+  );
+
+  const user = credential.rows[0];
+  if (!user) {
+    await writeAudit({ action: 'FACE_LOGIN_FAILED', ipAddress, metadata: { identifier } });
+    throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
+  }
+
+  const result = await callFaceService('/verify', selfie, { embedding: Buffer.from(user.embedding).toString('hex') });
+  if (!result.verified) {
+    await writeAudit({ userId: user.id, action: 'FACE_LOGIN_FAILED', ipAddress });
+    throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
+  }
+
+  await writeAudit({ userId: user.id, action: 'FACE_LOGIN', ipAddress, metadata: { modelVersion: user.model_version } });
+  return createSessionAndToken(user, ipAddress);
+}
+
 module.exports = {
   login,
   logout,
@@ -264,4 +332,7 @@ module.exports = {
   enableBiometric,
   disableBiometric,
   biometricLogin,
+  enrollFace,
+  disableFace,
+  verifyFace,
 };

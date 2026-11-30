@@ -109,7 +109,12 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 8),
       const Text('Sistem Informasi Akademik', textAlign: TextAlign.center),
       const SizedBox(height: 32),
-      AppTextField(label: 'NIM / NIP', controller: identifierController, errorText: null),
+      AppTextField(
+        label: 'NIM / NIP',
+        controller: identifierController,
+        errorText: null,
+        onChanged: (_) => setState(() {}),
+      ),
       const SizedBox(height: 16),
       AppTextField(label: 'Password', controller: passwordController, obscureText: obscurePassword, suffixIcon: IconButton(icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => obscurePassword = !obscurePassword))),
       if (errorText != null) ...[
@@ -128,6 +133,13 @@ class _LoginScreenState extends State<LoginScreen> {
           label: 'Masuk dengan Wajah',
           loading: loading,
           onPressed: loginWithFace,
+        ),
+      ],
+      if (identifierController.text.trim().isNotEmpty) ...[
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),
+          child: const Text('Masuk dengan Wajah (Tanpa Password — Demo Lokal)'),
         ),
       ],
     ]))),

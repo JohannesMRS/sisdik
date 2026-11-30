@@ -38,6 +38,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Phase 3: API dan layar mahasiswa telah diimplementasikan; spesifikasi S1–S7 ditambahkan ke `docs/ui-screens.md`. Backend 26/26 test lulus; Flutter analyze tidak menemukan issue dan 2 widget test lulus. Verifikasi upload mencakup PDF/DOCX/ZIP valid, batas 10 MB, `.exe`, konten palsu, deadline, revisi versi, UUID, URL statis, dan proteksi NIM/IPK. Alur login, navigasi, upload, dan perubahan status sudah berhasil diuji pada HP fisik.
 - Phase 4: endpoint dosen, kepemilikan MK/tugas, create/update/delete, daftar pengumpulan, unduh terautentikasi, audit, UI L1-L5, routing berbasis role, serta paket unduh/buka file telah diimplementasikan. Backend 34/34 test, Flutter analyze, dan 2 widget test lulus. Data dummy dosen tersedia di `backend-api/db/seeds/lecturer-test-data.csv`; alur lintas dosen-mahasiswa pada HP masih menjadi verifikasi terbuka.
 - Phase 5: tabel biometric telah tersedia, endpoint enable/disable/login, revokasi pada ganti/reset password, audit, secure storage UUID/token, dukungan Face, fallback password, dan UI profil/login telah diimplementasikan. Backend 35/35 test, Flutter analyze, dan 2 widget test lulus; uji Face dan alur perangkat fisik masih terbuka.
+- Phase 5B: Face Recognition berbasis kamera lokal, FastAPI/OpenCV LBPH, izin kamera, migrasi `face_credentials`, route enroll/verify/disable, dan layar kamera Flutter telah ditambahkan sebagai MVP; migrasi dan uji fisik masih terbuka.
 
 ## Log Perubahan
 | Tanggal | Perubahan |
@@ -69,3 +70,5 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-11-30 | Pengujian `flutter analyze && flutter test` lulus dengan Flutter analyze bersih dan 2 widget test. |
 | 2026-11-30 | Verifikasi otomatis terbaru lulus: backend `35/35` test dan Flutter `flutter analyze` bersih dengan `2/2` widget test. |
 | 2026-11-30 | Pengujian HP Infinix X6858 Android 15/API 35: `getAvailableBiometrics` tidak memuat `face`; Face-only diikuti, opsi disembunyikan, dan login password tetap tersedia. |
+| 2026-11-30 | Phase 5B Face Lokal ditambahkan: FastAPI/OpenCV LBPH, virtual environment, migrasi `face_credentials`, route Express enroll/verify/disable, izin kamera, dan layar selfie Flutter; migrasi database serta uji di HP belum dijalankan. |
+| 2026-11-30 | Phase 5B validasi otomatis: layanan FastAPI `/health` mengembalikan `ok/model opencv-lbph-v1`; backend 35/35 test lulus; Flutter analyze bersih dan 2 widget test lulus. |

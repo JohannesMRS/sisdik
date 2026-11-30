@@ -105,6 +105,11 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
                 )
               else
                 const Text('Face Recognition tidak tersedia pada perangkat ini.'),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => context.push('/face?mode=enroll'),
+                child: const Text('Daftarkan Wajah (Demo Lokal)'),
+              ),
               const SizedBox(height: 20),
               OutlinedButton(onPressed: _logout, child: const Text('Keluar')),
             ]),

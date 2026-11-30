@@ -132,4 +132,39 @@ class AuthProvider extends ChangeNotifier {
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
   }
+
+  Future<void> enrollFace(List<int> selfieBytes) async {
+    final token = await storage.read(key: 'auth_token');
+    await ApiClient.dio.post(
+      '/auth/face/enroll',
+      data: FormData.fromMap({
+        'selfie': MultipartFile.fromBytes(selfieBytes, filename: 'selfie.jpg'),
+      }),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
+  Future<void> disableFace() async {
+    final token = await storage.read(key: 'auth_token');
+    await ApiClient.dio.delete(
+      '/auth/face',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+  }
+
+  Future<void> loginWithFace(String identifier, List<int> selfieBytes) async {
+    final formData = FormData.fromMap({
+      'identifier': identifier,
+      'selfie': MultipartFile.fromBytes(selfieBytes, filename: 'selfie.jpg'),
+    });
+    final response = await ApiClient.dio.post('/auth/face/verify', data: formData);
+    final data = Map<String, dynamic>.from(response.data['data']);
+    await storage.write(key: 'auth_token', value: data['token']);
+    await storage.write(key: 'bio_last_identifier', value: identifier);
+    user = Map<String, dynamic>.from(data['user']);
+    status = user?['mustChangePassword'] == true
+        ? AuthStatus.mustChangePassword
+        : AuthStatus.authenticated;
+    notifyListeners();
+  }
 }

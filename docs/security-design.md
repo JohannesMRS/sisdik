@@ -31,3 +31,4 @@
 - Android: 15 (API 35).
 - Hasil: `getAvailableBiometrics` tidak memuat `BiometricType.face` pada perangkat ini.
 - Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal.
+- Phase 5B demo lokal: FastAPI/OpenCV LBPH di port 8001; health `/health` lulus; backend 35/35 test lulus; Flutter analyze dan 2 widget test lulus. Migrasi dan uji selfie fisik belum dilakukan.

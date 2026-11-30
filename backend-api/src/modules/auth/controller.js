@@ -5,6 +5,7 @@ const {
   biometricEnableSchema,
   biometricDisableSchema,
   biometricLoginSchema,
+  faceVerifySchema,
 } = require('./schema');
 const service = require('./service');
 const { publicError } = require('../../middlewares/authenticate');
@@ -103,6 +104,33 @@ async function biometricLogin(req, res, next) {
   } catch (error) { next(error); }
 }
 
+async function enrollFace(req, res, next) {
+  try {
+    if (!req.file) throw publicError(400, 'VALIDATION_ERROR', 'Selfie wajib dikirim.');
+    const data = await service.enrollFace(req.user.id, req.file.buffer, req.ip);
+    res.status(201).json({ data });
+  } catch (error) {
+    if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran selfie maksimal 5 MB.'));
+    next(error);
+  }
+}
+
+async function verifyFace(req, res, next) {
+  try {
+    if (!req.file) throw publicError(400, 'VALIDATION_ERROR', 'Selfie wajib dikirim.');
+    const body = validate(faceVerifySchema, req.body);
+    const data = await service.verifyFace({ identifier: body.identifier, selfie: req.file.buffer, ipAddress: req.ip });
+    res.json({ data });
+  } catch (error) { next(error); }
+}
+
+async function disableFace(req, res, next) {
+  try {
+    await service.disableFace(req.user.id, req.ip);
+    res.json({ data: null });
+  } catch (error) { next(error); }
+}
+
 module.exports = {
   login,
   logout,
@@ -113,4 +141,7 @@ module.exports = {
   enableBiometric,
   disableBiometric,
   biometricLogin,
+  enrollFace,
+  verifyFace,
+  disableFace,
 };

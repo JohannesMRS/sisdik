@@ -209,6 +209,14 @@ Urutan komponen L5B Profile:
 3. Gagal/dibatalkan/ditolak backend: tampilkan pesan fallback dan pertahankan login password.
 4. Logout tidak menghapus token biometric.
 
+### B3 — Face Berbasis Kamera Lokal (Phase 5B)
+1. Tombol `Daftarkan wajah` hanya ditampilkan jika server face lokal online.
+2. Kamera depan menampilkan panduan wajah di tengah tanpa menyimpan foto aplikasi.
+3. Setelah selfie berhasil, backend mengirim status enrollemen ke profil.
+4. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment.
+5. Saat offline, tombol disembunyikan dan login password tetap normal.
+6. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
+
 ## Prioritas Dokumentasi
 
 Jika ditemukan konflik:

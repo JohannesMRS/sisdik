@@ -91,6 +91,17 @@ Pool `pg` dengan timeout koneksi. Error koneksi menghasilkan `503 SERVICE_UNAVAI
 ### D-21. Konvensi penamaan
 Folder `mobile_app` (bukan `mobile-app` seperti di PRD) karena package Dart tidak boleh memakai tanda hubung. API memakai JSON `camelCase`, database memakai `snake_case`.
 
+### D-22. Face Recognition berbasis kamera untuk perangkat lokal
+Untuk HP yang tidak menyediakan `BiometricType.face`, aplikasi boleh memakai mode Face Recognition berbasis kamera hanya untuk MVP lokal:
+1. Enroll dilakukan setelah login password melalui profil.
+2. Kamera depan mengirim beberapa frame; backend Python lokal mendeteksi wajah dan menghasilkan template OpenCV LBPH.
+3. Foto mentah tidak disimpan permanen; PostgreSQL hanya menyimpan template biner dan audit metadata.
+4. Login webcam mengirim frame aktif ke Express, lalu Express memanggil layanan face lokal.
+5. Mode ini hanya aktif saat server Face service dapat dijangkau dalam jaringan lokal.
+6. Login password tetap menjadi fallback dan mode ini tidak dianggap setara Face Unlock bawaan Android.
+
+Batas MVP: liveness berupa tantangan gerakan/kedip yang sederhana dan tidak boleh diklaim sebagai liveness biometrik tingkat produksi. Face selfie berbasis foto dapat lolos pada implementasi ini; untuk produksi diperlukan liveness Cloud atau sensor khusus.
+
 ## B. Pertanyaan Terbuka (sudah ada default, silakan koreksi)
 - **Q-01.** Apakah rate limit login tetap dimatikan (sesuai PRD)? Dosen penguji keamanan biasanya menanyakan brute force. Default: dimatikan, bisa dinyalakan lewat flag.
 - **Q-02.** HP demo apa yang dipakai, dan apakah face unlock-nya terdeteksi sebagai `face` oleh `local_auth`? Jika tidak, opsi: pakai HP lain, atau (di luar rencana) memakai pendekatan face recognition berbasis kamera.

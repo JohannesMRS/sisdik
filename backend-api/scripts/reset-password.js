@@ -31,6 +31,7 @@ async function main() {
     );
     await client.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
     await client.query('UPDATE biometric_credentials SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+    await client.query('UPDATE face_credentials SET revoked_at = now(), updated_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
     await client.query("UPDATE password_reset_requests SET status = 'done', handled_at = now() WHERE user_id = $1 AND status = 'pending'", [userId]);
     await client.query("INSERT INTO password_histories (user_id, change_type) VALUES ($1, 'admin_reset')", [userId]);
     await client.query(

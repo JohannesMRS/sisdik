@@ -63,6 +63,14 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | DELETE | /auth/biometric | JWT | `{deviceId}`, nonaktifkan | ✅ |
 | POST | /auth/biometric/login | - | `{identifier, deviceId, token}` → seperti login | ✅ |
 
+### Biometric wajah berbasis kamera (Phase 5B)
+| Method | Path | Auth | Fungsi | Status |
+|---|---|---|---|---|
+| POST | /auth/face/enroll | JWT | Upload selfie JPEG/PNG, simpan embedding lokal | ✅ |
+| POST | /auth/face/verify | - | `{identifier, selfie}` → login seperti password | ✅ |
+| DELETE | /auth/face | JWT | Cabut enrollment wajah akun | ✅ |
+
 - Enable/disable memakai session JWT aktif dan memeriksa `requirePasswordChanged`.
 - Token acak 32 byte dikembalikan sekali; database hanya menyimpan SHA-256 dan masa berlaku 30 hari.
 - Login invalid memakai status `401 BIOMETRIC_INVALID` dan pesan fallback password.
+- Face 5B hanya untuk demo lokal. Foto tidak disimpan permanen; server menyimpan embedding/model yang digunakan untuk pencocokan.

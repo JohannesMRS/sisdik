@@ -11,6 +11,7 @@ import '../features/student/assignment_detail_screen.dart';
 import '../features/lecturer/lecturer_course_detail_screen.dart';
 import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
+import '../features/auth/face_camera_screen.dart';
 
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
@@ -23,7 +24,7 @@ GoRouter createAppRouter(AuthProvider auth) {
         return location == '/' ? null : '/';
       }
       if (status == AuthStatus.unauthenticated) {
-        return location == '/login' || location == '/forgot-password' || location == '/session-expired' ? null : '/login';
+        return location == '/login' || location == '/forgot-password' || location == '/session-expired' || location == '/face' ? null : '/login';
       }
       if (status == AuthStatus.mustChangePassword) {
         return location == '/change-password' ? null : '/change-password';
@@ -48,6 +49,11 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/lecturer/courses/:courseId/assignments/create', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!)),
       GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId'])),
       GoRoute(path: '/lecturer/submissions/:assignmentId', builder: (context, state) => LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!)),
+      GoRoute(path: '/face', builder: (context, state) {
+        final mode = state.uri.queryParameters['mode'] ?? 'login';
+        final identifier = state.uri.queryParameters['identifier'];
+        return FaceCameraScreen(mode: mode, identifier: identifier);
+      }),
     ],
   );
 }
