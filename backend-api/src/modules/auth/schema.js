@@ -18,4 +18,25 @@ const forgotPasswordSchema = z.object({
   identifier: z.string().trim().min(1),
 });
 
-module.exports = { loginSchema, changePasswordSchema, forgotPasswordSchema };
+const biometricEnableSchema = z.object({
+  deviceId: z.string().trim().min(1).max(100),
+});
+
+const biometricDisableSchema = z.object({
+  deviceId: z.string().trim().min(1).max(100),
+});
+
+const biometricLoginSchema = z.object({
+  identifier: z.string().trim().min(1),
+  deviceId: z.string().trim().min(1).max(100),
+  token: z.string().trim().min(32).max(128),
+});
+
+module.exports = {
+  loginSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  biometricEnableSchema,
+  biometricDisableSchema,
+  biometricLoginSchema,
+};

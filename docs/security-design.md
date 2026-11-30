@@ -8,8 +8,10 @@
 | Confidentiality | JWT + sesi, RBAC, filter kepemilikan di query, respons 404 | 2–4 | (isi di Phase 6) |
 | Integrity | Validasi zod, parameterized query, validasi upload, SHA-256 file, FK/constraint, audit log | 1–4 | |
 | Availability | Backup mingguan `pg_dump`, uji restore, error handling DB | 6 | |
-| Cryptography | Argon2id (password), SHA-256 (token biometric & integritas file), HS256 (JWT) | 2–5 | |
-| Biometric | Native Face Recognition via `local_auth` + token perangkat | 5 | |
+| Cryptography | Argon2id (password), SHA-256 (token biometric & integritas file), HS256 (JWT) | 2–5 | Backend 35/35 test lulus; Flutter analyze/test lulus |
+| Biometric | Native Face Recognition via `local_auth` + token perangkat | 5 | Endpoint dan secure storage telah diimplementasikan; uji Face HP tertunda manual |
+| Integrity / Confidentiality | Matriks endpoint dan role backend | 2–6 | `npm test`: 35/35 lulus pada 2026-11-30 |
+| Availability / Mobile | Error state dan validasi parsing model | 3–6 | `flutter analyze && flutter test`: bersih, 2/2 lulus pada 2026-11-30 |
 
 ## 2. Contoh Jadwal Backup (cron)
 ```
@@ -25,4 +27,7 @@
 - Secure storage melindungi token di perangkat, namun perangkat yang di-root tetap risiko.
 
 ## 4. Hasil Uji Perangkat Biometric
-(Isi di Phase 5: tipe HP, versi Android, hasil `getAvailableBiometrics`.)
+- Perangkat: Infinix X6858.
+- Android: 15 (API 35).
+- Hasil: `getAvailableBiometrics` tidak memuat `BiometricType.face` pada perangkat ini.
+- Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal.

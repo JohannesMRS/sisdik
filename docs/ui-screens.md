@@ -194,6 +194,21 @@ Urutan komponen L5B Profile:
 - Loading/error/empty mengikuti aturan bersama.
 - Bottom Navigation dosen tetap `Home`, `Courses`, `Profile`.
 
+## Biometric (Phase 5)
+
+### B1 — Toggle Biometric pada Profile
+1. Bagian `Biometric` ditempatkan setelah tombol ganti password.
+2. Jika Face tersedia, tampilkan Switch aktif/nonaktif.
+3. Aktifkan: prompt face, lalu panggil enable dan simpan token secure storage.
+4. Nonaktifkan: panggil disable, lalu hapus token secure storage.
+5. Jika Face tidak tersedia, sembunyikan toggle dan tampilkan teks `Face Recognition tidak tersedia pada perangkat ini.`
+
+### B2 — Login dengan Wajah
+1. Tombol `Masuk dengan wajah` muncul bila token akun terakhir tersimpan dan Face tersedia.
+2. Prompt biometric dijalankan sebelum panggil API.
+3. Gagal/dibatalkan/ditolak backend: tampilkan pesan fallback dan pertahankan login password.
+4. Logout tidak menghapus token biometric.
+
 ## Prioritas Dokumentasi
 
 Jika ditemukan konflik:

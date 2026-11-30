@@ -131,3 +131,19 @@ cd ../mobile_app
 flutter analyze
 flutter test
 ```
+
+## Backup dan Restore
+
+Jalankan hanya setelah memastikan database target benar:
+
+```bash
+cd backend-api
+DATABASE_URL='postgres://.../sisdik' BACKUP_DIR="$HOME/sisdik-backups" ./scripts/backup.sh
+RESTORE_DATABASE_URL='postgres://.../sisdik_restore_test' ./scripts/restore.sh /path/ke/sisdik.dump
+```
+
+Contoh cron mingguan:
+
+```cron
+0 2 * * 0 cd /mnt/data/Polmed/mobiledev/sisdik/backend-api && DATABASE_URL='postgres://.../sisdik' BACKUP_DIR="$HOME/sisdik-backups" ./scripts/backup.sh >> "$HOME/sisdik-backups/backup.log" 2>&1
+```

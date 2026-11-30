@@ -2,8 +2,8 @@
 
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
-**Fase aktif:** Phase 4 — Lecturer Module
-**Terakhir diperbarui:** 2026-11-29
+**Fase aktif:** Phase 5 — Biometric Security
+**Terakhir diperbarui:** 2026-11-30
 
 ## Status Fase
 | # | Fase | Status | File |
@@ -12,7 +12,7 @@
 | 2 | Authentication & Security | ✅ Selesai | [phase-2](phases/phase-2-auth-security.md) |
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
 | 4 | Lecturer Module | 🟡 Berjalan | [phase-4](phases/phase-4-lecturer-module.md) |
-| 5 | Biometric Security | ⬜ Belum | [phase-5](phases/phase-5-biometric.md) |
+| 5 | Biometric Security | 🟡 Berjalan | [phase-5](phases/phase-5-biometric.md) |
 | 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
 
 Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
@@ -21,7 +21,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - [x] Phase 1 — Foundation
 - [x] Phase 2 — Authentication & Security
 - [x] Phase 3 — Student Module
-- [ ] Phase 4 — Lecturer Module
+- [x] Phase 4 — Lecturer Module
 - [ ] Phase 5 — Biometric Security
 - [ ] Phase 6 — Testing & Security Validation
 
@@ -37,6 +37,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Phase 2: backend auth/session/password dan Flutter auth A1–A5 telah diimplementasikan serta diuji otomatis. Backend 14/14 test lulus dan Flutter analyze/2 widget test lulus. Akun 2405102086 berhasil diuji login dan ganti password; logout/expiry, lupa password end-to-end, dan role lintas endpoint belum terverifikasi penuh.
 - Phase 3: API dan layar mahasiswa telah diimplementasikan; spesifikasi S1–S7 ditambahkan ke `docs/ui-screens.md`. Backend 26/26 test lulus; Flutter analyze tidak menemukan issue dan 2 widget test lulus. Verifikasi upload mencakup PDF/DOCX/ZIP valid, batas 10 MB, `.exe`, konten palsu, deadline, revisi versi, UUID, URL statis, dan proteksi NIM/IPK. Alur login, navigasi, upload, dan perubahan status sudah berhasil diuji pada HP fisik.
 - Phase 4: endpoint dosen, kepemilikan MK/tugas, create/update/delete, daftar pengumpulan, unduh terautentikasi, audit, UI L1-L5, routing berbasis role, serta paket unduh/buka file telah diimplementasikan. Backend 34/34 test, Flutter analyze, dan 2 widget test lulus. Data dummy dosen tersedia di `backend-api/db/seeds/lecturer-test-data.csv`; alur lintas dosen-mahasiswa pada HP masih menjadi verifikasi terbuka.
+- Phase 5: tabel biometric telah tersedia, endpoint enable/disable/login, revokasi pada ganti/reset password, audit, secure storage UUID/token, dukungan Face, fallback password, dan UI profil/login telah diimplementasikan. Backend 35/35 test, Flutter analyze, dan 2 widget test lulus; uji Face dan alur perangkat fisik masih terbuka.
 
 ## Log Perubahan
 | Tanggal | Perubahan |
@@ -62,3 +63,9 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-11-29 | Seed demo diperbaiki: seluruh jam jadwal memakai format PostgreSQL `HH:MM` mengganti `HH.MM`, sehingga tidak lagi gagal pada konversi ke tipe `TIME`. |
 | 2026-11-29 | Diagnostik koneksi HP: backend Express dinyalakan ulang pada port 3000, `/api/v1/health` mengembalikan status `ok/db up`, `adb reverse tcp:3000 tcp:3000` aktif, dan aplikasi Flutter dipasang ulang dengan `API_URL=http://localhost:3000/api/v1`. |
 | 2026-11-29 | Verifikasi lintas role Phase 4 ditambahkan: backend 35/35 test lulus, termasuk tugas dosen yang muncul pada Home mahasiswa MK terkait. Flutter analyze dan 2 widget test lulus. Akun dosen dummy `19800202` ditambahkan ke seed relasi MK. Hanya alur HP lintas dosen-mahasiswa yang belum dilakukan manual. |
+| 2026-11-30 | Implementasi Phase 5: tabel biometric telah tersedia, endpoint enable/disable/login, revokasi pada ganti/reset password, audit, secure storage UUID/token, dukungan Face, fallback password, dan UI profil/login telah diimplementasikan. Backend 35/35 test, Flutter analyze, dan 2 widget test lulus; uji Face dan alur perangkat fisik masih terbuka. |
+| 2026-11-30 | Phase 5 biometric diimplementasikan: endpoint enable/disable/login, SHA-256 token acak 32 byte, revokasi pada ganti/reset password, audit, UUID/deviceId, secure storage, local_auth Face, fallback password, serta toggle profile/login mobile. Backend 35/35 test, Flutter analyze, dan 2 widget test lulus. Uji Face, dua akun, dan logout di HP fisik masih terbuka. |
+| 2026-11-30 | Pengujian `npm test` backend lulus 35/35 test. |
+| 2026-11-30 | Pengujian `flutter analyze && flutter test` lulus dengan Flutter analyze bersih dan 2 widget test. |
+| 2026-11-30 | Verifikasi otomatis terbaru lulus: backend `35/35` test dan Flutter `flutter analyze` bersih dengan `2/2` widget test. |
+| 2026-11-30 | Pengujian HP Infinix X6858 Android 15/API 35: `getAvailableBiometrics` tidak memuat `face`; Face-only diikuti, opsi disembunyikan, dan login password tetap tersedia. |

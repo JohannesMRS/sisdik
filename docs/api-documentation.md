@@ -59,6 +59,10 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 ## Biometric (Phase 5)
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
-| POST | /auth/biometric/enable | JWT | `{deviceId}` → `{token}` (sekali tampil) | ⬜ |
-| DELETE | /auth/biometric | JWT | `{deviceId}`, nonaktifkan | ⬜ |
-| POST | /auth/biometric/login | - | `{identifier, deviceId, token}` → seperti login | ⬜ |
+| POST | /auth/biometric/enable | JWT | `{deviceId}` → `{token, expiresAt}` (sekali tampil) | ✅ |
+| DELETE | /auth/biometric | JWT | `{deviceId}`, nonaktifkan | ✅ |
+| POST | /auth/biometric/login | - | `{identifier, deviceId, token}` → seperti login | ✅ |
+
+- Enable/disable memakai session JWT aktif dan memeriksa `requirePasswordChanged`.
+- Token acak 32 byte dikembalikan sekali; database hanya menyimpan SHA-256 dan masa berlaku 30 hari.
+- Login invalid memakai status `401 BIOMETRIC_INVALID` dan pesan fallback password.

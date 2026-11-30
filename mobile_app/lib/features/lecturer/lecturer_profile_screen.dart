@@ -9,6 +9,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
+import '../../services/biometric_service.dart';
 
 class LecturerProfileScreen extends StatefulWidget {
   const LecturerProfileScreen({super.key});
@@ -18,7 +19,10 @@ class LecturerProfileScreen extends StatefulWidget {
 
 class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
   final service = StudentService();
+  final biometric = BiometricService();
   bool loading = true;
+  bool biometricBusy = false;
+  bool biometricSupported = false;
   String? error;
   Map<String, dynamic>? profile;
   List<dynamic> histories = [];
@@ -28,7 +32,11 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
 
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
-    try { profile = await service.getProfile(); histories = await service.getPasswordHistories(); }
+    try {
+      profile = await service.getProfile();
+      histories = await service.getPasswordHistories();
+      biometricSupported = await biometric.supportsFace();
+    }
     on DioException catch (e) { error = ApiClient.mapError(e); }
     finally { if (mounted) setState(() => loading = false); }
   }
@@ -36,6 +44,36 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
   Future<void> _logout() async {
     final confirmed = await ConfirmDialog.show(context, title: 'Keluar', content: 'Apakah Anda yakin ingin keluar?', actionLabel: 'Keluar', destructive: true);
     if (confirmed && mounted) await context.read<AuthProvider>().logout();
+  }
+
+  Future<void> _toggleBiometric() async {
+    if (profile == null) return;
+    setState(() => biometricBusy = true);
+    final auth = context.read<AuthProvider>();
+    try {
+      final deviceId = await biometric.getDeviceId();
+      final identifier = profile!['identifier'].toString();
+      final enabled = profile!['biometricEnabled'] == true;
+      if (!mounted) return;
+      if (enabled) {
+        await auth.disableBiometric(deviceId);
+        await biometric.deleteToken(identifier);
+        profile = {...profile!, 'biometricEnabled': false};
+      } else {
+        if (!await biometric.authenticate()) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Verifikasi wajah dibatalkan.')));
+          return;
+        }
+        if (!mounted) return;
+        final result = await auth.enableBiometric(deviceId);
+        await biometric.saveToken(identifier, result['token'].toString());
+        profile = {...profile!, 'biometricEnabled': true};
+      }
+    } on DioException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.mapError(e))));
+    } finally {
+      if (mounted) setState(() => biometricBusy = false);
+    }
   }
 
   @override
@@ -60,7 +98,13 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
               OutlinedButton(onPressed: () => context.push('/change-password'), child: const Text('Ganti Password')),
               const SizedBox(height: 12),
               const Text('Biometric', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
-              const Text('Belum dikonfigurasi'),
+              if (biometricSupported)
+                Switch(
+                  value: profile!['biometricEnabled'] == true,
+                  onChanged: biometricBusy ? null : (value) => _toggleBiometric(),
+                )
+              else
+                const Text('Face Recognition tidak tersedia pada perangkat ini.'),
               const SizedBox(height: 20),
               OutlinedButton(onPressed: _logout, child: const Text('Keluar')),
             ]),

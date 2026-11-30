@@ -49,6 +49,7 @@ class AuthProvider extends ChangeNotifier {
     });
     final data = Map<String, dynamic>.from(response.data['data']);
     await storage.write(key: 'auth_token', value: data['token']);
+    await storage.write(key: 'bio_last_identifier', value: identifier);
     user = Map<String, dynamic>.from(data['user']);
     status = user?['mustChangePassword'] == true
         ? AuthStatus.mustChangePassword
@@ -95,5 +96,40 @@ class AuthProvider extends ChangeNotifier {
     status = AuthStatus.unauthenticated;
     user = null;
     notifyListeners();
+  }
+
+  Future<void> loginWithBiometric(String identifier, String deviceId, String biometricToken) async {
+    final response = await ApiClient.dio.post('/auth/biometric/login', data: {
+      'identifier': identifier,
+      'deviceId': deviceId,
+      'token': biometricToken,
+    });
+    final data = Map<String, dynamic>.from(response.data['data']);
+    await storage.write(key: 'auth_token', value: data['token']);
+    await storage.write(key: 'bio_last_identifier', value: identifier);
+    user = Map<String, dynamic>.from(data['user']);
+    status = user?['mustChangePassword'] == true
+        ? AuthStatus.mustChangePassword
+        : AuthStatus.authenticated;
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> enableBiometric(String deviceId) async {
+    final token = await storage.read(key: 'auth_token');
+    final response = await ApiClient.dio.post(
+      '/auth/biometric/enable',
+      data: {'deviceId': deviceId},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+    return Map<String, dynamic>.from(response.data['data']);
+  }
+
+  Future<void> disableBiometric(String deviceId) async {
+    final token = await storage.read(key: 'auth_token');
+    await ApiClient.dio.delete(
+      '/auth/biometric',
+      data: {'deviceId': deviceId},
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
   }
 }

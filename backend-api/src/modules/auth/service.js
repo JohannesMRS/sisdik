@@ -158,4 +158,110 @@ async function getPasswordHistories(userId) {
   return result.rows.map((row) => ({ changedAt: row.changed_at, type: row.change_type }));
 }
 
-module.exports = { login, logout, changePassword, forgotPassword, getProfile, getPasswordHistories };
+async function enableBiometric({ userId, deviceId, ipAddress }) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+  await query(
+    `UPDATE biometric_credentials SET revoked_at = now()
+     WHERE user_id = $1 AND device_id = $2 AND revoked_at IS NULL`,
+    [userId, deviceId],
+  );
+  await query(
+    `INSERT INTO biometric_credentials (user_id, device_id, token_hash, expires_at)
+     VALUES ($1, $2, $3, $4)`,
+    [userId, deviceId, tokenHash, expiresAt.toISOString()],
+  );
+  await writeAudit({
+    userId,
+    action: 'BIOMETRIC_ENABLED',
+    ipAddress,
+    metadata: { deviceId },
+  });
+  return { token, expiresAt: expiresAt.toISOString() };
+}
+
+async function disableBiometric({ userId, deviceId, ipAddress }) {
+  await query(
+    `UPDATE biometric_credentials SET revoked_at = now()
+     WHERE user_id = $1 AND device_id = $2 AND revoked_at IS NULL`,
+    [userId, deviceId],
+  );
+  await writeAudit({
+    userId,
+    action: 'BIOMETRIC_DISABLED',
+    ipAddress,
+    metadata: { deviceId },
+  });
+  return null;
+}
+
+function timingSafeTokenMatch(expectedHash, candidateHash) {
+  const expected = Buffer.from(expectedHash, 'hex');
+  const candidate = Buffer.from(candidateHash, 'hex');
+  return expected.length === candidate.length && crypto.timingSafeEqual(expected, candidate);
+}
+
+async function createSessionAndToken(validUser, ipAddress) {
+  const jti = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  await query(
+    'INSERT INTO sessions (id, user_id, expires_at) VALUES ($1, $2, $3)',
+    [jti, validUser.id, expiresAt.toISOString()],
+  );
+  const token = jwt.sign(
+    { sub: validUser.id, role: validUser.role, jti },
+    process.env.JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: '30m' },
+  );
+  await writeAudit({ userId: validUser.id, action: 'BIOMETRIC_LOGIN', ipAddress });
+  return { token, expiresAt: expiresAt.toISOString(), user: buildUser(validUser) };
+}
+
+async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
+  const result = await query(
+    `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
+            s.full_name, s.gpa, l.full_name AS lecturer_name,
+            bc.id AS biometric_id, bc.token_hash, bc.expires_at, bc.revoked_at
+     FROM users u
+     LEFT JOIN students s ON s.user_id = u.id
+     LEFT JOIN lecturers l ON l.user_id = u.id
+     JOIN biometric_credentials bc ON bc.user_id = u.id AND bc.device_id = $2
+     WHERE u.identifier = $1
+     ORDER BY bc.created_at DESC
+     LIMIT 1`,
+    [identifier, deviceId],
+  );
+
+  const credential = result.rows[0];
+  const candidateHash = crypto.createHash('sha256').update(token).digest('hex');
+  const valid = credential
+    && credential.is_active
+    && !credential.revoked_at
+    && new Date(credential.expires_at) > new Date()
+    && timingSafeTokenMatch(credential.token_hash, candidateHash);
+
+  if (!valid) {
+    await writeAudit({ action: 'BIOMETRIC_LOGIN_FAILED', ipAddress, metadata: { identifier } });
+    throw publicError(401, 'BIOMETRIC_INVALID', 'Kredensial wajah tidak berlaku. Gunakan password.');
+  }
+
+  await query(
+    'UPDATE biometric_credentials SET last_used_at = now() WHERE id = $1',
+    [credential.biometric_id],
+  );
+  return createSessionAndToken(credential, ipAddress);
+}
+
+module.exports = {
+  login,
+  logout,
+  changePassword,
+  forgotPassword,
+  getProfile,
+  getPasswordHistories,
+  enableBiometric,
+  disableBiometric,
+  biometricLogin,
+};

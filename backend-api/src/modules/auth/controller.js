@@ -1,4 +1,11 @@
-const { loginSchema, changePasswordSchema, forgotPasswordSchema } = require('./schema');
+const {
+  loginSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  biometricEnableSchema,
+  biometricDisableSchema,
+  biometricLoginSchema,
+} = require('./schema');
 const service = require('./service');
 const { publicError } = require('../../middlewares/authenticate');
 
@@ -64,4 +71,46 @@ async function getPasswordHistories(req, res, next) {
   } catch (error) { next(error); }
 }
 
-module.exports = { login, logout, changePassword, forgotPassword, getMe, getPasswordHistories };
+async function enableBiometric(req, res, next) {
+  try {
+    const body = validate(biometricEnableSchema, req.body);
+    const data = await service.enableBiometric({
+      userId: req.user.id,
+      deviceId: body.deviceId,
+      ipAddress: req.ip,
+    });
+    res.json({ data });
+  } catch (error) { next(error); }
+}
+
+async function disableBiometric(req, res, next) {
+  try {
+    const body = validate(biometricDisableSchema, req.body);
+    await service.disableBiometric({
+      userId: req.user.id,
+      deviceId: body.deviceId,
+      ipAddress: req.ip,
+    });
+    res.json({ data: null });
+  } catch (error) { next(error); }
+}
+
+async function biometricLogin(req, res, next) {
+  try {
+    const body = validate(biometricLoginSchema, req.body);
+    const data = await service.biometricLogin({ ...body, ipAddress: req.ip });
+    res.json({ data });
+  } catch (error) { next(error); }
+}
+
+module.exports = {
+  login,
+  logout,
+  changePassword,
+  forgotPassword,
+  getMe,
+  getPasswordHistories,
+  enableBiometric,
+  disableBiometric,
+  biometricLogin,
+};

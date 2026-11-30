@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/api_client.dart';
 
 class StudentService {
@@ -42,7 +43,12 @@ class StudentService {
   }
 
   Future<Map<String, dynamic>> getProfile() async {
-    final response = await ApiClient.dio.get('/me');
+    const storage = FlutterSecureStorage();
+    final deviceId = await storage.read(key: 'bio_device_id');
+    final response = await ApiClient.dio.get(
+      '/me',
+      queryParameters: deviceId == null ? null : {'deviceId': deviceId},
+    );
     return Map<String, dynamic>.from(response.data['data']);
   }
 

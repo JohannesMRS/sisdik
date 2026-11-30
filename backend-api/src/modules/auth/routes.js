@@ -13,5 +13,8 @@ router.post('/auth/change-password', authenticate, controller.changePassword);
 
 router.get('/me', authenticate, controller.getMe);
 router.get('/me/password-histories', authenticate, requirePasswordChanged, controller.getPasswordHistories);
+router.post('/auth/biometric/enable', authenticate, requirePasswordChanged, controller.enableBiometric);
+router.delete('/auth/biometric', authenticate, requirePasswordChanged, controller.disableBiometric);
+router.post('/auth/biometric/login', controller.biometricLogin);
 
 module.exports = router;
