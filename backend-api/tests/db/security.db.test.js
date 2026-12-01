@@ -310,6 +310,28 @@ describe('Integrity', () => {
   });
 });
 
+describe('Nama file non-ASCII', () => {
+  it('upload "Laporan—final.pdf" tersimpan utuh dan bisa diunduh dosen (bukan 500)', async () => {
+    const name = 'Laporan—final.pdf';
+    const tokenA = await tokenFor(`T${suffix}SA`);
+    const uploaded = await request(app).post(`${API}/student/assignments/${ids.assignmentA}/submissions`)
+      .set(auth(tokenA)).attach('file', pdfBuffer, { filename: name, contentType: 'application/pdf' });
+    expect(uploaded.status).toBeLessThan(300);
+    expect(uploaded.body.data.originalFilename).toBe(name);
+
+    const submission = (await db(
+      'SELECT id, original_filename FROM assignment_submissions WHERE assignment_id = $1 AND student_id = $2 AND is_latest',
+      [ids.assignmentA, ids.studentA],
+    )).rows[0];
+    expect(submission.original_filename).toBe(name);
+
+    const tokenLA = await tokenFor(`T${suffix}LA`);
+    const downloaded = await request(app).get(`${API}/lecturer/submissions/${submission.id}/file`).set(auth(tokenLA));
+    expect(downloaded.status).toBe(200);
+    expect(downloaded.headers['content-disposition']).toContain("filename*=UTF-8''Laporan%E2%80%94final.pdf");
+  });
+});
+
 describe('Audit log', () => {
   it('event utama tercatat dan metadata tidak memuat password atau token', async () => {
     const userIds = [ids.studentA, ids.studentB, ids.lecturerA, ids.lecturerB];

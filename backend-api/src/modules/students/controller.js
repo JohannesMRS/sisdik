@@ -1,4 +1,5 @@
 const { assignmentParamsSchema, uuidParamsSchema } = require('./schema');
+const { decodeUploadFilename } = require('../../utils/filename');
 const service = require('./service');
 const { publicError } = require('../../middlewares/authenticate');
 
@@ -38,6 +39,8 @@ async function getSubmissionHistory(req, res, next) {
 async function uploadSubmission(req, res, next) {
   try {
     validate(assignmentParamsSchema, req.params);
+    // Nama file UTF-8 dari multipart dibaca multer sebagai latin1; kembalikan ke UTF-8.
+    if (req.file) req.file.originalname = decodeUploadFilename(req.file.originalname);
     const data = await service.uploadSubmission(req.user.id, req.params.assignmentId, req.file, req.ip);
     res.status(201).json({ data });
   } catch (error) {

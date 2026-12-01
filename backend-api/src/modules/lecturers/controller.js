@@ -1,4 +1,5 @@
 const { publicError } = require('../../middlewares/authenticate');
+const { contentDisposition } = require('../../utils/filename');
 const service = require('./service');
 const { uuidParamsSchema, assignmentParamsSchema, submissionParamsSchema, assignmentBodySchema } = require('./schema');
 
@@ -61,9 +62,8 @@ async function downloadSubmission(req, res, next) {
   try {
     const params = validate(submissionParamsSchema, req.params);
     const file = await service.downloadSubmission(req.user.id, params.submissionId, req.ip);
-    const safeFilename = file.originalFilename.replace(/[\r\n"]/g, '_');
     res.setHeader('Content-Type', file.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
+    res.setHeader('Content-Disposition', contentDisposition(file.originalFilename));
     res.send(file.buffer);
   } catch (error) { next(error); }
 }

@@ -1,4 +1,4 @@
-# SISDIK — Dokumentasi API (Rencana Kontrak)
+# SISDIK — Dokumentasi API
 
 Base path: `/api/v1`. Format respons dan error: lihat `docs/context.md` bagian 6.
 Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua endpoint privat diblokir bila `must_change_password=true` (kecuali ditandai ★).
@@ -8,7 +8,7 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 ## Umum
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
-| GET | /health | - | Cek server dan koneksi DB | ⬜ |
+| GET | /health | - | Cek server dan koneksi DB → `{status: "ok", db: "up"}`; DB mati → `503 SERVICE_UNAVAILABLE` generik | ✅ |
 
 ## Auth dan Profil (Phase 2)
 | Method | Path | Auth | Fungsi | Status |
@@ -23,7 +23,7 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 ### Kontrak Auth
 - `expiresAt` berupa string ISO 8601 UTC, misalnya `2026-11-25T16:59:00Z`.
 - `user` pada login dan `/me` menggunakan `role: "student" | "lecturer"` dan `identifier` sebagai NIM/NIP.
-- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, mustChangePassword}`. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. IPK tidak ada pada respons login; IPK mahasiswa tersedia pada `/me`.
+- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, gpa, mustChangePassword}`. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. (Koreksi 2026-12-02: kode memang mengirim `gpa` pada login mahasiswa; IPK hanya untuk ditampilkan dan tidak dapat diubah lewat endpoint mana pun.)
 - `/me` mengembalikan profil berdasarkan role:
   - mahasiswa: `{id, identifier, role, name, nim, gpa, mustChangePassword, biometricEnabled, faceEnrolled}`;
   - dosen: `{id, identifier, role, name, nip, mustChangePassword, biometricEnabled, faceEnrolled}`.
@@ -78,6 +78,121 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 - Token acak 32 byte dikembalikan sekali; database hanya menyimpan SHA-256 dan masa berlaku 30 hari.
 - Login invalid memakai status `401 BIOMETRIC_INVALID` dan pesan fallback password.
 - Face 5B hanya untuk demo lokal. Foto tidak disimpan permanen; server menyimpan vektor ciri SFace (bukan foto) untuk pencocokan. Template LBPH lama ditolak oleh face service dengan pesan agar pengguna mendaftar ulang wajah (`400 FACE_RECOGNITION_FAILED`).
+- `GET /lecturer/submissions/:id/file` mengirim `Content-Disposition: attachment; filename="<ASCII>"; filename*=UTF-8''<nama asli>` (RFC 6266). Nama file upload multipart dibaca sebagai UTF-8.
 - `POST /auth/change-password` juga mencabut data wajah aktif; pengguna harus mendaftar ulang wajah.
 - Liveness: challenge disimpan di memori Express, hangus setelah 60 detik dan langsung dihapus saat dipakai (berhasil atau gagal). Error: `401 FACE_CHALLENGE_INVALID` (tidak dikenal/kedaluwarsa/sudah dipakai), `401 FACE_INVALID` (salah satu foto tidak cocok dengan template), `401 FACE_LIVENESS_FAILED` (arah toleh tidak sesuai). Klien meminta challenge baru untuk mencoba lagi.
 - Jika layanan Face lokal offline, endpoint enroll/verify mengembalikan `503 FACE_SERVICE_UNAVAILABLE`; gunakan login password.
+
+## Contoh Request/Response
+Contoh memakai `curl` ke `http://localhost:3000/api/v1`. UUID, token, dan waktu hanya ilustrasi. Semua sukses berbentuk `{"data": ...}`, semua gagal berbentuk `{"error": {"code", "message", "details"}}`.
+
+### Health
+```http
+GET /api/v1/health
+```
+```json
+200 {"data": {"status": "ok", "db": "up"}}
+503 {"error": {"code": "SERVICE_UNAVAILABLE", "message": "Layanan database tidak tersedia.", "details": []}}
+```
+
+### Login berhasil dan gagal
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"identifier": "2301001", "password": "<password>"}'
+```
+```json
+200 {"data": {
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "expiresAt": "2026-12-02T09:30:00.000Z",
+  "user": {"id": "1111…", "identifier": "2301001", "role": "student", "name": "Budi Mahasiswa", "nim": "2301001", "gpa": 3.5, "mustChangePassword": false}
+}}
+401 {"error": {"code": "INVALID_CREDENTIALS", "message": "NIM/NIP atau password salah.", "details": []}}
+```
+Respons 401 identik untuk password salah dan akun yang tidak ada.
+
+### Request privat dan token tidak valid
+```bash
+curl http://localhost:3000/api/v1/me -H 'Authorization: Bearer <token>'
+```
+```json
+200 {"data": {"id": "1111…", "identifier": "2301001", "role": "student", "name": "Budi Mahasiswa", "nim": "2301001", "gpa": 3.5, "mustChangePassword": false, "biometricEnabled": false, "faceEnrolled": true}}
+401 {"error": {"code": "TOKEN_EXPIRED", "message": "Sesi telah berakhir.", "details": []}}
+401 {"error": {"code": "TOKEN_REVOKED", "message": "Sesi telah dicabut atau berakhir.", "details": []}}
+403 {"error": {"code": "PASSWORD_CHANGE_REQUIRED", "message": "Anda wajib mengganti password terlebih dahulu.", "details": []}}
+```
+
+### Ganti password dengan kebijakan tidak terpenuhi
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/change-password -H 'Authorization: Bearer <token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"currentPassword": "<lama>", "newPassword": "pendek", "confirmPassword": "pendek"}'
+```
+```json
+400 {"error": {"code": "VALIDATION_ERROR", "message": "Password baru tidak memenuhi kebijakan.", "details": [
+  {"field": "newPassword", "message": "Password minimal 8 karakter."},
+  {"field": "newPassword", "message": "Password harus mengandung huruf dan angka."}
+]}}
+```
+
+### Upload pengumpulan (mahasiswa)
+```bash
+curl -X POST http://localhost:3000/api/v1/student/assignments/<assignmentId>/submissions \
+  -H 'Authorization: Bearer <token-mahasiswa>' -F 'file=@laporan.pdf;type=application/pdf'
+```
+```json
+201 {"data": {"originalFilename": "laporan.pdf", "sizeBytes": 18234, "isLatest": true, "submittedAt": "2026-12-02T08:15:00.000Z"}}
+400 {"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "File harus berupa PDF, DOCX, atau ZIP yang valid.", "details": []}}
+400 {"error": {"code": "DEADLINE_PASSED", "message": "Pengumpulan ditolak karena deadline telah lewat.", "details": []}}
+413 {"error": {"code": "FILE_TOO_LARGE", "message": "Ukuran file maksimal 10 MB.", "details": []}}
+404 {"error": {"code": "NOT_FOUND", "message": "Tugas tidak ditemukan.", "details": []}}
+```
+404 juga dipakai untuk tugas dari MK yang tidak diambil, agar keberadaan data lain tidak bocor.
+
+### Buat, hapus tugas, dan unduh file (dosen)
+```bash
+curl -X POST http://localhost:3000/api/v1/lecturer/courses/<courseId>/assignments -H 'Authorization: Bearer <token-dosen>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title": "Tugas 2", "description": "Implementasi API", "deadline": "2026-12-15T16:59:00.000Z"}'
+```
+```json
+201 {"data": {"id": "2222…", "title": "Tugas 2", "description": "Implementasi API", "deadline": "2026-12-15T16:59:00.000Z"}}
+400 {"error": {"code": "INVALID_DEADLINE", "message": "Deadline harus di masa depan.", "details": []}}
+```
+```http
+DELETE /api/v1/lecturer/assignments/<assignmentId>
+409 {"error": {"code": "ASSIGNMENT_HAS_SUBMISSIONS", "message": "Tugas sudah memiliki pengumpulan dan tidak dapat dihapus.", "details": []}}
+```
+```http
+GET /api/v1/lecturer/submissions/<submissionId>/file
+200 Content-Type: application/pdf
+    Content-Disposition: attachment; filename="Laporan_final.pdf"; filename*=UTF-8''Laporan%E2%80%94final.pdf
+    <isi file biner, SHA-256 dicek terhadap nilai saat upload>
+```
+
+### Login wajah dengan liveness (Face kamera lokal)
+```bash
+curl http://localhost:3000/api/v1/auth/face/status
+# 200 {"data": {"available": true}}
+
+curl -X POST http://localhost:3000/api/v1/auth/face/challenge
+# 201 {"data": {"challengeId": "3333…", "direction": "left", "expiresInSeconds": 60}}
+
+curl -X POST http://localhost:3000/api/v1/auth/face/verify \
+  -F identifier=2301001 -F challengeId=3333… \
+  -F 'selfie=@lurus.jpg;type=image/jpeg' -F 'selfieTurn=@menoleh-kiri.jpg;type=image/jpeg'
+```
+```json
+200 {"data": {"token": "eyJ…", "expiresAt": "…", "user": {"…": "…"}}}
+401 {"error": {"code": "FACE_INVALID", "message": "Wajah tidak dikenali. Gunakan password.", "details": []}}
+401 {"error": {"code": "FACE_LIVENESS_FAILED", "message": "Gerakan kepala tidak sesuai instruksi. Ulangi dengan instruksi baru.", "details": []}}
+401 {"error": {"code": "FACE_CHALLENGE_INVALID", "message": "Waktu verifikasi habis. Ulangi dengan instruksi baru.", "details": []}}
+503 {"error": {"code": "FACE_SERVICE_UNAVAILABLE", "message": "Layanan pengenalan wajah sedang tidak tersedia. Silakan coba lagi atau gunakan password.", "details": []}}
+```
+
+### Error server
+```json
+500 {"error": {"code": "INTERNAL_SERVER_ERROR", "message": "Terjadi gangguan pada server. Coba lagi sebentar lagi.", "details": []}}
+```
+Detail teknis 5xx hanya dicatat di terminal Express (status, kode, method, path, stack), tidak dikirim ke klien.
+

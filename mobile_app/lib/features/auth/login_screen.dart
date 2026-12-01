@@ -7,6 +7,7 @@ import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/biometric_service.dart';
+import '../../core/validators.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -45,8 +46,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> login() async {
-    if (identifierController.text.trim().isEmpty || passwordController.text.isEmpty) {
-      setState(() => errorText = 'NIM/NIP dan password wajib diisi.');
+    final invalid = validateLogin(identifierController.text, passwordController.text);
+    if (invalid != null) {
+      setState(() => errorText = invalid);
       return;
     }
     setState(() { loading = true; errorText = null; });

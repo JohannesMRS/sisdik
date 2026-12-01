@@ -8,6 +8,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/student_service.dart';
+import '../../core/formatters.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final item = Map<String, dynamic>.from(assignments[index]);
-                final deadline = DateTime.tryParse(item['deadline']?.toString() ?? '')?.toLocal();
+                final deadline = parseDeadline(item['deadline']);
                 return AppCard(
                   onTap: () => context.push('/assignments/${item['id']}'),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -61,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 4),
                     Text(item['description']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 8),
-                    Text('Deadline: ${deadline == null ? '-' : '${deadline.day}/${deadline.month}/${deadline.year} ${deadline.hour}:${deadline.minute.toString().padLeft(2, '0')}'}'),
+                    Text('Deadline: ${formatDateTime(deadline)}'),
                     const SizedBox(height: 4),
                     Text(item['status']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent)),
                   ]),

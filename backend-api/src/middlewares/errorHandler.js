@@ -9,6 +9,14 @@ function notFoundHandler(req, res) {
 }
 
 function errorHandler(error, req, res, next) {
+  // Error dari body parser Express: body terlalu besar atau JSON rusak.
+  if (error.type === 'entity.too.large') {
+    error.code = 'PAYLOAD_TOO_LARGE';
+    error.publicMessage = 'Ukuran data permintaan terlalu besar.';
+  } else if (error.type === 'entity.parse.failed') {
+    error.code = 'VALIDATION_ERROR';
+    error.publicMessage = 'Format data permintaan tidak valid.';
+  }
   if (error.code === 'LIMIT_FILE_SIZE') {
     error.status = 413;
     error.code = 'FILE_TOO_LARGE';

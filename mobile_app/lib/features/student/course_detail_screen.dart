@@ -7,6 +7,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/student_service.dart';
+import '../../core/formatters.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   final String courseId;
@@ -56,7 +57,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           for (final item in schedules)
             Builder(builder: (_) {
               final schedule = Map<String, dynamic>.from(item);
-              return Padding(padding: const EdgeInsets.only(bottom: 8), child: AppCard(child: Text('Hari ${schedule['day_of_week']} · ${schedule['start_time']}–${schedule['end_time']} · ${schedule['room'] ?? '-'}')));
+              return Padding(padding: const EdgeInsets.only(bottom: 8), child: AppCard(child: Text(formatSchedule(schedule))));
             }),
           const SizedBox(height: 12),
           const Text('Tugas', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
@@ -65,11 +66,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           for (final item in assignments)
             Builder(builder: (_) {
               final assignment = Map<String, dynamic>.from(item);
-              final deadline = DateTime.tryParse(assignment['deadline']?.toString() ?? '')?.toLocal();
+              final deadline = parseDeadline(assignment['deadline']);
               return Padding(padding: const EdgeInsets.only(bottom: 8), child: AppCard(onTap: () => context.push('/assignments/${assignment['id']}'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(assignment['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('Deadline: ${deadline == null ? '-' : '${deadline.day}/${deadline.month}/${deadline.year}'}'),
+                Text('Deadline: ${formatDate(deadline)}'),
                 const SizedBox(height: 4),
                 Text(assignment['status']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent)),
               ])));

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../core/api_client.dart';
+import '../core/formatters.dart';
 
 class LecturerService {
   Future<List<dynamic>> getHomeAssignments() async {
@@ -49,11 +50,10 @@ class LecturerService {
       '/lecturer/submissions/$submissionId/file',
       options: Options(responseType: ResponseType.bytes),
     );
-    final disposition = response.headers.value('content-disposition') ?? '';
-    final match = RegExp(r'filename="([^"]+)"').firstMatch(disposition);
     return {
       'bytes': response.data as List<int>,
-      'filename': match?.group(1) ?? 'pengumpulan.bin',
+      // filename* (UTF-8) diutamakan; nama dibersihkan dari path sebelum disimpan di perangkat.
+      'filename': filenameFromContentDisposition(response.headers.value('content-disposition')),
     };
   }
 }

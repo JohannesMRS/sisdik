@@ -152,3 +152,44 @@ Cron mingguan, setiap Minggu 20:00 (`crontab -e`):
 ```cron
 0 20 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
 ```
+## Skenario Demo
+
+Urutan demo penuh untuk menunjukkan CIA Triad, kriptografi, dan biometric. Jalankan dari awal sampai akhir di HP fisik.
+
+### Persiapan (4 terminal)
+
+```bash
+# 1. Backend
+cd backend-api && npm run dev
+# 2. Face service lokal
+cd face-service && .venv/bin/uvicorn app:app --host 0.0.0.0 --port 8001
+# 3. Port HP → laptop
+adb reverse tcp:3000 tcp:3000
+# 4. Aplikasi
+cd mobile_app && flutter run --dart-define=API_URL=http://localhost:3000/api/v1
+```
+
+Cek: `curl localhost:3000/api/v1/health` → `ok/db up`, `curl localhost:8001/health` → model `opencv-yunet-sface-v3`.
+
+### Akun demo (database `sisdik`)
+
+| Akun | Role | Data |
+|---|---|---|
+| `2301001` | Mahasiswa A | Mengambil IF101, IF201, IF301 |
+| `2405102085` | Mahasiswa B | Mengambil IF101, IF201, IF301 |
+| `19800202` | Dosen | Mengampu IF101, IF201, IF301 (seed `demo.sql`) |
+
+Password tidak ditulis di repo. Akun baru dibuat dengan `create-user` (bagian 3) dan wajib ganti password saat login pertama; lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
+
+### Alur demo
+
+1. **Login & kriptografi** — Login salah → pesan seragam *"NIM/NIP atau password salah."* Login benar sebagai Mahasiswa A. Tunjukkan di database bahwa password tersimpan sebagai `$argon2id$…`.
+2. **Confidentiality (mahasiswa)** — Home menampilkan tugas MK yang diambil; Courses menampilkan jadwal `Senin · 08:00–09:40 · A101`. Data mahasiswa lain tidak bisa dibuka (dibuktikan otomatis di `tests/db/security.db.test.js`).
+3. **Integrity upload** — Buka tugas, upload file `.exe` atau PDF palsu → ditolak; upload PDF asli (mis. `Laporan—final.pdf`) → berhasil, riwayat bertambah.
+4. **Dosen** — Logout, login `19800202`. Buat tugas baru (deadline masa depan) → muncul di Home Mahasiswa A. Buka daftar pengumpulan → buka file mahasiswa (nama utuh, isi identik, SHA-256 dicek server). Coba hapus tugas yang sudah ada pengumpulan → *"Tugas sudah memiliki pengumpulan dan tidak dapat dihapus."*
+5. **Role** — Mahasiswa tidak punya menu dosen; pemanggilan langsung endpoint dosen → 403 (test otomatis).
+6. **Biometric (Face kamera lokal)** — Login Mahasiswa A → Profil → *Daftarkan Wajah* (5 pose). Logout, isi NIM, *Masuk dengan Wajah*: foto lurus → toleh sesuai arah acak → masuk. Ulangi dengan arah salah → *"Gerakan kepala tidak sesuai instruksi"*; wajah orang lain → *"Wajah tidak dikenali"*. Tunjukkan log FastAPI (`similarity`, `yaw_delta`).
+7. **Revokasi** — Ganti password dari Profil → keluar ke login; login wajah ditolak (data wajah dicabut) sampai daftar ulang. Profil → *Hapus Data Wajah* juga mencabut login wajah.
+8. **Availability** — Matikan face service → tombol wajah hilang, login password tetap jalan. `sudo systemctl stop postgresql` → aplikasi menampilkan error state *"Terjadi gangguan pada server…"* tanpa crash; `sudo systemctl start postgresql` → normal kembali tanpa me-restart Express. Tunjukkan backup terjadwal (`crontab -l`) dan hasil uji restore di `docs/security-design.md`.
+9. **Audit** — Tunjukkan `SELECT action, created_at FROM audit_logs ORDER BY id DESC LIMIT 20;` berisi `LOGIN_SUCCESS`, `LOGIN_FAILED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`, dll., tanpa password atau token.
+10. **Bukti otomatis** — `cd backend-api && npm test` (86 test) dan `cd mobile_app && flutter test` (20 test).

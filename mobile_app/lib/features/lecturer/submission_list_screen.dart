@@ -13,6 +13,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/lecturer_service.dart';
+import '../../core/formatters.dart';
 
 class LecturerSubmissionListScreen extends StatefulWidget {
   final String assignmentId;
@@ -67,7 +68,7 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
           : ListView(padding: const EdgeInsets.all(16), children: [
               Text(data!['assignment']['title']?.toString() ?? '', style: const TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w700)),
               Text('${data!['assignment']['courseCode']} · ${data!['assignment']['courseName']}'),
-              Text('Deadline: ${data!['assignment']['deadline']}'),
+              Text('Deadline: ${formatDateTime(parseDeadline(data!['assignment']['deadline']))}'),
               const SizedBox(height: 20),
               if (error != null) Text(error!, style: const TextStyle(color: Color(0xFFDC2626))),
               const SizedBox(height: 8),
@@ -82,7 +83,7 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(submission['studentName']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('NIM: ${submission['nim']}'),
-                        Text(submission['submittedAt']?.toString() ?? ''),
+                        Text(formatDateTime(parseDeadline(submission['submittedAt']))),
                         Text(submission['status']?.toString() ?? ''),
                         Text(submission['originalFilename']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent)),
                         if (submission['isLatest'] == true) const Text('Versi terbaru'),

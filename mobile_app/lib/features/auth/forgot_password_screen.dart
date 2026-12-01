@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
+import '../../core/validators.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -19,8 +20,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String? errorText;
 
   Future<void> submit() async {
-    if (identifierController.text.trim().isEmpty) {
-      setState(() => errorText = 'NIM/NIP wajib diisi.');
+    final invalid = validateIdentifier(identifierController.text);
+    if (invalid != null) {
+      setState(() => errorText = invalid);
       return;
     }
     setState(() { loading = true; errorText = null; });
