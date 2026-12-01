@@ -17,7 +17,7 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | POST | /auth/logout ★ | JWT | Cabut sesi saat ini → `{data: null}` | ✅ |
 | POST | /auth/change-password ★ | JWT | `{currentPassword, newPassword, confirmPassword}`, cabut semua sesi → `{data: null}` | ✅ |
 | POST | /auth/forgot-password | - | `{identifier}`, selalu balasan generik → `{data: {}}` | ✅ |
-| GET | /me ★ | JWT | Profil sendiri + `mustChangePassword` dan `biometricEnabled` untuk perangkat dari query `deviceId` | ✅ |
+| GET | /me ★ | JWT | Profil sendiri + `mustChangePassword`, `biometricEnabled` untuk perangkat dari query `deviceId`, dan `faceEnrolled` | ✅ |
 | GET | /me/password-histories | JWT | Riwayat (tanggal, jenis) | ✅ |
 
 ### Kontrak Auth
@@ -25,8 +25,9 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 - `user` pada login dan `/me` menggunakan `role: "student" | "lecturer"` dan `identifier` sebagai NIM/NIP.
 - Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, mustChangePassword}`. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. IPK tidak ada pada respons login; IPK mahasiswa tersedia pada `/me`.
 - `/me` mengembalikan profil berdasarkan role:
-  - mahasiswa: `{id, identifier, role, name, nim, gpa, mustChangePassword, biometricEnabled}`;
-  - dosen: `{id, identifier, role, name, nip, mustChangePassword, biometricEnabled}`.
+  - mahasiswa: `{id, identifier, role, name, nim, gpa, mustChangePassword, biometricEnabled, faceEnrolled}`;
+  - dosen: `{id, identifier, role, name, nip, mustChangePassword, biometricEnabled, faceEnrolled}`.
+- `faceEnrolled` bernilai `true` bila akun punya data wajah Face kamera aktif (tidak terikat perangkat).
 - `gpa` pada mahasiswa memakai angka desimal dan ditampilkan UI dua angka di belakang koma. `biometricEnabled` bernilai boolean dan hanya dihitung untuk `deviceId` yang dikirim sebagai query, misalnya `GET /me?deviceId=<uuid>`.
 - Semua sukses tetap menggunakan format `{ "data": ... }` pada `context.md`.
 - `POST /auth/login` mengembalikan `INVALID_CREDENTIALS` untuk identifier atau password salah. Akun tidak aktif juga menggunakan `INVALID_CREDENTIALS` agar respons tidak membocorkan status akun.
