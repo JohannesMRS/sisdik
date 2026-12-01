@@ -315,12 +315,12 @@ describe('Audit log', () => {
     const userIds = [ids.studentA, ids.studentB, ids.lecturerA, ids.lecturerB];
     const rows = (await db(
       `SELECT action, metadata::text AS metadata FROM audit_logs
-       WHERE user_id = ANY($1) OR (action = 'auth.login.failed' AND metadata->>'identifier' LIKE $2)`,
+       WHERE user_id = ANY($1) OR (action = 'LOGIN_FAILED' AND metadata->>'identifier' LIKE $2)`,
       [userIds, `T${suffix}%`],
     )).rows;
     const actions = new Set(rows.map((row) => row.action));
     for (const action of [
-      'auth.login.success', 'auth.login.failed', 'auth.logout', 'auth.password.changed',
+      'LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT', 'PASSWORD_CHANGED',
       'ASSIGNMENT_CREATED', 'SUBMISSION_UPLOADED', 'SUBMISSION_DOWNLOADED', 'ACCESS_DENIED',
     ]) {
       expect(actions).toContain(action);

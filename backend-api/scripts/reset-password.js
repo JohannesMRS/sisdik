@@ -35,7 +35,7 @@ async function main() {
     await client.query("UPDATE password_reset_requests SET status = 'done', handled_at = now() WHERE user_id = $1 AND status = 'pending'", [userId]);
     await client.query("INSERT INTO password_histories (user_id, change_type) VALUES ($1, 'admin_reset')", [userId]);
     await client.query(
-      "INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, 'auth.password.reset', '{}'::jsonb)",
+      "INSERT INTO audit_logs (user_id, action, metadata) VALUES ($1, 'PASSWORD_RESET', '{}'::jsonb)",
       [userId],
     );
     await client.query('COMMIT');
