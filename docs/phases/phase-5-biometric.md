@@ -21,6 +21,7 @@
 - [x] Layar login: tombol "Masuk dengan wajah" muncul bila ada token tersimpan untuk akun terakhir yang login; prompt biometric dulu, baru panggil API.
 - [x] Fallback ke password jika gagal/dibatalkan/tidak didukung.
 - [x] Logout tidak menghapus token biometric; nonaktifkan menghapusnya (di server dan secure storage).
+- [x] Login Face kamera lokal mengalihkan pengguna terautentikasi ke Home; mode pendaftaran tetap kembali ke profil.
 
 ## Goals
 - [ ] Di HP demo, `getAvailableBiometrics` terdeteksi memuat `face` (catat hasil uji dan tipe HP di `docs/security-design.md`). Jika tidak, buat keputusan bersama (lihat Q-02).

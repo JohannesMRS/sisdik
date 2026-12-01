@@ -13,6 +13,14 @@ import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
 
+String? authenticatedRedirect(String location, String? faceMode) {
+  if (location == '/' || location == '/login' || location == '/forgot-password' || location == '/change-password') {
+    return '/home';
+  }
+  if (location == '/face' && faceMode != 'enroll') return '/home';
+  return null;
+}
+
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: '/',
@@ -30,9 +38,7 @@ GoRouter createAppRouter(AuthProvider auth) {
         return location == '/change-password' ? null : '/change-password';
       }
       if (status == AuthStatus.authenticated) {
-        if (location == '/' || location == '/login' || location == '/forgot-password' || location == '/change-password') {
-          return '/home';
-        }
+        return authenticatedRedirect(location, state.uri.queryParameters['mode']);
       }
       return null;
     },
