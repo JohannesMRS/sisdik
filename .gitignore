@@ -31,3 +31,6 @@ Thumbs.db
 face-service/.venv/
 __pycache__/
 *.pyc
+
+# Screenshot debug lokal
+.screenshots/

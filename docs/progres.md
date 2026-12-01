@@ -30,7 +30,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Struktur monorepo dibuat: `.github`, `.vscode`, `backend-api`, `docs`, `mobile_app`, `.gitignore`, `README.md`.
 - Git diinisialisasi.
 - Lingkungan Android di Ubuntu disiapkan (JDK 17, Android SDK via command-line tools, `flutter doctor`), `.vscode/launch.json` dibuat.
-- Prototipe awal (tabel `users(name,email)`, endpoint `/api/users`, layar daftar user) pernah dibuat untuk uji koneksi. **Akan dibuang/diganti** di Phase 1–2.
+- Prototipe awal (tabel `users(name,email)`, endpoint `/api/users`, layar daftar user) pernah dibuat untuk uji koneksi; sisa kodenya dihapus pada pembersihan Phase 6 (2026-12-02).
 - Hasil uji HP fisik: terdeteksi sebagai `sisdik-2301001`, terhubung ke database `sisdik`, dan berhasil menjalankan aplikasi demo.
 
 ## Yang Sedang Dikerjakan
@@ -97,3 +97,5 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-02 | Phase 6 dimulai: `npm test` kini menjalankan migrasi otomatis ke `sisdik_test` (pengaman nama `_test`) dan test DB dalam transaksi yang di-rollback; 23 test matriks keamanan via HTTP + PostgreSQL ditambahkan. Total 76/76 lulus; `sisdik_test` kosong setelah test. |
 | 2026-12-02 | Nama event audit auth disamakan dengan D-17 (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGED`, `PASSWORD_RESET`, plus `PASSWORD_RESET_REQUESTED`); event tambahan dan nama lama dicatat di D-17. 76/76 test lulus. |
 | 2026-12-02 | Backup/restore D-18: `backup.sh` membaca `.env` dan default ke `/mnt/data/Polmed/mobiledev/database_backup`; `restore.sh` diperbaiki (tabel `assignment_submissions`, `face_credentials`), dijaga hanya ke `*_restore_test`, dan membandingkan jumlah baris dengan sumber. Uji restore menunggu dijalankan pengguna. |
+| 2026-12-02 | Uji backup & restore lulus: dump 2026-12-02 01:14 di-restore ke `sisdik_restore_test`, 9 tabel utama identik dengan sumber; jadwal cron Minggu 20:00. |
+| 2026-12-02 | Pembersihan Phase 6: kode mati prototipe/placeholder (9 file), file nyasar, dan `.screenshots/` dihapus; riwayat git diperiksa bersih dari rahasia. Backend 76/76, Flutter analyze bersih dan 10/10 lulus. |

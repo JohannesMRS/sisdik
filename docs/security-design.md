@@ -15,10 +15,28 @@
 
 ## 2. Contoh Jadwal Backup (cron)
 ```
-# Setiap Minggu 02:00; DATABASE_URL dibaca dari backend-api/.env
-0 2 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
+# Setiap Minggu 20:00 (saat laptop biasanya menyala); DATABASE_URL dibaca dari backend-api/.env
+0 20 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
 ```
 Lokasi backup `/mnt/data/Polmed/mobiledev/database_backup` berada di partisi `/dev/nvme0n1p5`, berbeda dari data PostgreSQL `/var/lib/postgresql/18/main` di `/dev/nvme0n1p3` (D-18). Keduanya masih di SSD fisik yang sama; kerusakan disk tetap menghilangkan keduanya, sehingga salinan berkala ke flashdisk/penyimpanan eksternal disarankan.
+
+### Hasil uji backup & restore (2026-12-02)
+- Backup: `database_backup/sisdik-20261202-011405.dump` (pg_dump format custom, 58 KB) dan `uploads-20261202-011405.tar.gz` (4 file PDF).
+- Restore ke database kosong `sisdik_restore_test` lewat `scripts/restore.sh`; `restore.sh` menolak database yang tidak berakhiran `_restore_test`.
+
+| Tabel | Restore | Sumber `sisdik` |
+|---|---|---|
+| users | 4 | 4 |
+| courses | 3 | 3 |
+| student_courses | 6 | 6 |
+| lecturer_courses | 3 | 3 |
+| assignments | 3 | 3 |
+| assignment_submissions | 3 | 3 |
+| biometric_credentials | 0 | 0 |
+| face_credentials | 5 | 5 |
+| audit_logs | 322 | 322 |
+
+Hasil: semua jumlah baris identik, restore terbukti berhasil.
 
 ## 3. Keterbatasan yang Diketahui (jujur untuk demo)
 - Demo berjalan lokal tanpa HTTPS; di produksi wajib TLS.
