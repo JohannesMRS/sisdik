@@ -5,6 +5,7 @@ import 'package:mobile_app/providers/auth_provider.dart';
 import 'package:mobile_app/features/main_shell_screen.dart';
 import 'package:mobile_app/routes/app_router.dart';
 import 'package:mobile_app/core/api_client.dart';
+import 'package:mobile_app/features/auth/face_camera_screen.dart';
 
 void main() {
   testWidgets('Layar login SISDIK ditampilkan', (WidgetTester tester) async {
@@ -29,6 +30,13 @@ void main() {
     expect(shouldExpireSessionFor401('/api/v1/auth/login'), isFalse);
     expect(shouldExpireSessionFor401('/api/v1/auth/biometric/login'), isFalse);
     expect(shouldExpireSessionFor401('/api/v1/me'), isTrue);
+  });
+
+  test('Instruksi liveness mengikuti arah tantangan server', () {
+    expect(faceTurnPrompt('left'), contains('KIRI'));
+    expect(faceTurnPrompt('right'), contains('KANAN'));
+    expect(faceLoginRetryCodes, contains('FACE_LIVENESS_FAILED'));
+    expect(faceLoginRetryCodes, contains('FACE_CHALLENGE_INVALID'));
   });
 
   testWidgets('Bottom navigation tiga tab ditampilkan', (

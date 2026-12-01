@@ -121,13 +121,30 @@ async function enrollFace(req, res, next) {
   }
 }
 
+function createFaceChallenge(req, res) {
+  res.status(201).json({ data: service.createFaceChallenge() });
+}
+
 async function verifyFace(req, res, next) {
   try {
-    if (!req.file) throw publicError(400, 'VALIDATION_ERROR', 'Selfie wajib dikirim.');
+    const selfie = req.files?.selfie?.[0];
+    const selfieTurn = req.files?.selfieTurn?.[0];
+    if (!selfie || !selfieTurn) {
+      throw publicError(400, 'VALIDATION_ERROR', 'Foto wajah lurus dan foto menoleh wajib dikirim.');
+    }
     const body = validate(faceVerifySchema, req.body);
-    const data = await service.verifyFace({ identifier: body.identifier, selfie: req.file.buffer, ipAddress: req.ip });
+    const data = await service.verifyFace({
+      identifier: body.identifier,
+      challengeId: body.challengeId,
+      selfie: selfie.buffer,
+      selfieTurn: selfieTurn.buffer,
+      ipAddress: req.ip,
+    });
     res.json({ data });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran selfie maksimal 2 MB.'));
+    next(error);
+  }
 }
 
 async function disableFace(req, res, next) {
@@ -148,6 +165,7 @@ module.exports = {
   disableBiometric,
   biometricLogin,
   enrollFace,
+  createFaceChallenge,
   verifyFace,
   disableFace,
 };

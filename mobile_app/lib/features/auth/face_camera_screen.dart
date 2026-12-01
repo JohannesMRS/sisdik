@@ -15,6 +15,19 @@ const faceEnrollmentPrompts = <String>[
   'Tundukkan wajah sedikit',
 ];
 
+/// Kode error login wajah yang membuat alur liveness diulang dari foto lurus.
+const faceLoginRetryCodes = {
+  'FACE_INVALID',
+  'FACE_LIVENESS_FAILED',
+  'FACE_CHALLENGE_INVALID',
+  'FACE_RECOGNITION_FAILED',
+};
+
+/// Teks instruksi toleh untuk arah tantangan dari server.
+String faceTurnPrompt(String? direction) => direction == 'left'
+    ? 'Toleh sedikit ke KIRI Anda'
+    : 'Toleh sedikit ke KANAN Anda';
+
 class FaceCameraScreen extends StatefulWidget {
   final String mode;
   final String? identifier;
@@ -31,6 +44,14 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
   bool busy = false;
   String? error;
   final List<List<int>> enrollmentSamples = [];
+  // Login: foto lurus lebih dulu, lalu foto menoleh sesuai tantangan server.
+  List<int>? loginFrontPhoto;
+  Map<String, dynamic>? loginChallenge;
+
+  void _resetLoginLiveness() {
+    loginFrontPhoto = null;
+    loginChallenge = null;
+  }
 
   @override
   void initState() {
@@ -105,7 +126,24 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
         if (identifier.isEmpty) {
           throw const FormatException('NIM/NIP wajib diisi');
         }
-        await context.read<AuthProvider>().loginWithFace(identifier, bytes);
+        final auth = context.read<AuthProvider>();
+        if (loginFrontPhoto == null) {
+          // Langkah 1 selesai: arah toleh baru diminta setelah foto lurus agar tidak bisa disiapkan lebih dulu.
+          final challenge = await auth.createFaceChallenge();
+          if (!mounted) return;
+          setState(() {
+            loginFrontPhoto = bytes;
+            loginChallenge = challenge;
+            error = null;
+          });
+          return;
+        }
+        await auth.loginWithFace(
+          identifier,
+          loginChallenge!['challengeId'].toString(),
+          loginFrontPhoto!,
+          bytes,
+        );
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Wajah dikenali. Login berhasil.')),
@@ -125,8 +163,16 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
             message =
                 '${message ?? 'Wajah tidak dapat diproses.'} Ulangi lima sampel dengan wajah menghadap kamera dan pencahayaan cukup.';
           }
+          if (widget.mode != 'enroll' && faceLoginRetryCodes.contains(code)) {
+            message =
+                '${message ?? 'Verifikasi gagal.'} Mulai lagi dari foto lurus, atau gunakan password.';
+          }
         }
-        setState(() => error = message ?? ApiClient.mapError(e));
+        setState(() {
+          // Tantangan sudah terpakai/hangus di server; mulai lagi dengan tantangan baru.
+          if (widget.mode != 'enroll') _resetLoginLiveness();
+          error = message ?? ApiClient.mapError(e);
+        });
       }
     } on FormatException catch (e) {
       if (mounted) {
@@ -134,7 +180,10 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => error = 'Pemrosesan Face gagal. Gunakan password.');
+        setState(() {
+          _resetLoginLiveness();
+          error = 'Pemrosesan Face gagal. Gunakan password.';
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -191,6 +240,32 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
                 ],
               ),
             ),
+          if (widget.mode != 'enroll')
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text(
+                    'Langkah ${loginFrontPhoto == null ? 1 : 2} dari 2',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    loginFrontPhoto == null
+                        ? 'Lihat lurus ke kamera'
+                        : faceTurnPrompt(
+                            loginChallenge?['direction']?.toString(),
+                          ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
           if (controller != null)
             Expanded(child: Center(child: CameraPreview(controller!))),
           if (error != null)
@@ -217,7 +292,9 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
                     ? enrollmentSamples.length == faceEnrollmentPrompts.length
                           ? 'Simpan 5 Sampel Wajah'
                           : 'Ambil Sampel ${enrollmentSamples.length + 1}'
-                    : 'Ambil Wajah',
+                    : loginFrontPhoto == null
+                    ? 'Ambil Foto Lurus'
+                    : 'Ambil Foto Menoleh',
               ),
             ),
           ),

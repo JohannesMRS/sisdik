@@ -34,6 +34,7 @@ const biometricLoginSchema = z.object({
 
 const faceVerifySchema = z.object({
   identifier: z.string().trim().min(1).max(30),
+  challengeId: z.string().uuid(),
 });
 
 module.exports = {

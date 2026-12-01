@@ -25,11 +25,12 @@
 - Tidak ada refresh token; sesi 30 menit lalu login ulang.
 - Rate limit login mati secara default sesuai PRD (dapat diaktifkan lewat flag).
 - Secure storage melindungi token di perangkat, namun perangkat yang di-root tetap risiko.
-- Face kamera lokal Phase 5B bukan autentikasi biometrik produksi: LBPH satu-kamera tidak memiliki liveness dan threshold harus diuji dengan sampel genuine serta impostor. Pernah ada threshold 90 yang terlalu permisif; kini matcher membandingkan pose terdaftar secara terpisah dengan threshold 30. Jangan gunakan sebagai satu-satunya kontrol akses di produksi.
+- Face kamera lokal Phase 5B bukan autentikasi biometrik produksi: matcher kini memakai YuNet (deteksi + landmark untuk pelurusan wajah) dan SFace (vektor ciri 128 dimensi, cosine similarity, ambang 0,50; rekomendasi resmi 0,363 dinaikkan karena margin wajah lain terlalu tipis) menggantikan LBPH yang false-reject di threshold 30 dan false-accept di threshold 90. Liveness sederhana (D-22): server memberi arah toleh kiri/kanan acak sekali pakai (60 detik); foto lurus dan foto menoleh harus sama-sama cocok dengan template, dan perubahan yaw (posisi hidung relatif titik tengah mata, minimal 0,12) harus searah tantangan. Ini menahan foto cetak/foto diam, tetapi rekaman video pemilik yang menoleh masih dapat lolos. Jangan gunakan sebagai satu-satunya kontrol akses di produksi.
 
 ## 4. Hasil Uji Perangkat Biometric
 - Perangkat: Infinix X6858.
 - Android: 15 (API 35).
 - Hasil: `getAvailableBiometrics` tidak memuat `BiometricType.face` pada perangkat ini.
 - Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal.
-- Phase 5B demo lokal: FastAPI/OpenCV LBPH di port 8001; health `/health` lulus; backend 35/35 test lulus; Flutter analyze dan 2 widget test lulus. Migrasi dan uji selfie fisik belum dilakukan.
+- Uji HP 2026-12-01 (YuNet + SFace + liveness toleh, Infinix X6858): pemilik 9 percobaan, similarity 0,876–0,959; wajah teman dengan NIM pemilik ditolak (0,318 lurus / 0,211 menoleh, saat itu ambang 0,363 → dinaikkan ke 0,50). Liveness: toleh sesuai arah lolos (yaw_delta 0,232–0,368); arah salah (−0,339), tidak menoleh (−0,017/−0,005), toleh sangat kecil (0,101) dan foto wajah di layar HP lain ditolak (`FACE_LIVENESS_FAILED`). Satu percobaan berakhir HTTP 400 (wajah tidak terdeteksi) tanpa skenario tercatat. Sampel impostor baru satu orang.
+- Phase 5B demo lokal (riwayat awal): FastAPI/OpenCV LBPH di port 8001; health `/health` lulus; backend 35/35 test lulus; Flutter analyze dan 2 widget test lulus. Migrasi dan uji selfie fisik belum dilakukan.

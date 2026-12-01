@@ -149,7 +149,7 @@ CREATE TABLE face_credentials (
 CREATE INDEX idx_face_credentials_user ON face_credentials(user_id);
 ```
 
-Kolom `face_credentials.embedding` pada MVP Phase 5B menyimpan arsip NPZ dari lima crop wajah grayscale 200×200 untuk training/pencocokan LBPH, bukan file selfie asli. Foto upload diproses sementara dan tidak disimpan sebagai file.
+Kolom `face_credentials.embedding` pada MVP Phase 5B menyimpan arsip NPZ berisi lima vektor ciri SFace (5×128 float32, model `opencv-yunet-sface-v3`), bukan file selfie atau crop wajah. Template LBPH lama (`opencv-lbph-*`) tidak kompatibel dan pengguna harus mendaftar ulang. Foto upload diproses sementara dan tidak disimpan sebagai file.
 
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.
