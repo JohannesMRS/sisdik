@@ -4,7 +4,7 @@
 **Prasyarat:** Phase 1–5 ✅.
 
 ## Tugas
-- [ ] Test otomatis backend (`jest` + `supertest`) untuk matriks di bawah (database uji terpisah `sisdik_test`).
+- [x] Test otomatis backend (`jest` + `supertest`) untuk matriks di bawah (database uji terpisah `sisdik_test`). — `tests/db/security.db.test.js` (23 test: login, JWT, revokasi, Argon2id, confidentiality, integrity, SQL injection, SHA-256, audit) + `tests/db/lecturer.db.test.js`; `npm test` menjalankan migrasi otomatis ke `sisdik_test` dan me-rollback data. Baris Availability (backup/restore, PostgreSQL mati di aplikasi) dikerjakan terpisah.
 - [ ] Skrip backup `scripts/backup.sh`, restore `scripts/restore.sh`, contoh `cron` mingguan (D-18).
 - [ ] Uji restore ke `sisdik_restore_test` dan catat hasilnya.
 - [ ] Lengkapi `docs/security-design.md` (pemetaan fitur ke CIA/Biometric/Cryptography, keterbatasan, hasil uji).

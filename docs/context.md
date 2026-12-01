@@ -97,8 +97,8 @@ cd backend-api && npm run dev
 npm run migrate:up
 npm run create-user -- --role student --identifier 2301001 --name "Budi" --password Awal12345   # argumen dipisah spasi
 npm run reset-password -- --identifier 2301001
-npm test
-npm run test:db   # test SQL ke sisdik_test, data di-rollback
+npm test          # migrasi otomatis ke sisdik_test (atau TEST_DATABASE_URL berakhiran _test), data di-rollback
+npm run test:db   # hanya test database
 
 # Mobile (dari root repo, di VS Code tekan F5 dengan launch.json)
 adb reverse tcp:3000 tcp:3000

@@ -13,7 +13,7 @@
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
 | 4 | Lecturer Module | ✅ Selesai | [phase-4](phases/phase-4-lecturer-module.md) |
 | 5 | Biometric Security | ✅ Selesai | [phase-5](phases/phase-5-biometric.md) |
-| 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
+| 6 | Testing & Security Validation | 🟡 Berjalan | [phase-6](phases/phase-6-testing-validation.md) |
 
 Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 
@@ -39,7 +39,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Phase 5 native biometric: backend, secure storage, pengaturan akun, dan alur local_auth sudah dibuat. Infinix X6858 Android 15 tidak melaporkan Face melalui `getAvailableBiometrics`; jalur native Face tidak tersedia di perangkat tersebut. Pengujian penolakan/expiry/token lintas akun masih perlu dipastikan sesuai daftar Goals.
 - **Phase 5 selesai (2026-12-02):** semua Goals terpenuhi. Face kamera lokal memakai OpenCV YuNet + SFace (ambang 0,50) dengan liveness tantangan toleh kiri/kanan; Profil dapat mendaftar ulang/menghapus data wajah; fitur wajah disembunyikan saat face service offline; ganti password mencabut data wajah. Uji HP: pemilik lolos, wajah teman/arah salah/tidak menoleh/foto layar ditolak, dua akun terpisah. Template LBPH lama sudah dihapus dari database.
 - Perbaikan yang sudah terpasang: preview kamera dipusatkan, navigasi sukses Face mengganti route ke Home, dan 401 dari endpoint login publik tidak dianggap sesi protected yang kedaluwarsa.
-- Phase 6 — Testing & Security Validation belum dimulai.
+- Phase 6 berjalan: test otomatis matriks keamanan selesai (76 test, database uji `sisdik_test`). Berikutnya backup/restore, pembersihan repo, test Flutter, dokumentasi, dan demo HP.
 - Riwayat bug face recognition masa LBPH: [bug.md](bug.md) dan [agent-handoff.md](agent-handoff.md) (sudah terselesaikan).
 
 ## Log Perubahan
@@ -94,3 +94,4 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-02 | Bug Phase 4: daftar pengumpulan, ubah, dan hapus tugas dosen selalu 500 karena `ownedAssignment` memakai `c.code` tanpa `JOIN courses c` (sejak 0caa696; test mock tidak menjalankan SQL). Diperbaiki; `errorHandler` kini mencatat error 500 di terminal; `npm run test:db` menjalankan SQL dosen ke `sisdik_test` dalam transaksi yang di-rollback (6/6 lulus, 5 gagal tanpa perbaikan). `npm test` 47 lulus, 6 dilewati. |
 | 2026-12-02 | Flutter: `ApiClient.mapError` menampilkan pesan 4xx dari server (mis. hapus tugas 409, upload tipe/ukuran/deadline, deadline form dosen); 5xx tetap generik. Layar Pengumpulan, Home dosen, dan Detail MK memuat ulang setelah kembali dari ubah/hapus tugas. Flutter analyze bersih, 10/10 test lulus. |
 | 2026-12-02 | Phase 4 ✅: alur HP dosen–mahasiswa lulus (buat tugas, upload, lihat/buka file, ubah tugas, tolak hapus 409). Semua Goals Phase 1–5 terpenuhi; fase aktif berikutnya Phase 6. |
+| 2026-12-02 | Phase 6 dimulai: `npm test` kini menjalankan migrasi otomatis ke `sisdik_test` (pengaman nama `_test`) dan test DB dalam transaksi yang di-rollback; 23 test matriks keamanan via HTTP + PostgreSQL ditambahkan. Total 76/76 lulus; `sisdik_test` kosong setelah test. |
