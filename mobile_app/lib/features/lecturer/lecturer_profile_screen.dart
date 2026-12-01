@@ -11,6 +11,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
 import '../../services/biometric_service.dart';
 import '../auth/face_enrollment_section.dart';
+import '../../core/formatters.dart';
 
 class LecturerProfileScreen extends StatefulWidget {
   const LecturerProfileScreen({super.key});
@@ -94,7 +95,7 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
               const Text('Riwayat Perubahan Password', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               if (histories.isEmpty) const Text('Belum ada riwayat perubahan password.')
-              else for (final item in histories) Text('${item['changedAt']} · ${item['type']}'),
+              else for (final item in histories) Text('${formatDateTime(parseDeadline(item['changedAt']))} · ${item['type']}'),
               const SizedBox(height: 12),
               OutlinedButton(onPressed: () => context.push('/change-password'), child: const Text('Ganti Password')),
               const SizedBox(height: 12),

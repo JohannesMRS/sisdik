@@ -219,6 +219,14 @@ Urutan komponen L5B Profile:
 7. Saat offline (`GET /auth/face/status` → `available: false` atau gagal jaringan), tombol `Masuk dengan Wajah (Tanpa Password — Demo Lokal)` di layar login disembunyikan dan login password tetap normal.
 8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
+## Format dan Validasi Bersama (Phase 6)
+Logika ada di `lib/core/formatters.dart` dan `lib/core/validators.dart` (diuji di `test/validators_formatters_test.dart`).
+- Jadwal (S2/S3/L2/L3): `Senin · 08:00–09:40 · A101` — nama hari (1 = Senin … 7 = Minggu), jam tanpa detik, ruang atau `-`.
+- Deadline: waktu lokal perangkat, format `8/12/2026 16:59` (Home dan Detail Tugas mahasiswa, Home/Detail MK/Pengumpulan/Form Tugas dosen); detail MK mahasiswa cukup tanggal `8/12/2026`. Waktu kirim pengumpulan dan riwayat ganti password memakai format yang sama.
+- IPK: dua angka desimal.
+- Ganti Password, daftar aturan (hijau bila terpenuhi): `Min 8 karakter`, `Huruf dan angka`, `Tidak boleh sama dengan password lama`, `Tidak boleh sama dengan NIM/NIP`, `Maksimal 72 karakter`. Simpan ditolak di aplikasi bila ada aturan yang belum terpenuhi; backend tetap memvalidasi ulang.
+- Unduhan file dosen memakai nama asli dari `filename*` (UTF-8) dan dibersihkan dari komponen path sebelum disimpan di perangkat.
+
 ## Prioritas Dokumentasi
 
 Jika ditemukan konflik:

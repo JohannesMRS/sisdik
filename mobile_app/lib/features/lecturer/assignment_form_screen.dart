@@ -5,6 +5,8 @@ import '../../core/api_client.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../services/lecturer_service.dart';
+import '../../core/validators.dart';
+import '../../core/formatters.dart';
 
 class LecturerAssignmentFormScreen extends StatefulWidget {
   final String courseId;
@@ -38,7 +40,7 @@ class _LecturerAssignmentFormScreenState extends State<LecturerAssignmentFormScr
       final assignment = Map<String, dynamic>.from(data['assignment']);
       titleController.text = assignment['title']?.toString() ?? '';
       descriptionController.text = assignment['description']?.toString() ?? '';
-      deadline = DateTime.tryParse(assignment['deadline']?.toString() ?? '');
+      deadline = parseDeadline(assignment['deadline']);
     } on DioException catch (e) {
       error = ApiClient.mapError(e);
     } catch (_) {
@@ -57,8 +59,8 @@ class _LecturerAssignmentFormScreenState extends State<LecturerAssignmentFormScr
   }
 
   Future<void> _save() async {
-    if (titleController.text.trim().isEmpty) { setState(() => error = 'Judul wajib diisi.'); return; }
-    if (deadline == null) { setState(() => error = 'Deadline wajib dipilih.'); return; }
+    final invalid = validateAssignmentForm(titleController.text, deadline);
+    if (invalid != null) { setState(() => error = invalid); return; }
     setState(() { loading = true; error = null; });
     try {
       if (widget.assignmentId == null) {
@@ -82,7 +84,7 @@ class _LecturerAssignmentFormScreenState extends State<LecturerAssignmentFormScr
       const SizedBox(height: 16),
       AppTextField(label: 'Deskripsi', controller: descriptionController),
       const SizedBox(height: 16),
-      OutlinedButton(onPressed: _pickDeadline, child: Text(deadline == null ? 'Pilih Deadline' : deadline.toString())),
+      OutlinedButton(onPressed: _pickDeadline, child: Text(deadline == null ? 'Pilih Deadline' : formatDateTime(deadline))),
       if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Color(0xFFDC2626)))],
       const SizedBox(height: 24),
       PrimaryButton(label: 'Simpan', loading: loading, onPressed: loading ? null : _save),

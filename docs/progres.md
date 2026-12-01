@@ -2,7 +2,7 @@
 
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
-**Fase aktif:** Phase 6 — Testing & Security Validation
+**Fase aktif:** — (semua fase selesai; MVP siap demo)
 **Terakhir diperbarui:** 2026-12-02
 
 ## Status Fase
@@ -13,7 +13,7 @@
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
 | 4 | Lecturer Module | ✅ Selesai | [phase-4](phases/phase-4-lecturer-module.md) |
 | 5 | Biometric Security | ✅ Selesai | [phase-5](phases/phase-5-biometric.md) |
-| 6 | Testing & Security Validation | 🟡 Berjalan | [phase-6](phases/phase-6-testing-validation.md) |
+| 6 | Testing & Security Validation | ✅ Selesai | [phase-6](phases/phase-6-testing-validation.md) |
 
 Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 
@@ -23,7 +23,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - [x] Phase 3 — Student Module
 - [x] Phase 4 — Lecturer Module
 - [x] Phase 5 — Biometric Security
-- [ ] Phase 6 — Testing & Security Validation
+- [x] Phase 6 — Testing & Security Validation
 
 ## Ringkasan yang Sudah Dikerjakan
 - PRD selesai ditulis dan dilengkapi `prd-addendum.md`.
@@ -39,7 +39,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Phase 5 native biometric: backend, secure storage, pengaturan akun, dan alur local_auth sudah dibuat. Infinix X6858 Android 15 tidak melaporkan Face melalui `getAvailableBiometrics`; jalur native Face tidak tersedia di perangkat tersebut. Pengujian penolakan/expiry/token lintas akun masih perlu dipastikan sesuai daftar Goals.
 - **Phase 5 selesai (2026-12-02):** semua Goals terpenuhi. Face kamera lokal memakai OpenCV YuNet + SFace (ambang 0,50) dengan liveness tantangan toleh kiri/kanan; Profil dapat mendaftar ulang/menghapus data wajah; fitur wajah disembunyikan saat face service offline; ganti password mencabut data wajah. Uji HP: pemilik lolos, wajah teman/arah salah/tidak menoleh/foto layar ditolak, dua akun terpisah. Template LBPH lama sudah dihapus dari database.
 - Perbaikan yang sudah terpasang: preview kamera dipusatkan, navigasi sukses Face mengganti route ke Home, dan 401 dari endpoint login publik tidak dianggap sesi protected yang kedaluwarsa.
-- Phase 6 berjalan: test otomatis matriks keamanan selesai (76 test, database uji `sisdik_test`). Berikutnya backup/restore, pembersihan repo, test Flutter, dokumentasi, dan demo HP.
+- **Phase 6 selesai (2026-12-02):** semua Goals terpenuhi. Backend 86 test (dari `sisdik_test` kosong), Flutter 20 test, uji restore identik, backup cron Minggu 20:00, PostgreSQL mati teruji di HP, repo bersih, dan skenario demo README berjalan penuh di HP tanpa error.
 - Riwayat bug face recognition masa LBPH: [bug.md](bug.md) dan [agent-handoff.md](agent-handoff.md) (sudah terselesaikan).
 
 ## Log Perubahan
@@ -99,3 +99,11 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-02 | Backup/restore D-18: `backup.sh` membaca `.env` dan default ke `/mnt/data/Polmed/mobiledev/database_backup`; `restore.sh` diperbaiki (tabel `assignment_submissions`, `face_credentials`), dijaga hanya ke `*_restore_test`, dan membandingkan jumlah baris dengan sumber. Uji restore menunggu dijalankan pengguna. |
 | 2026-12-02 | Uji backup & restore lulus: dump 2026-12-02 01:14 di-restore ke `sisdik_restore_test`, 9 tabel utama identik dengan sumber; jadwal cron Minggu 20:00. |
 | 2026-12-02 | Pembersihan Phase 6: kode mati prototipe/placeholder (9 file), file nyasar, dan `.screenshots/` dihapus; riwayat git diperiksa bersih dari rahasia. Backend 76/76, Flutter analyze bersih dan 10/10 lulus. |
+| 2026-12-02 | Phase 6 langkah 4: validator/formatter Flutter dipindah ke `lib/core` dan diuji (20 test Flutter). Bug: nama file upload non-ASCII rusak (multer latin1) dan unduhan nama non-Latin1 500 → diperbaiki dengan `utils/filename.js` + header RFC 6266; jadwal tampil nama hari; aturan password NIM/NIP di UI. Backend 81/81. |
+| 2026-12-02 | Deadline di 5 tampilan yang sebelumnya ISO mentah/UTC kini waktu lokal `8/12/2026 16:59`. Flutter analyze bersih, 20/20 test. |
+| 2026-12-02 | Label aturan password menjadi `Tidak boleh sama dengan …`; waktu kirim pengumpulan dan riwayat ganti password kini waktu lokal `8/12/2026 16:59`. Flutter analyze bersih, 20/20 test. |
+| 2026-12-02 | Phase 6 langkah 5: `security-design.md` (pemetaan prinsip → mekanisme → bukti uji, keterbatasan termasuk selisih D-20), `api-documentation.md` (semua ✅, contoh request/response, koreksi `gpa` pada login), skenario demo di README. Cron backup dikonfirmasi terpasang. |
+| 2026-12-02 | D-20 diselaraskan: CORS tertutup (`cors({ origin: false })`), body JSON/form maks 100 KB (413 `PAYLOAD_TOO_LARGE`, JSON rusak 400). `npm test` 85/85 lulus dari `sisdik_test` kosong. Ditemukan: Express crash saat PostgreSQL mati (pool `pg` tanpa handler `error`). |
+| 2026-12-02 | Availability: Express tidak lagi crash saat PostgreSQL mati (`pool.on('error')` di `config/db.js`); test `pool-resilience.db.test.js` memutus semua koneksi pool dan membuktikan proses hidup serta `/health` pulih (gagal tanpa perbaikan). Backend 86/86. |
+| 2026-12-02 | Uji HP PostgreSQL dimatikan lulus: aplikasi menampilkan error state, `/health` 503 generik, pulih otomatis tanpa restart Express. Goal matriks Phase 6 tercentang; tersisa demo penuh di HP. |
+| 2026-12-02 | Phase 6 ✅: demo penuh di HP lancar. Semua fase (1–6) selesai; MVP siap demo. |

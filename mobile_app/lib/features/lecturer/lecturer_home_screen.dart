@@ -8,6 +8,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/lecturer_service.dart';
+import '../../core/formatters.dart';
 
 class LecturerHomeScreen extends StatefulWidget {
   const LecturerHomeScreen({super.key});
@@ -55,7 +56,7 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
                       const SizedBox(height: 6),
                       Text(row['title']?.toString() ?? '', style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
                       const SizedBox(height: 6),
-                      Text('Deadline: ${row['deadline']}'),
+                      Text('Deadline: ${formatDateTime(parseDeadline(row['deadline']))}'),
                       Text('${row['submissionCount']} pengumpulan', style: const TextStyle(color: AppTheme.accent)),
                     ]),
                   ));

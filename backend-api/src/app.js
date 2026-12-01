@@ -11,9 +11,11 @@ const { notFoundHandler, errorHandler } = require('../src/middlewares/errorHandl
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+// D-20: aplikasi mobile tidak butuh CORS, jadi default tertutup (tanpa header Access-Control-*).
+app.use(cors({ origin: false }));
+// D-20: batas body JSON/form 100 KB; upload file memakai multipart dengan batasnya sendiri.
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('combined', {

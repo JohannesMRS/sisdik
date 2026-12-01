@@ -8,6 +8,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/lecturer_service.dart';
+import '../../core/formatters.dart';
 
 class LecturerCoursesScreen extends StatefulWidget {
   const LecturerCoursesScreen({super.key});
@@ -56,7 +57,7 @@ class _LecturerCoursesScreenState extends State<LecturerCoursesScreen> {
                       else for (final scheduleItem in schedules)
                         Builder(builder: (_) {
                           final schedule = Map<String, dynamic>.from(scheduleItem);
-                          return Text('${schedule['dayOfWeek']} · ${schedule['startTime']}–${schedule['endTime']} · ${schedule['room'] ?? '-'}', style: const TextStyle(color: AppTheme.textSecondary));
+                          return Text(formatSchedule(schedule), style: const TextStyle(color: AppTheme.textSecondary));
                         }),
                     ]),
                   ));

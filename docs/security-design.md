@@ -1,17 +1,18 @@
 # SISDIK — Desain Keamanan
 
-> Dokumen hidup: diisi bertahap, dilengkapi di Phase 6.
+> Status per 2026-12-02 (Phase 6). Bukti otomatis: `cd backend-api && npm test` (86 test, lulus dari database uji kosong; database uji `sisdik_test`, data di-rollback) dan `cd mobile_app && flutter test` (20 test). Bukti manual: uji HP Infinix X6858 dan uji restore.
 
-## 1. Pemetaan Fitur ke Prinsip
-| Prinsip | Mekanisme | Fase | Bukti Uji |
-|---|---|---|---|
-| Confidentiality | JWT + sesi, RBAC, filter kepemilikan di query, respons 404 | 2–4 | (isi di Phase 6) |
-| Integrity | Validasi zod, parameterized query, validasi upload, SHA-256 file, FK/constraint, audit log | 1–4 | |
-| Availability | Backup mingguan `pg_dump`, uji restore, error handling DB | 6 | |
-| Cryptography | Argon2id (password), SHA-256 (token biometric & integritas file), HS256 (JWT) | 2–5 | Backend 35/35 test lulus; Flutter analyze/test lulus |
-| Biometric | Native Face Recognition via `local_auth` + token perangkat | 5 | Endpoint dan secure storage telah diimplementasikan; uji Face HP tertunda manual |
-| Integrity / Confidentiality | Matriks endpoint dan role backend | 2–6 | `npm test`: 35/35 lulus pada 2026-11-30 |
-| Availability / Mobile | Error state dan validasi parsing model | 3–6 | `flutter analyze && flutter test`: bersih, 2/2 lulus pada 2026-11-30 |
+## 1. Pemetaan Fitur ke Prinsip Keamanan
+| Prinsip | Mekanisme | Bukti uji |
+|---|---|---|
+| **Confidentiality** | JWT HS256 + tabel `sessions` (revokasi), RBAC `requireRole`, filter kepemilikan di setiap query (`student_courses`, `lecturer_courses`, `created_by`), 404 untuk data milik orang lain, `ACCESS_DENIED` di audit | `tests/db/security.db.test.js` › Confidentiality (mahasiswa A → MK/tugas/riwayat/upload B = 404; dosen A → data dosen B = 404); `lecturer.db.test.js` (dosen lain di MK sama = 404); `student.test.js`, `lecturer.test.js` (403 lintas role) |
+| **Confidentiality** (sesi) | Token ditolak bila tanpa/rusak/kedaluwarsa/`alg: none`/payload diubah/rahasia lain; logout & ganti password mencabut sesi | `security.db.test.js` › JWT (6 skenario 401), Revokasi (`TOKEN_REVOKED` setelah logout dan ganti password) |
+| **Integrity** (input) | Validasi `zod`, query parameterized `$1…`, field identitas hanya dari JWT, body tambahan diabaikan; D-20: `helmet`, CORS tertutup, body JSON maks 100 KB | `security.db.test.js` › Integrity: `gpa/role/userId/identifier` di body diabaikan, dosen tidak bisa memalsukan pembuat/MK, SQL injection di login/ID/judul tidak berpengaruh; `student.test.js` (tidak ada endpoint ubah NIM/IPK); `http-hardening.test.js` (CORS tertutup, body > 100 KB → 413, JSON rusak → 400, tanpa `x-powered-by`) |
+| **Integrity** (file) | Validasi ekstensi + MIME + magic bytes (PDF/DOCX/ZIP), batas 10 MB, tolak setelah deadline, nama file acak di disk, SHA-256 dicek saat unduh, nama asli UTF-8 + header RFC 6266 | `student.test.js` (`.exe`, PDF palsu, > 10 MB, lewat deadline); `security.db.test.js` (SHA-256 unduh = upload, nama `Laporan—final.pdf` utuh); `filename.test.js` |
+| **Integrity** (audit) | `audit_logs` untuk event D-17 tanpa data sensitif | `security.db.test.js` › Audit (event utama ada; metadata tanpa password, token, hash) |
+| **Availability** | Backup mingguan `pg_dump` (cron Minggu 20:00) ke partisi lain, uji restore, pool `pg` dengan timeout dan handler `error` (koneksi terputus tidak mematikan Express), `503` generik saat DB mati, error 5xx dicatat di server | Uji restore 2026-12-02 (bagian 2, semua tabel identik); `health.test.js` (503 tanpa detail DB); `pool-resilience.db.test.js` (semua koneksi diputus server → proses hidup, `/health` pulih tanpa restart); uji HP PostgreSQL dimatikan (bagian 5) |
+| **Cryptography** | Argon2id (`memoryCost 19456`, `timeCost 2`, `parallelism 1`) untuk password; SHA-256 untuk token biometric dan integritas file; JWT HS256 dengan algoritma dikunci; `crypto.randomBytes`/`randomUUID` untuk token, `jti`, challenge | `security.db.test.js` › Password (hash `$argon2id$`, salt berbeda untuk password sama); `password.test.js` (kebijakan); JWT `alg: none` dan rahasia lain ditolak |
+| **Biometric** | (a) Native `local_auth` + token perangkat (hash SHA-256, 30 hari); (b) Face kamera lokal: YuNet + SFace (ambang 0,50) + liveness tantangan toleh; data wajah dicabut saat ganti password/hapus | `face.test.js`, `face-revocation.test.js` (challenge sekali pakai, liveness, pencabutan); uji HP Phase 5 (bagian 4) |
 
 ## 2. Contoh Jadwal Backup (cron)
 ```
@@ -39,6 +40,7 @@ Lokasi backup `/mnt/data/Polmed/mobiledev/database_backup` berada di partisi `/d
 Hasil: semua jumlah baris identik, restore terbukti berhasil.
 
 ## 3. Keterbatasan yang Diketahui (jujur untuk demo)
+- Challenge liveness disimpan di memori proses Express: cukup untuk satu instance demo, hilang saat server restart.
 - Demo berjalan lokal tanpa HTTPS; di produksi wajib TLS.
 - Backup mingguan berarti potensi kehilangan data hingga 7 hari; sistem nyata perlu lebih sering.
 - Tidak ada refresh token; sesi 30 menit lalu login ulang.
@@ -50,8 +52,17 @@ Hasil: semua jumlah baris identik, restore terbukti berhasil.
 - Perangkat: Infinix X6858.
 - Android: 15 (API 35).
 - Hasil: `getAvailableBiometrics` tidak memuat `BiometricType.face` pada perangkat ini.
-- Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal.
+- Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal. Sebagai alternatif untuk perangkat ini dibuat Face kamera lokal (D-22, Phase 5B).
 - Ganti password (aplikasi) dan reset password (script) mencabut sesi, token biometric, dan data wajah `face_credentials`.
 - Template LBPH lama (`model_version` `opencv-lbph-*`) berisi crop wajah grayscale 200×200; baris ini tetap ada walau sudah `revoked_at` dan harus dihapus agar database tidak menyimpan citra wajah. Database demo `sisdik` sudah dibersihkan 2026-12-02 (15 baris LBPH dihapus).
 - Uji HP 2026-12-01 (YuNet + SFace + liveness toleh, Infinix X6858): pemilik 9 percobaan, similarity 0,876–0,959; wajah teman dengan NIM pemilik ditolak (0,318 lurus / 0,211 menoleh, saat itu ambang 0,363 → dinaikkan ke 0,50). Liveness: toleh sesuai arah lolos (yaw_delta 0,232–0,368); arah salah (−0,339), tidak menoleh (−0,017/−0,005), toleh sangat kecil (0,101) dan foto wajah di layar HP lain ditolak (`FACE_LIVENESS_FAILED`). Satu percobaan berakhir HTTP 400 (wajah tidak terdeteksi) tanpa skenario tercatat. Sampel impostor baru satu orang.
 - Phase 5B demo lokal (riwayat awal): FastAPI/OpenCV LBPH di port 8001; health `/health` lulus; backend 35/35 test lulus; Flutter analyze dan 2 widget test lulus. Migrasi dan uji selfie fisik belum dilakukan.
+## 5. Hasil Uji Demo Penuh di HP
+### PostgreSQL dimatikan (matriks Availability) — 2026-12-02, Infinix X6858
+- `sudo systemctl stop postgresql` (cluster `18-main` → `down`).
+- Aplikasi menampilkan *"Terjadi gangguan pada server. Coba lagi sebentar lagi."* tanpa crash.
+- `GET /api/v1/health` → `503 {"error":{"code":"SERVICE_UNAVAILABLE","message":"Layanan database tidak tersedia.","details":[]}}` (tanpa detail database).
+- `sudo systemctl start postgresql` → `/health` kembali `ok/db up`; proses Express tetap sama (uptime ±4 jam, tidak di-restart), membuktikan perbaikan `pool.on('error')`.
+
+### Skenario demo penuh
+2026-12-02, Infinix X6858: skenario demo `README.md` langkah 1–10 (login & Argon2id, confidentiality mahasiswa, validasi upload, alur dosen dan unduhan, role, Face kamera + liveness, revokasi, availability, audit, test otomatis) dijalankan dari awal sampai akhir tanpa error (dilaporkan pengguna). Langkah 8 PostgreSQL dimatikan diuji sebelumnya pada hari yang sama (di atas).

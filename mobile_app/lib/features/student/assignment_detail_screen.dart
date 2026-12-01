@@ -9,6 +9,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/student_service.dart';
+import '../../core/formatters.dart';
 
 class AssignmentDetailScreen extends StatefulWidget {
   final String assignmentId;
@@ -84,7 +85,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             const SizedBox(height: 8),
             Text(assignment!['description']?.toString() ?? ''),
             const SizedBox(height: 12),
-            Text('Deadline: ${assignment!['deadline']}'),
+            Text('Deadline: ${formatDateTime(parseDeadline(assignment!['deadline']))}'),
             const SizedBox(height: 4),
             Text(assignment!['status']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent)),
             const SizedBox(height: 20),
@@ -96,7 +97,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                 final row = Map<String, dynamic>.from(item);
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(row['originalFilename']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${row['sizeBytes']} byte · ${row['submittedAt']}'),
+                  Text('${row['sizeBytes']} byte · ${formatDateTime(parseDeadline(row['submittedAt']))}'),
                   if (row['isLatest'] == true) const Text('Versi terbaru', style: TextStyle(color: AppTheme.accent)),
                 ]);
               })),

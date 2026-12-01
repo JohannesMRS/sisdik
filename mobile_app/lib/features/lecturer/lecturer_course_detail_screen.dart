@@ -9,6 +9,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/lecturer_service.dart';
+import '../../core/formatters.dart';
 
 class LecturerCourseDetailScreen extends StatefulWidget {
   final String courseId;
@@ -52,7 +53,7 @@ class _LecturerCourseDetailScreenState extends State<LecturerCourseDetailScreen>
                 final schedules = List<dynamic>.from(course!['schedules'] as List? ?? []);
                 return schedules.isEmpty
                   ? const Text('Belum ada jadwal.')
-                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final item in schedules) Text('${item['dayOfWeek']} · ${item['startTime']}–${item['endTime']} · ${item['room'] ?? '-'}')]);
+                  : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final item in schedules) Text(formatSchedule(Map<dynamic, dynamic>.from(item)))]);
               }),
               const SizedBox(height: 20),
               const Text('Tugas', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
@@ -71,7 +72,7 @@ class _LecturerCourseDetailScreenState extends State<LecturerCourseDetailScreen>
                       },
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(assignment['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('Deadline: ${assignment['deadline']}'),
+                        Text('Deadline: ${formatDateTime(parseDeadline(assignment['deadline']))}'),
                         Text('${assignment['submissionCount']} pengumpulan', style: const TextStyle(color: AppTheme.accent)),
                       ]),
                     ));
