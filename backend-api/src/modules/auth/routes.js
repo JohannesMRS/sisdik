@@ -24,6 +24,7 @@ router.post('/auth/biometric/enable', authenticate, requirePasswordChanged, cont
 router.delete('/auth/biometric', authenticate, requirePasswordChanged, controller.disableBiometric);
 router.post('/auth/biometric/login', controller.biometricLogin);
 router.post('/auth/face/enroll', authenticate, requirePasswordChanged, faceUpload.array('selfies', 5), controller.enrollFace);
+router.get('/auth/face/status', controller.getFaceStatus);
 router.post('/auth/face/challenge', controller.createFaceChallenge);
 router.post(
   '/auth/face/verify',

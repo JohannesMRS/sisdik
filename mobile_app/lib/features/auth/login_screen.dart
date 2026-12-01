@@ -25,6 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final biometric = BiometricService();
   String? biometricIdentifier;
   bool biometricSupported = false;
+  // Tombol Face kamera hanya tampil bila face service lokal online (B3 butir 7).
+  bool faceServiceAvailable = false;
 
   @override
   void initState() {
@@ -37,6 +39,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (biometricIdentifier != null) {
       biometricSupported = await biometric.supportsFace();
     }
+    if (!mounted) return;
+    faceServiceAvailable = await context.read<AuthProvider>().isFaceServiceAvailable();
     if (mounted) setState(() {});
   }
 
@@ -135,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: loginWithFace,
         ),
       ],
-      if (identifierController.text.trim().isNotEmpty) ...[
+      if (faceServiceAvailable && identifierController.text.trim().isNotEmpty) ...[
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),

@@ -56,6 +56,25 @@ describe('Face liveness challenge', () => {
     global.fetch = originalFetch;
   });
 
+  it('status face service online bila /health merespons ok', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+    const response = await request(app).get('/api/v1/auth/face/status');
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({ available: true });
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/health$/);
+  });
+
+  it('status face service offline bila tidak terjangkau atau error', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+    const down = await request(app).get('/api/v1/auth/face/status');
+    expect(down.status).toBe(200);
+    expect(down.body.data).toEqual({ available: false });
+
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    const noModel = await request(app).get('/api/v1/auth/face/status');
+    expect(noModel.body.data).toEqual({ available: false });
+  });
+
   it('challenge memberi arah kiri/kanan acak dan masa berlaku', async () => {
     const challenge = await newChallenge();
     expect(challenge.challengeId).toMatch(/^[0-9a-f-]{36}$/);

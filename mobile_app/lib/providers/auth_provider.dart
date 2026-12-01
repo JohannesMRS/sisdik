@@ -180,6 +180,16 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  /// Cek apakah face service lokal online; gagal jaringan dianggap offline.
+  Future<bool> isFaceServiceAvailable() async {
+    try {
+      final response = await ApiClient.dio.get('/auth/face/status');
+      return response.data['data']?['available'] == true;
+    } on DioException {
+      return false;
+    }
+  }
+
   /// Minta tantangan liveness sekali pakai: arah toleh acak dari server.
   Future<Map<String, dynamic>> createFaceChallenge() async {
     final response = await ApiClient.dio.post('/auth/face/challenge');

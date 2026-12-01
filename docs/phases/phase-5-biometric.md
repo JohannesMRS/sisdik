@@ -27,6 +27,7 @@
 - [x] Uji HP: pemilik wajah berhasil login dan wajah orang lain ditolak dengan model YuNet + SFace (dilaporkan pengguna 2026-12-01).
 - [x] Liveness sederhana sesuai D-22: tantangan toleh kiri/kanan acak dari server (sekali pakai, 60 detik), dua foto (lurus + menoleh) harus cocok dengan template dan arah yaw landmark YuNet harus sesuai; arah kiri dikalibrasi dari sampel enrolmen kiri/kanan.
 - [x] Profil: status data wajah (`faceEnrolled` dari `GET /me`), daftar/daftar ulang, dan `Hapus Data Wajah` dengan konfirmasi (memanggil `DELETE /auth/face`).
+- [x] Fitur Face kamera disembunyikan saat face service offline (B3 butir 1 dan 7): endpoint `GET /auth/face/status`, tombol daftar di Profil dan tombol login wajah hanya tampil bila online.
 - [x] Perbaikan router: pengguna login dapat membuka `/change-password` dari Profil (sebelumnya dialihkan ke Home).
 - [x] Uji HP liveness: toleh sesuai arah lolos, arah salah/tidak menoleh/foto di layar HP lain ditolak; wajah teman ditolak. Ambang similarity dinaikkan ke 0,50 (hasil di `docs/security-design.md`).
 
