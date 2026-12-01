@@ -27,7 +27,7 @@ backups/
 .vscode/*.local
 .DS_Store
 Thumbs.db
-# Face service: model ONNX diunduh lewat face-service/download_models.sh, cache Python
-face-service/models/*.onnx
+# Face service: virtualenv dan cache Python (model ONNX di face-service/models/ sengaja di-commit)
 face-service/.venv/
 __pycache__/
+*.pyc

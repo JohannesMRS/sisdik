@@ -90,3 +90,4 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-02 | Goal 9 Phase 5: 15 template LBPH lama dihapus dari `face_credentials` oleh pengguna; tersisa hanya template `opencv-yunet-sface-v3`. |
 | 2026-12-02 | Phase 5 ✅: Goals 4, 5, 6, 8 lulus uji HP (hapus wajah, ganti password, dua akun dengan akun `2405102085`, UI B1–B3). Dokumentasi contoh `create-user`/`reset-password` diperbaiki ke format argumen dipisah spasi. |
 | 2026-12-02 | Analisis Phase 4: satu Goal tersisa (alur HP dosen–mahasiswa). Seed `demo.sql` diperbarui: dosen `19800202` mengampu MK, mahasiswa `2405102085` menggantikan `2301002` (akun tidak ada). Checklist Phase 4 dikembalikan ke belum selesai agar konsisten dengan tabel status. |
+| 2026-12-02 | Model ONNX YuNet + SFace kini sengaja di-commit di `face-service/models/` (terlanjur masuk `main` lewat merge phase-4); `__pycache__`/`*.pyc` dikeluarkan dari tracking. |
