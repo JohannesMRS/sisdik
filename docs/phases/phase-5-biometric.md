@@ -22,6 +22,7 @@
 - [x] Fallback ke password jika gagal/dibatalkan/tidak didukung.
 - [x] Logout tidak menghapus token biometric; nonaktifkan menghapusnya (di server dan secure storage).
 - [x] Login Face kamera lokal mengalihkan pengguna terautentikasi ke Home; mode pendaftaran tetap kembali ke profil.
+- [x] Enrolmen Face lokal memberi arahan lima pose ringan dan melatih template dari lima sampel; login mencocokkan satu selfie terhadap seluruh sampel.
 
 ## Goals
 - [ ] Di HP demo, `getAvailableBiometrics` terdeteksi memuat `face` (catat hasil uji dan tipe HP di `docs/security-design.md`). Jika tidak, buat keputusan bersama (lihat Q-02).
@@ -35,4 +36,4 @@
 - [ ] Database hanya menyimpan hash token, tidak ada data biometrik apa pun di server maupun di aplikasi.
 
 ## Di luar scope
-Face recognition berbasis foto/kamera, fingerprint, liveness detection.
+Fingerprint dan liveness detection. Face kamera lokal MVP (Phase 5B) mengikuti spesifikasi B3 di `docs/ui-screens.md`; ini bukan Face Unlock bawaan Android dan bukan verifikasi biometrik kuat.

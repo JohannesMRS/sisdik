@@ -106,11 +106,17 @@ async function biometricLogin(req, res, next) {
 
 async function enrollFace(req, res, next) {
   try {
-    if (!req.file) throw publicError(400, 'VALIDATION_ERROR', 'Selfie wajib dikirim.');
-    const data = await service.enrollFace(req.user.id, req.file.buffer, req.ip);
+    if (!req.files || req.files.length !== 5) {
+      throw publicError(400, 'VALIDATION_ERROR', 'Lima sampel wajah wajib dikirim.');
+    }
+    const totalBytes = req.files.reduce((total, file) => total + file.size, 0);
+    if (totalBytes > 10 * 1024 * 1024) {
+      throw publicError(413, 'FILE_TOO_LARGE', 'Total ukuran lima sampel wajah maksimal 10 MB.');
+    }
+    const data = await service.enrollFace(req.user.id, req.files.map((file) => file.buffer), req.ip);
     res.status(201).json({ data });
   } catch (error) {
-    if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran selfie maksimal 5 MB.'));
+    if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran selfie maksimal 2 MB.'));
     next(error);
   }
 }

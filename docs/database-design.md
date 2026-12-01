@@ -149,6 +149,8 @@ CREATE TABLE face_credentials (
 CREATE INDEX idx_face_credentials_user ON face_credentials(user_id);
 ```
 
+Kolom `face_credentials.embedding` pada MVP Phase 5B menyimpan arsip NPZ dari lima crop wajah grayscale 200×200 untuk training/pencocokan LBPH, bukan file selfie asli. Foto upload diproses sementara dan tidak disimpan sebagai file.
+
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.
 - Kolom role-spesifik tidak dipaku di `users` agar mudah diperluas.

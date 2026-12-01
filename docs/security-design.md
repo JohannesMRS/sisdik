@@ -25,6 +25,7 @@
 - Tidak ada refresh token; sesi 30 menit lalu login ulang.
 - Rate limit login mati secara default sesuai PRD (dapat diaktifkan lewat flag).
 - Secure storage melindungi token di perangkat, namun perangkat yang di-root tetap risiko.
+- Face kamera lokal Phase 5B bukan autentikasi biometrik produksi: LBPH satu-kamera tidak memiliki liveness dan threshold harus diuji dengan sampel genuine serta impostor. Pernah ada threshold 90 yang terlalu permisif; kini matcher membandingkan pose terdaftar secara terpisah dengan threshold 30. Jangan gunakan sebagai satu-satunya kontrol akses di produksi.
 
 ## 4. Hasil Uji Perangkat Biometric
 - Perangkat: Infinix X6858.

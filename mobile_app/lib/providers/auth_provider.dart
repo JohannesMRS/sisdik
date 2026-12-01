@@ -133,13 +133,18 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> enrollFace(List<int> selfieBytes) async {
+  Future<void> enrollFace(List<List<int>> selfieSamples) async {
     final token = await storage.read(key: 'auth_token');
+    final formData = FormData();
+    for (var index = 0; index < selfieSamples.length; index++) {
+      formData.files.add(MapEntry(
+        'selfies',
+        MultipartFile.fromBytes(selfieSamples[index], filename: 'pose-$index.jpg'),
+      ));
+    }
     await ApiClient.dio.post(
       '/auth/face/enroll',
-      data: FormData.fromMap({
-        'selfie': MultipartFile.fromBytes(selfieBytes, filename: 'selfie.jpg'),
-      }),
+      data: formData,
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
   }

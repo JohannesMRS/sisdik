@@ -2,6 +2,8 @@
 
 Layanan Face Recognition lokal berbasis OpenCV LBPH untuk MVP tugas.
 
+Enrolmen menerima tepat lima sampel wajah berpose ringan berbeda (lurus, kiri, kanan, atas, bawah) untuk melatih satu recognizer. Saat login, satu gambar dibandingkan dengan tiap sampel itu. Lima gambar hanya diproses sementara; yang dikembalikan dan disimpan Express adalah template array wajah, bukan file foto. Threshold LBPH 30 dipilih secara konservatif setelah nilai 90 terbukti menerima input berbeda pada uji sintetis; genuine-user rate masih perlu diuji pada perangkat. Ini bukan kontrol autentikasi produksi dan tidak memiliki liveness detection.
+
 ## Jalankan
 
 ```bash

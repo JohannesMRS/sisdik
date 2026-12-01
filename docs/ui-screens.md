@@ -212,10 +212,12 @@ Urutan komponen L5B Profile:
 ### B3 — Face Berbasis Kamera Lokal (Phase 5B)
 1. Tombol `Daftarkan wajah` hanya ditampilkan jika server face lokal online.
 2. Kamera depan menampilkan panduan wajah di tengah tanpa menyimpan foto aplikasi.
-3. Setelah selfie berhasil, backend mengirim status enrollemen ke profil.
-4. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment.
-5. Saat offline, tombol disembunyikan dan login password tetap normal.
-6. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
+3. Enrolmen meminta lima sampel berurutan: lurus, menoleh sedikit kiri, menoleh sedikit kanan, mendongak sedikit, dan menunduk sedikit; arahan dan progres tampil di layar.
+4. Foto sementara dihapus setelah dibaca; lima sampel dikirim bersama untuk melatih template lokal, bukan disimpan sebagai foto.
+5. Setelah semua sampel diproses, backend mengirim status enrollemen ke profil.
+6. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment; satu selfie login dicocokkan dengan seluruh sampel pelatihan.
+7. Saat offline, tombol disembunyikan dan login password tetap normal.
+8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
 ## Prioritas Dokumentasi
 

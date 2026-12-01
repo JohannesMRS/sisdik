@@ -254,23 +254,38 @@ async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
   return createSessionAndToken(credential, ipAddress);
 }
 
-async function callFaceService(path, selfieBuffer, fields = {}) {
+async function callFaceService(path, selfieBuffers, fields = {}) {
   const form = new FormData();
-  form.append('file', new Blob([selfieBuffer], { type: 'image/jpeg' }), 'selfie.jpg');
+  const samples = Array.isArray(selfieBuffers) ? selfieBuffers : [selfieBuffers];
+  for (const [index, selfieBuffer] of samples.entries()) {
+    const fieldName = path === '/enroll' ? 'selfies' : 'file';
+    form.append(fieldName, new Blob([selfieBuffer], { type: 'image/jpeg' }), `selfie-${index}.jpg`);
+  }
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
-  const response = await fetch(`${process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8001'}${path}`, {
-    method: 'POST',
-    body: form,
-  });
+  let response;
+  try {
+    response = await fetch(`${process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8001'}${path}`, {
+      method: 'POST',
+      body: form,
+    });
+  } catch (_) {
+    throw publicError(503, 'FACE_SERVICE_UNAVAILABLE', 'Layanan pengenalan wajah sedang tidak tersedia. Silakan coba lagi atau gunakan password.');
+  }
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
+    if (response.status >= 500) {
+      throw publicError(503, 'FACE_SERVICE_UNAVAILABLE', 'Layanan pengenalan wajah sedang mengalami gangguan. Silakan coba lagi atau gunakan password.');
+    }
     throw publicError(400, 'FACE_RECOGNITION_FAILED', payload.detail || 'Wajah tidak dapat diproses.');
   }
   return response.json();
 }
 
-async function enrollFace(userId, selfieBuffer, ipAddress) {
-  const result = await callFaceService('/enroll', selfieBuffer);
+async function enrollFace(userId, selfieBuffers, ipAddress) {
+  if (!Array.isArray(selfieBuffers) || selfieBuffers.length !== 5) {
+    throw publicError(400, 'VALIDATION_ERROR', 'Lima sampel wajah wajib dikirim.');
+  }
+  const result = await callFaceService('/enroll', selfieBuffers);
   const embedding = Buffer.from(result.embedding, 'hex');
   await query(
     `UPDATE face_credentials SET revoked_at = now()

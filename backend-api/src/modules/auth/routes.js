@@ -8,7 +8,7 @@ const router = express.Router();
 
 const faceUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (req, file, callback) => callback(null, ['image/jpeg', 'image/png'].includes(file.mimetype)),
 });
 
@@ -23,7 +23,7 @@ router.get('/me/password-histories', authenticate, requirePasswordChanged, contr
 router.post('/auth/biometric/enable', authenticate, requirePasswordChanged, controller.enableBiometric);
 router.delete('/auth/biometric', authenticate, requirePasswordChanged, controller.disableBiometric);
 router.post('/auth/biometric/login', controller.biometricLogin);
-router.post('/auth/face/enroll', authenticate, requirePasswordChanged, faceUpload.single('selfie'), controller.enrollFace);
+router.post('/auth/face/enroll', authenticate, requirePasswordChanged, faceUpload.array('selfies', 5), controller.enrollFace);
 router.post('/auth/face/verify', faceUpload.single('selfie'), controller.verifyFace);
 router.delete('/auth/face', authenticate, requirePasswordChanged, controller.disableFace);
 
