@@ -21,7 +21,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - [x] Phase 1 — Foundation
 - [x] Phase 2 — Authentication & Security
 - [x] Phase 3 — Student Module
-- [x] Phase 4 — Lecturer Module
+- [ ] Phase 4 — Lecturer Module
 - [x] Phase 5 — Biometric Security
 - [ ] Phase 6 — Testing & Security Validation
 
@@ -35,7 +35,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 
 ## Yang Sedang Dikerjakan
 - Phase 1–3: ditandai selesai. Phase 3 API/UI/upload diuji otomatis dan alur mahasiswa sampai upload berhasil diverifikasi di HP.
-- Phase 4: implementasi API/UI dosen, kontrol kepemilikan, unduh file, serta routing role tersedia. Status fase masih berjalan karena uji lintas role dosen-mahasiswa pada HP belum ditutup; uji backend historis 35/35 lulus.
+- Phase 4: implementasi API/UI dosen, kontrol kepemilikan, unduh file, serta routing role tersedia. Satu Goal terbuka: alur lengkap di HP (dosen buat tugas → mahasiswa upload → dosen buka file). Per 2026-12-02 dosen `19800202` belum mengampu MK karena seed hanya mengaitkan `19800101` (akun tidak ada); seed diperbarui agar `19800202` mengampu ketiga MK dan `2405102085` ikut mengambil MK, menunggu dijalankan pengguna.
 - Phase 5 native biometric: backend, secure storage, pengaturan akun, dan alur local_auth sudah dibuat. Infinix X6858 Android 15 tidak melaporkan Face melalui `getAvailableBiometrics`; jalur native Face tidak tersedia di perangkat tersebut. Pengujian penolakan/expiry/token lintas akun masih perlu dipastikan sesuai daftar Goals.
 - **Phase 5 selesai (2026-12-02):** semua Goals terpenuhi. Face kamera lokal memakai OpenCV YuNet + SFace (ambang 0,50) dengan liveness tantangan toleh kiri/kanan; Profil dapat mendaftar ulang/menghapus data wajah; fitur wajah disembunyikan saat face service offline; ganti password mencabut data wajah. Uji HP: pemilik lolos, wajah teman/arah salah/tidak menoleh/foto layar ditolak, dua akun terpisah. Template LBPH lama sudah dihapus dari database.
 - Perbaikan yang sudah terpasang: preview kamera dipusatkan, navigasi sukses Face mengganti route ke Home, dan 401 dari endpoint login publik tidak dianggap sesi protected yang kedaluwarsa.
@@ -88,4 +88,5 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-01 | Profil: status data wajah + `Hapus Data Wajah` (konfirmasi) untuk Goal 4; `GET /me` mengembalikan `faceEnrolled`. Backend 45/45, Flutter analyze bersih dan 8/8 test lulus. |
 | 2026-12-01 | B3 butir 1 & 7: `GET /auth/face/status` (cek FastAPI `/health`, timeout 2 detik); tombol daftar wajah di Profil dan tombol login wajah hanya tampil bila face service online, hapus data wajah tetap tersedia. Backend 47/47, Flutter analyze bersih dan 9/9 test lulus. |
 | 2026-12-02 | Goal 9 Phase 5: 15 template LBPH lama dihapus dari `face_credentials` oleh pengguna; tersisa hanya template `opencv-yunet-sface-v3`. |
-| 2026-12-02 | Phase 5 ✅: Goals 4, 5, 6, 8 lulus uji HP (hapus wajah, ganti password, dua akun dengan akun uji `2301002`, UI B1–B3). Dokumentasi contoh `create-user`/`reset-password` diperbaiki ke format argumen dipisah spasi. |
+| 2026-12-02 | Phase 5 ✅: Goals 4, 5, 6, 8 lulus uji HP (hapus wajah, ganti password, dua akun dengan akun `2405102085`, UI B1–B3). Dokumentasi contoh `create-user`/`reset-password` diperbaiki ke format argumen dipisah spasi. |
+| 2026-12-02 | Analisis Phase 4: satu Goal tersisa (alur HP dosen–mahasiswa). Seed `demo.sql` diperbarui: dosen `19800202` mengampu MK, mahasiswa `2405102085` menggantikan `2301002` (akun tidak ada). Checklist Phase 4 dikembalikan ke belum selesai agar konsisten dengan tabel status. |
