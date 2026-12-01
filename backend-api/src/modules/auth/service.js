@@ -44,7 +44,7 @@ async function login({ identifier, password, ipAddress }) {
   }
 
   if (!validUser) {
-    await writeAudit({ action: 'auth.login.failed', ipAddress, metadata: { identifier } });
+    await writeAudit({ action: 'LOGIN_FAILED', ipAddress, metadata: { identifier } });
     throw publicError(401, 'INVALID_CREDENTIALS', 'NIM/NIP atau password salah.');
   }
 
@@ -61,13 +61,13 @@ async function login({ identifier, password, ipAddress }) {
     { algorithm: 'HS256', expiresIn: '30m' },
   );
 
-  await writeAudit({ userId: validUser.id, action: 'auth.login.success', ipAddress });
+  await writeAudit({ userId: validUser.id, action: 'LOGIN_SUCCESS', ipAddress });
   return { token, expiresAt: expiresAt.toISOString(), user: buildUser(validUser) };
 }
 
 async function logout(userId, jti, ipAddress) {
   await query('UPDATE sessions SET revoked_at = now() WHERE id = $1 AND user_id = $2', [jti, userId]);
-  await writeAudit({ userId, action: 'auth.logout', ipAddress });
+  await writeAudit({ userId, action: 'LOGOUT', ipAddress });
 }
 
 async function changePassword({ userId, identifier, currentPassword, newPassword, confirmPassword, ipAddress }) {
@@ -102,7 +102,7 @@ async function changePassword({ userId, identifier, currentPassword, newPassword
 
     await client.query(
       `INSERT INTO audit_logs (user_id, action, ip_address, metadata)
-       VALUES ($1, 'auth.password.changed', $2, '{}'::jsonb)`,
+       VALUES ($1, 'PASSWORD_CHANGED', $2, '{}'::jsonb)`,
       [userId, ipAddress],
     );
     await client.query('COMMIT');
@@ -121,7 +121,7 @@ async function forgotPassword(identifier, ipAddress) {
   if (result.rows[0]) {
     await query("INSERT INTO password_reset_requests (user_id, status) VALUES ($1, 'pending')", [result.rows[0].id]);
   }
-  await writeAudit({ userId: result.rows[0]?.id || null, action: 'auth.password.forgot.requested', ipAddress, metadata: { identifier } });
+  await writeAudit({ userId: result.rows[0]?.id || null, action: 'PASSWORD_RESET_REQUESTED', ipAddress, metadata: { identifier } });
   return null;
 }
 

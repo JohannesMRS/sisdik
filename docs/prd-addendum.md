@@ -75,6 +75,7 @@ Tambah `users.is_active`. Akun nonaktif tidak bisa login dan sesinya ditolak. Ti
 
 ### D-17. Audit log
 Event yang dicatat: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `PASSWORD_CHANGED`, `PASSWORD_RESET`, `BIOMETRIC_ENABLED`, `BIOMETRIC_DISABLED`, `BIOMETRIC_LOGIN`, `ASSIGNMENT_CREATED/UPDATED/DELETED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`. Isi: user, aksi, entitas, IP, metadata JSON **tanpa** data sensitif.
+Event tambahan di luar daftar ini (format sama, HURUF_BESAR): `PASSWORD_RESET_REQUESTED`, `BIOMETRIC_LOGIN_FAILED`, `FACE_ENROLLED`, `FACE_DISABLED`, `FACE_LOGIN`, `FACE_LOGIN_FAILED`, `FACE_LIVENESS_FAILED`. Catatan: sebelum 2026-12-02 event auth tercatat dengan nama lama (`auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.password.changed`, `auth.password.reset`, `auth.password.forgot.requested`); baris lama di database tidak diubah.
 
 ### D-18. Backup & restore
 - `scripts/backup.sh`: `pg_dump` format custom (`-Fc`) ke folder di luar repo (default `~/sisdik-backups/`), nama berstempel waktu, ikut menyalin folder `uploads/`.
