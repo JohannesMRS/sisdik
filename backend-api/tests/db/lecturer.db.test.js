@@ -1,36 +1,22 @@
 /**
- * Test SQL dosen terhadap PostgreSQL sungguhan (database `*_test`).
- *
- * Dijalankan hanya lewat `npm run test:db` (RUN_DB_TESTS=1). Semua data dibuat di dalam satu
- * transaksi lalu di-ROLLBACK, sehingga database uji tidak berubah.
- * URL: TEST_DATABASE_URL, atau DATABASE_URL dengan nama database diganti `sisdik_test`.
+ * Test SQL dosen terhadap PostgreSQL sungguhan (database `*_test`, lihat tests/helpers/test-db.js).
+ * Semua data dibuat di dalam satu transaksi lalu di-ROLLBACK.
  */
-require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
-const { Client } = require('pg');
+const { openTestTransaction } = require('../helpers/test-db');
 
-const runDbTests = process.env.RUN_DB_TESTS === '1';
-
-function testDatabaseUrl() {
-  if (process.env.TEST_DATABASE_URL) return process.env.TEST_DATABASE_URL;
-  if (!process.env.DATABASE_URL) return null;
-  const url = new URL(process.env.DATABASE_URL);
-  url.pathname = '/sisdik_test';
-  return url.toString();
-}
-
-// Semua query service diarahkan ke satu client transaksi milik test.
-let mockClient;
+// Semua query service diarahkan ke transaksi milik test.
+let mockDb;
 jest.mock('../../src/config/db', () => ({
-  query: (text, params) => mockClient.query(text, params),
-  pool: { connect: async () => ({ query: (t, p) => mockClient.query(t, p), release: () => {} }) },
-  testConnection: async () => {},
+  query: (...args) => mockDb.dbModule.query(...args),
+  pool: { connect: (...args) => mockDb.dbModule.pool.connect(...args) },
+  testConnection: (...args) => mockDb.dbModule.testConnection(...args),
 }));
 
 const service = require('../../src/modules/lecturers/service');
 
-const describeDb = runDbTests ? describe : describe.skip;
+let mockClient;
 
-describeDb('SQL modul dosen (database uji)', () => {
+describe('SQL modul dosen (database uji)', () => {
   const suffix = Date.now().toString().slice(-8);
   const ids = {};
   const futureDeadline = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -45,16 +31,8 @@ describeDb('SQL modul dosen (database uji)', () => {
   }
 
   beforeAll(async () => {
-    const url = testDatabaseUrl();
-    if (!url) throw new Error('DATABASE_URL atau TEST_DATABASE_URL wajib diisi untuk test:db.');
-    const databaseName = new URL(url).pathname.slice(1);
-    // Pengaman: jangan pernah menjalankan test ini pada database selain database uji.
-    if (!databaseName.endsWith('_test')) {
-      throw new Error(`Test DB hanya boleh pada database *_test, bukan "${databaseName}".`);
-    }
-    mockClient = new Client({ connectionString: url });
-    await mockClient.connect();
-    await mockClient.query('BEGIN');
+    mockDb = await openTestTransaction();
+    mockClient = mockDb.client;
 
     ids.lecturer = await insertUser(`T${suffix}L1`, 'lecturer');
     ids.otherLecturer = await insertUser(`T${suffix}L2`, 'lecturer');
@@ -93,10 +71,7 @@ describeDb('SQL modul dosen (database uji)', () => {
   });
 
   afterAll(async () => {
-    if (mockClient) {
-      await mockClient.query('ROLLBACK');
-      await mockClient.end();
-    }
+    if (mockDb) await mockDb.rollback();
   });
 
   it('home dan daftar MK dosen dapat dieksekusi', async () => {
