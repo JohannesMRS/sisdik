@@ -2,7 +2,7 @@
 
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
-**Fase aktif:** Phase 5 — Biometric Security
+**Fase aktif:** Phase 6 — Testing & Security Validation
 **Terakhir diperbarui:** 2026-12-02
 
 ## Status Fase
@@ -11,7 +11,7 @@
 | 1 | Foundation | ✅ Selesai | [phase-1](phases/phase-1-foundation.md) |
 | 2 | Authentication & Security | ✅ Selesai | [phase-2](phases/phase-2-auth-security.md) |
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
-| 4 | Lecturer Module | 🟡 Berjalan | [phase-4](phases/phase-4-lecturer-module.md) |
+| 4 | Lecturer Module | ✅ Selesai | [phase-4](phases/phase-4-lecturer-module.md) |
 | 5 | Biometric Security | ✅ Selesai | [phase-5](phases/phase-5-biometric.md) |
 | 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
 
@@ -21,7 +21,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - [x] Phase 1 — Foundation
 - [x] Phase 2 — Authentication & Security
 - [x] Phase 3 — Student Module
-- [ ] Phase 4 — Lecturer Module
+- [x] Phase 4 — Lecturer Module
 - [x] Phase 5 — Biometric Security
 - [ ] Phase 6 — Testing & Security Validation
 
@@ -35,7 +35,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 
 ## Yang Sedang Dikerjakan
 - Phase 1–3: ditandai selesai. Phase 3 API/UI/upload diuji otomatis dan alur mahasiswa sampai upload berhasil diverifikasi di HP.
-- Phase 4: implementasi API/UI dosen, kontrol kepemilikan, unduh file, serta routing role tersedia. Satu Goal terbuka: alur lengkap di HP (dosen buat tugas → mahasiswa upload → dosen buka file). Per 2026-12-02 dosen `19800202` belum mengampu MK karena seed hanya mengaitkan `19800101` (akun tidak ada); seed diperbarui agar `19800202` mengampu ketiga MK dan `2405102085` ikut mengambil MK, menunggu dijalankan pengguna.
+- **Phase 4 selesai (2026-12-02):** API/UI dosen, kontrol kepemilikan, unduh file, dan routing role; alur lengkap dosen–mahasiswa lulus di HP. Seed `demo.sql` mengaitkan dosen `19800202` ke ketiga MK. `npm run test:db` menguji SQL dosen ke `sisdik_test`.
 - Phase 5 native biometric: backend, secure storage, pengaturan akun, dan alur local_auth sudah dibuat. Infinix X6858 Android 15 tidak melaporkan Face melalui `getAvailableBiometrics`; jalur native Face tidak tersedia di perangkat tersebut. Pengujian penolakan/expiry/token lintas akun masih perlu dipastikan sesuai daftar Goals.
 - **Phase 5 selesai (2026-12-02):** semua Goals terpenuhi. Face kamera lokal memakai OpenCV YuNet + SFace (ambang 0,50) dengan liveness tantangan toleh kiri/kanan; Profil dapat mendaftar ulang/menghapus data wajah; fitur wajah disembunyikan saat face service offline; ganti password mencabut data wajah. Uji HP: pemilik lolos, wajah teman/arah salah/tidak menoleh/foto layar ditolak, dua akun terpisah. Template LBPH lama sudah dihapus dari database.
 - Perbaikan yang sudah terpasang: preview kamera dipusatkan, navigasi sukses Face mengganti route ke Home, dan 401 dari endpoint login publik tidak dianggap sesi protected yang kedaluwarsa.
@@ -91,3 +91,6 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-02 | Phase 5 ✅: Goals 4, 5, 6, 8 lulus uji HP (hapus wajah, ganti password, dua akun dengan akun `2405102085`, UI B1–B3). Dokumentasi contoh `create-user`/`reset-password` diperbaiki ke format argumen dipisah spasi. |
 | 2026-12-02 | Analisis Phase 4: satu Goal tersisa (alur HP dosen–mahasiswa). Seed `demo.sql` diperbarui: dosen `19800202` mengampu MK, mahasiswa `2405102085` menggantikan `2301002` (akun tidak ada). Checklist Phase 4 dikembalikan ke belum selesai agar konsisten dengan tabel status. |
 | 2026-12-02 | Model ONNX YuNet + SFace kini sengaja di-commit di `face-service/models/` (terlanjur masuk `main` lewat merge phase-4); `__pycache__`/`*.pyc` dikeluarkan dari tracking. |
+| 2026-12-02 | Bug Phase 4: daftar pengumpulan, ubah, dan hapus tugas dosen selalu 500 karena `ownedAssignment` memakai `c.code` tanpa `JOIN courses c` (sejak 0caa696; test mock tidak menjalankan SQL). Diperbaiki; `errorHandler` kini mencatat error 500 di terminal; `npm run test:db` menjalankan SQL dosen ke `sisdik_test` dalam transaksi yang di-rollback (6/6 lulus, 5 gagal tanpa perbaikan). `npm test` 47 lulus, 6 dilewati. |
+| 2026-12-02 | Flutter: `ApiClient.mapError` menampilkan pesan 4xx dari server (mis. hapus tugas 409, upload tipe/ukuran/deadline, deadline form dosen); 5xx tetap generik. Layar Pengumpulan, Home dosen, dan Detail MK memuat ulang setelah kembali dari ubah/hapus tugas. Flutter analyze bersih, 10/10 test lulus. |
+| 2026-12-02 | Phase 4 ✅: alur HP dosen–mahasiswa lulus (buat tugas, upload, lihat/buka file, ubah tugas, tolak hapus 409). Semua Goals Phase 1–5 terpenuhi; fase aktif berikutnya Phase 6. |

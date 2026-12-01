@@ -45,7 +45,11 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
                 Builder(builder: (_) {
                   final row = Map<String, dynamic>.from(item);
                   return Padding(padding: const EdgeInsets.only(bottom: 12), child: AppCard(
-                    onTap: () => context.push('/lecturer/submissions/${row['id']}'),
+                    onTap: () async {
+                      // Muat ulang setelah kembali: tugas bisa diubah atau dihapus di layar pengumpulan.
+                      await context.push('/lecturer/submissions/${row['id']}');
+                      if (mounted) await _load();
+                    },
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${row['courseCode']} · ${row['courseName']}', style: const TextStyle(color: AppTheme.textSecondary)),
                       const SizedBox(height: 6),

@@ -98,6 +98,7 @@ npm run migrate:up
 npm run create-user -- --role student --identifier 2301001 --name "Budi" --password Awal12345   # argumen dipisah spasi
 npm run reset-password -- --identifier 2301001
 npm test
+npm run test:db   # test SQL ke sisdik_test, data di-rollback
 
 # Mobile (dari root repo, di VS Code tekan F5 dengan launch.json)
 adb reverse tcp:3000 tcp:3000

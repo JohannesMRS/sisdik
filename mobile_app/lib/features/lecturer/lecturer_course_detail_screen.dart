@@ -64,7 +64,11 @@ class _LecturerCourseDetailScreenState extends State<LecturerCourseDetailScreen>
                   Builder(builder: (_) {
                     final assignment = Map<String, dynamic>.from(item);
                     return Padding(padding: const EdgeInsets.only(bottom: 12), child: AppCard(
-                      onTap: () => context.push('/lecturer/submissions/${assignment['id']}'),
+                      onTap: () async {
+                        // Muat ulang setelah kembali: tugas bisa diubah atau dihapus di layar pengumpulan.
+                        await context.push('/lecturer/submissions/${assignment['id']}');
+                        if (mounted) await _load();
+                      },
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(assignment['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text('Deadline: ${assignment['deadline']}'),

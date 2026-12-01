@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/main.dart';
@@ -38,6 +39,51 @@ void main() {
     expect(shouldExpireSessionFor401('/api/v1/auth/biometric/login'), isFalse);
     expect(shouldExpireSessionFor401('/api/v1/me'), isTrue);
   });
+
+  DioException apiError(int status, [Object? data]) {
+    final options = RequestOptions(path: '/x');
+    return DioException(
+      requestOptions: options,
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: options,
+        statusCode: status,
+        data: data,
+      ),
+    );
+  }
+
+  test(
+    'mapError menampilkan pesan 4xx dari server dan menyembunyikan detail 5xx',
+    () {
+      const conflict =
+          'Tugas sudah memiliki pengumpulan dan tidak dapat dihapus.';
+      expect(
+        ApiClient.mapError(
+          apiError(409, {
+            'error': {
+              'code': 'ASSIGNMENT_HAS_SUBMISSIONS',
+              'message': conflict,
+            },
+          }),
+        ),
+        conflict,
+      );
+      expect(
+        ApiClient.mapError(apiError(400)),
+        'Terjadi kesalahan. Coba lagi.',
+      );
+      expect(ApiClient.mapError(apiError(404)), 'Data tidak ditemukan.');
+      expect(
+        ApiClient.mapError(
+          apiError(500, {
+            'error': {'message': 'detail teknis'},
+          }),
+        ),
+        'Terjadi gangguan pada server. Coba lagi sebentar lagi.',
+      );
+    },
+  );
 
   test('Instruksi liveness mengikuti arah tantangan server', () {
     expect(faceTurnPrompt('left'), contains('KIRI'));

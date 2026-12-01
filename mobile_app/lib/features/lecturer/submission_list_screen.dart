@@ -91,7 +91,11 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
                   })]);
               }),
               const SizedBox(height: 12),
-              OutlinedButton(onPressed: () => context.push('/lecturer/courses/${data!['assignment']['courseId']}/assignments/${widget.assignmentId}/edit'), child: const Text('Ubah Tugas')),
+              OutlinedButton(onPressed: () async {
+                // Muat ulang setelah form ditutup agar judul/deadline terbaru langsung tampil.
+                await context.push('/lecturer/courses/${data!['assignment']['courseId']}/assignments/${widget.assignmentId}/edit');
+                if (mounted) await _load();
+              }, child: const Text('Ubah Tugas')),
               const SizedBox(height: 8),
               PrimaryButton(label: 'Hapus Tugas', onPressed: _delete),
             ]),

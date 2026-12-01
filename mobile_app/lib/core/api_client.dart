@@ -49,6 +49,15 @@ class ApiClient {
           ),
         );
 
+  /// Ambil `error.message` dari format respons error backend, bila ada.
+  static String? serverMessage(Object? data) {
+    if (data is Map && data['error'] is Map) {
+      final message = data['error']['message'];
+      if (message is String && message.trim().isNotEmpty) return message;
+    }
+    return null;
+  }
+
   static String mapError(Object error) {
     if (error is DioException) {
       if (error.type == DioExceptionType.connectionTimeout ||
@@ -58,6 +67,11 @@ class ApiClient {
       final status = error.response?.statusCode;
       if (status == 503 || status == 500) {
         return 'Terjadi gangguan pada server. Coba lagi sebentar lagi.';
+      }
+      // Pesan 4xx dari backend memang ditujukan untuk pengguna; tampilkan bila tersedia.
+      if (status != null && status >= 400 && status < 500) {
+        final message = serverMessage(error.response?.data);
+        if (message != null) return message;
       }
       if (status == 404) return 'Data tidak ditemukan.';
     }

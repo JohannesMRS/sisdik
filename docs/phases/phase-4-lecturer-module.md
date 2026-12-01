@@ -25,7 +25,7 @@
 - [x] Tugas yang dibuat dosen langsung muncul di Home mahasiswa pada MK terkait, dan tidak muncul untuk mahasiswa yang tidak mengambil MK itu.
 - [x] Dosen dapat mengunduh file mahasiswa yang benar; isi file identik dengan yang diunggah (SHA-256 cocok).
 - [x] Hapus tugas yang sudah punya pengumpulan ditolak.
-- [ ] Alur lengkap di HP: dosen login → buat tugas → mahasiswa upload → dosen melihat dan membuka file.
+- [x] Alur lengkap di HP: dosen login → buat tugas → mahasiswa upload → dosen melihat dan membuka file. — Uji HP 2026-12-02 (dosen `19800202`): pengumpulan tampil dan file terbuka, ubah tugas langsung tampil, hapus tugas berpengumpulan ditolak dengan pesan 409. Bug yang ditemukan dan diperbaiki: `ownedAssignment` tanpa `JOIN courses` (500), pesan 4xx tidak tampil, layar tidak memuat ulang.
 - [x] Empty/skeleton/error state ada di semua layar dosen.
 - [x] Layar L1–L5 sesuai `docs/ui-screens.md`.
 
