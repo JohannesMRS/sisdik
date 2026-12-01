@@ -127,6 +127,7 @@ flutter run --dart-define=API_URL=http://192.168.1.10:3000/api/v1
 ```bash
 cd backend-api
 npm test
+npm run test:db   # test SQL ke database sisdik_test (data di-rollback, sisdik tidak tersentuh)
 
 cd ../mobile_app
 flutter analyze

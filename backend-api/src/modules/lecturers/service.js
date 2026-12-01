@@ -113,6 +113,7 @@ async function ownedAssignment(lecturerId, assignmentId) {
     SELECT a.id, a.course_id, a.title, a.description, a.deadline,
            c.code AS course_code, c.name AS course_name
     FROM assignments a
+    JOIN courses c ON c.id = a.course_id
     JOIN lecturer_courses lc ON lc.course_id = a.course_id AND lc.lecturer_id = $1
     WHERE a.id = $2 AND a.created_by = $1
   `, [lecturerId, assignmentId]);
