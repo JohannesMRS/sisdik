@@ -14,7 +14,8 @@ import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
 
 String? authenticatedRedirect(String location, String? faceMode) {
-  if (location == '/' || location == '/login' || location == '/forgot-password' || location == '/change-password') {
+  // `/change-password` sengaja tidak dialihkan: pengguna login boleh ganti password dari Profil.
+  if (location == '/' || location == '/login' || location == '/forgot-password') {
     return '/home';
   }
   if (location == '/face' && faceMode != 'enroll') return '/home';

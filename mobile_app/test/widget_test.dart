@@ -25,6 +25,11 @@ void main() {
     expect(authenticatedRedirect('/face', 'enroll'), isNull);
   });
 
+  test('Pengguna login boleh membuka ganti password dari Profil', () {
+    expect(authenticatedRedirect('/change-password', null), isNull);
+    expect(authenticatedRedirect('/login', null), '/home');
+  });
+
   test('401 dari login publik tidak dianggap sesi kedaluwarsa', () {
     expect(shouldExpireSessionFor401('/api/v1/auth/face/verify'), isFalse);
     expect(shouldExpireSessionFor401('/api/v1/auth/login'), isFalse);

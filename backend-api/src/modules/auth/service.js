@@ -96,6 +96,8 @@ async function changePassword({ userId, identifier, currentPassword, newPassword
     await client.query('UPDATE users SET password_hash = $1, must_change_password = false, updated_at = now() WHERE id = $2', [passwordHash, userId]);
     await client.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
     await client.query('UPDATE biometric_credentials SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+    // Data wajah ikut dicabut: bila password pernah bocor, wajah yang didaftarkan penyerang tidak tetap berlaku.
+    await client.query('UPDATE face_credentials SET revoked_at = now(), updated_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
     await client.query('INSERT INTO password_histories (user_id, change_type) VALUES ($1, $2)', [userId, changeType]);
 
     await client.query(
