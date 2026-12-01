@@ -58,6 +58,31 @@ async function forgotPassword(req, res, next) {
   } catch (error) { next(error); }
 }
 
+async function updatePhoto(req, res, next) {
+  try {
+    if (!req.file) throw publicError(400, 'VALIDATION_ERROR', 'Foto wajib dipilih.', [{ field: 'photo', message: 'Foto wajib dipilih.' }]);
+    res.json({ data: await service.updateProfilePhoto(req.user.id, req.file.buffer, req.ip) });
+  } catch (error) {
+    if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran foto maksimal 2 MB.'));
+    next(error);
+  }
+}
+
+async function getPhoto(req, res, next) {
+  try {
+    const photo = await service.getProfilePhoto(req.user.id);
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(photo);
+  } catch (error) { next(error); }
+}
+
+async function deletePhoto(req, res, next) {
+  try {
+    res.json({ data: await service.deleteProfilePhoto(req.user.id, req.ip) });
+  } catch (error) { next(error); }
+}
+
 async function getMe(req, res, next) {
   try {
     const data = await service.getProfile(req.user.id, req.query.deviceId);
@@ -166,6 +191,9 @@ module.exports = {
   changePassword,
   forgotPassword,
   getMe,
+  updatePhoto,
+  getPhoto,
+  deletePhoto,
   getPasswordHistories,
   enableBiometric,
   disableBiometric,

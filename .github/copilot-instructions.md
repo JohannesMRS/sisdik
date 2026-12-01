@@ -62,10 +62,10 @@ Urutan prioritas jika ada konflik: `docs/prd-addendum.md` > `docs/requirements.m
 - State management: `provider`. Routing: `go_router`. HTTP: `dio` (satu instance di `core/`).
 - Token disimpan di `flutter_secure_storage`, bukan SharedPreferences.
 - Base URL dari `--dart-define=API_URL=...`, jangan hardcode.
-- UI: Clean & Minimalist, Light Mode saja, warna dan font sesuai `docs/context.md`.
+- UI: identitas **Academic Blue** (Modern Minimalism + Swiss) sesuai `docs/phases/design.md`, Light Mode saja; token warna/teks/spasi/radius di `lib/core/theme/app_theme.dart` (`AppColors`, `AppText`, `AppSpacing`, `AppRadius`) — jangan menulis literal warna di layar. Ikon `Icons.*_rounded`.
 - Layar **harus mengikuti `docs/ui-screens.md`** (ID layar, urutan komponen, state, teks). Pakai widget bersama di `lib/core/widgets/`, jangan membuat ulang. Jika perlu menyimpang, tanyakan dan perbarui dokumen itu.
 - Tanpa badge. Wajib ada skeleton loading, error state, dan empty state untuk setiap data dari API.
-- Tidak ada animasi besar tanpa persetujuan.
+- Animasi yang sudah disetujui: ilustrasi login beranimasi (`LoginIllustration`), transisi halaman fade+geser ±200 ms, `FadeSlideIn`, tombol mengecil saat ditekan. Animasi lain di luar ini tetap perlu persetujuan.
 - Jangan menaruh logika keamanan/otorisasi di Flutter sebagai satu-satunya lapisan.
 - Komentar kode dalam Bahasa Indonesia.
 

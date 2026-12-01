@@ -80,11 +80,13 @@ Fitur Flutter: `auth`, `home`, `courses`, `assignments`, `profile`, `biometric`.
 Rancangan tiap layar: `docs/ui-screens.md`.
 
 - Gaya: Clean & Minimalist, **Light Mode saja**.
-- Warna: Background `#F8FAFC`, Surface `#FFFFFF`, Teks utama `#0F172A`, Teks sekunder `#64748B`, Accent `#2563EB`. Proporsi 60/30/10.
-- Font: **Manrope** (heading/penekanan), **IBM Plex Sans** (isi). Font di-bundle di `assets/fonts` agar tidak butuh internet.
-- Komponen: Bottom Navigation (Home, Courses, Profile), Card, Input, Button, Modal Dialog, Bottom Sheet, Skeleton Loading, Empty State, Confirmation Dialog, Form Validation.
-- **Tidak memakai badge.** Status memakai teks dan warna halus.
-- Animasi hanya transisi sederhana.
+- Identitas: **Academic Blue** (`docs/phases/design.md`). Token di `lib/core/theme/app_theme.dart`.
+- Warna: Primary `#2563EB`, Primary Dark `#1E40AF`, Primary Light `#DBEAFE`, Background `#F8FAFC`, Surface `#FFFFFF`, Teks utama `#0F172A`, Teks sekunder `#64748B`, Border `#E2E8F0`, Success `#16A34A`, Warning `#F59E0B`, Error `#DC2626`. Proporsi 60/30/10.
+- Font: **Manrope** Regular/Medium/SemiBold/Bold (heading, tombol, navigasi), **IBM Plex Sans** Regular/Medium/SemiBold (isi). Ukuran 24/18/16/14/12. Di-bundle di `assets/fonts` (OFL).
+- Spasi kelipatan 4/8; radius kartu 16, tombol & input 12; shadow sangat tipis. Ikon `Icons.*_rounded`.
+- Komponen bersama (`lib/core/widgets/`): PrimaryButton, SecondaryButton, AppTextField, AppCard, SectionHeader, InfoTile, StatusText, AssignmentStatus, ProfileAvatar, AppBottomNav, StepDots, FadeSlideIn, EmptyState, ErrorState, SkeletonBox/Card, ConfirmDialog, AppBottomSheet.
+- **Tidak memakai badge.** Status memakai ikon + teks + warna (tidak hanya warna).
+- Animasi: ilustrasi login, transisi halaman halus, muncul bertahap, tekan tombol (disetujui 2026-12-02).
 - Empty state contoh: "Tidak ada tugas untuk saat ini."
 
 ## 9. Out of Scope

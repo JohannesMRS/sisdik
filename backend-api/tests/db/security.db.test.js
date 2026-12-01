@@ -310,6 +310,34 @@ describe('Integrity', () => {
   });
 });
 
+describe('Program studi', () => {
+  it('login dan GET /me mengirim studyProgram mahasiswa', async () => {
+    await db("UPDATE students SET study_program = 'Teknik Komputer' WHERE user_id = $1", [ids.studentA]);
+    const loggedIn = await login(`T${suffix}SA`);
+    expect(loggedIn.body.data.user.studyProgram).toBe('Teknik Komputer');
+    const me = await request(app).get(`${API}/me`).set(auth(loggedIn.body.data.token));
+    expect(me.body.data.studyProgram).toBe('Teknik Komputer');
+  });
+
+  it('studyProgram dikirim null bila belum diisi, dan dosen tidak punya field itu', async () => {
+    const student = await login(`T${suffix}SB`);
+    expect(student.body.data.user.studyProgram).toBeNull();
+    const lecturer = await login(`T${suffix}LA`);
+    expect(lecturer.body.data.user).not.toHaveProperty('studyProgram');
+  });
+
+  it('studyProgram di body request diabaikan (prodi hanya diatur admin)', async () => {
+    const tokenB = await tokenFor(`T${suffix}SB`);
+    await request(app).post(`${API}/student/assignments/${ids.assignmentB}/submissions`)
+      .set(auth(tokenB)).field('studyProgram', 'Teknik Komputer')
+      .attach('file', pdfBuffer, { filename: 'prodi.pdf', contentType: 'application/pdf' });
+    await request(app).post(`${API}/auth/change-password`).set(auth(tokenB))
+      .send({ currentPassword: 'salah', newPassword: 'x', confirmPassword: 'x', studyProgram: 'Teknik Komputer' });
+    const row = (await db('SELECT study_program FROM students WHERE user_id = $1', [ids.studentB])).rows[0];
+    expect(row.study_program).toBeNull();
+  });
+});
+
 describe('Nama file non-ASCII', () => {
   it('upload "Laporan—final.pdf" tersimpan utuh dan bisa diunduh dosen (bukan 500)', async () => {
     const name = 'Laporan—final.pdf';

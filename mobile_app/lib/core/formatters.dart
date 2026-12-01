@@ -91,3 +91,38 @@ String safeFilename(String? name) {
   if (base.isEmpty || base == '.' || base == '..') return _fallbackFilename;
   return base;
 }
+
+/// Inisial maks 2 huruf dari kata pertama & terakhir nama; kosong/null → '?'.
+String initials(String? name) {
+  final words = (name ?? '').trim().split(RegExp(r'\s+')).where((word) => word.isNotEmpty).toList();
+  if (words.isEmpty) return '?';
+  final first = words.first[0];
+  final last = words.length > 1 ? words.last[0] : '';
+  return (first + last).toUpperCase();
+}
+
+/// Sapaan menurut jam lokal: 04–10 pagi, 11–14 siang, 15–17 sore, selain itu malam.
+String greeting(DateTime now) {
+  final hour = now.hour;
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+/// Ukuran file mudah dibaca: B, KB, MB (satu desimal).
+String formatFileSize(Object? bytes) {
+  final value = int.tryParse(bytes?.toString() ?? '');
+  if (value == null || value < 0) return '-';
+  if (value < 1024) return '$value B';
+  if (value < 1024 * 1024) return '${(value / 1024).toStringAsFixed(1)} KB';
+  return '${(value / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+/// Label jenis perubahan password dari API (`forced_change`, `self_change`, `admin_reset`).
+String passwordChangeLabel(Object? type) => switch (type?.toString()) {
+  'forced_change' => 'Ganti password awal',
+  'self_change' => 'Ganti password',
+  'admin_reset' => 'Reset oleh admin',
+  final other => other ?? '-',
+};

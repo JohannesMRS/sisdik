@@ -16,10 +16,23 @@ void main() {
     auth.status = AuthStatus.unauthenticated;
 
     await tester.pumpWidget(MyApp(auth: auth));
-    await tester.pumpAndSettle();
+    // Ilustrasi login beranimasi berulang, jadi pumpAndSettle tidak pernah selesai.
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('SISDIK'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+  });
+
+  testWidgets('Router tidak dibuat ulang saat AuthProvider memberi notifikasi (mis. foto dimuat)', (tester) async {
+    final auth = AuthProvider();
+    auth.status = AuthStatus.unauthenticated;
+    await tester.pumpWidget(MyApp(auth: auth));
+    await tester.pump(const Duration(seconds: 1));
+    final before = tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig;
+    auth.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 100));
+    final after = tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig;
+    expect(identical(before, after), isTrue);
   });
 
   test('Login wajah mengalihkan pengguna terautentikasi ke Home', () {
@@ -149,7 +162,13 @@ void main() {
   testWidgets('Bottom navigation tiga tab ditampilkan', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: MainShellScreen()));
+    // Di aplikasi, AuthProvider selalu tersedia di atas shell (Dashboard membaca data pengguna darinya).
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(),
+        child: const MaterialApp(home: MainShellScreen()),
+      ),
+    );
     await tester.pump(const Duration(seconds: 11));
 
     expect(find.text('Home'), findsWidgets);

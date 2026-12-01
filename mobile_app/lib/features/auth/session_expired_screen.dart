@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/empty_state.dart';
 
 class SessionExpiredScreen extends StatefulWidget {
   const SessionExpiredScreen({super.key});
@@ -35,5 +36,11 @@ class _SessionExpiredScreenState extends State<SessionExpiredScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => const Scaffold(body: SizedBox.expand());
+  Widget build(BuildContext context) => const Scaffold(
+    body: EmptyState(
+      icon: Icons.timer_off_rounded,
+      title: 'Sesi berakhir',
+      description: 'Demi keamanan, sesi ditutup otomatis. Silakan masuk kembali.',
+    ),
+  );
 }

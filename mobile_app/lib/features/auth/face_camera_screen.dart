@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/widgets/step_dots.dart';
+import '../../core/widgets/status_text.dart';
+import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 
 const faceEnrollmentPrompts = <String>[
@@ -204,102 +209,95 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
     if (error != null && controller == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Verifikasi Wajah')),
-        body: Center(child: Text(error!)),
+        body: EmptyState(icon: Icons.no_photography_rounded, title: 'Kamera tidak tersedia', description: error!),
       );
     }
 
+    final enroll = widget.mode == 'enroll';
+    final totalSteps = enroll ? faceEnrollmentPrompts.length : 2;
+    final currentStep = enroll
+        ? enrollmentSamples.length.clamp(0, faceEnrollmentPrompts.length - 1)
+        : (loginFrontPhoto == null ? 0 : 1);
+    final instruction = enroll
+        ? (enrollmentSamples.length < faceEnrollmentPrompts.length
+              ? faceEnrollmentPrompts[enrollmentSamples.length]
+              : 'Sampel lengkap. Tekan tombol untuk menyimpan pendaftaran.')
+        : (loginFrontPhoto == null ? 'Lihat lurus ke kamera' : faceTurnPrompt(loginChallenge?['direction']?.toString()));
+    final hint = enroll
+        ? 'Ikuti arahan dengan gerakan kecil dan pastikan wajah terlihat jelas.'
+        : 'Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.';
+    final stepLabel = enroll
+        ? 'Langkah ${enrollmentSamples.length + 1} dari ${faceEnrollmentPrompts.length}'
+        : 'Langkah ${loginFrontPhoto == null ? 1 : 2} dari 2';
+    final buttonLabel = busy
+        ? (enroll && enrollmentSamples.length == faceEnrollmentPrompts.length ? 'Menyimpan...' : 'Memproses...')
+        : enroll
+        ? (enrollmentSamples.length == faceEnrollmentPrompts.length ? 'Simpan 5 Sampel Wajah' : 'Ambil Sampel ${enrollmentSamples.length + 1}')
+        : (loginFrontPhoto == null ? 'Ambil Foto Lurus' : 'Ambil Foto Menoleh');
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.mode == 'enroll' ? 'Daftarkan Wajah' : 'Masuk dengan Wajah',
-        ),
-      ),
-      body: Column(
-        children: [
-          if (widget.mode == 'enroll')
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Text(
-                    'Langkah ${enrollmentSamples.length + 1} dari ${faceEnrollmentPrompts.length}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+      appBar: AppBar(title: Text(enroll ? 'Daftarkan Wajah' : 'Masuk dengan Wajah')),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+          child: Column(
+            children: [
+              StepDots(total: totalSteps, current: currentStep),
+              const SizedBox(height: AppSpacing.sm),
+              Text(stepLabel, style: AppText.support),
+              const SizedBox(height: AppSpacing.xs),
+              Text(instruction, textAlign: TextAlign.center, style: AppText.sectionHeading),
+              const SizedBox(height: AppSpacing.xs),
+              Text(hint, textAlign: TextAlign.center, style: AppText.support),
+              const SizedBox(height: AppSpacing.md),
+              if (controller != null)
+                Expanded(
+                  child: Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CameraPreview(controller!),
+                          // Bingkai oval panduan posisi wajah.
+                          Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _FaceGuidePainter()))),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    enrollmentSamples.length < faceEnrollmentPrompts.length
-                        ? faceEnrollmentPrompts[enrollmentSamples.length]
-                        : 'Sampel lengkap. Tekan tombol untuk menyimpan pendaftaran.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Ikuti arahan dengan gerakan kecil dan pastikan wajah terlihat jelas.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                ),
+              if (error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.error),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              PrimaryButton(
+                label: buttonLabel,
+                icon: enroll && enrollmentSamples.length == faceEnrollmentPrompts.length ? Icons.save_rounded : Icons.photo_camera_rounded,
+                loading: busy,
+                onPressed: busy ? null : _capture,
               ),
-            ),
-          if (widget.mode != 'enroll')
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Text(
-                    'Langkah ${loginFrontPhoto == null ? 1 : 2} dari 2',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    loginFrontPhoto == null
-                        ? 'Lihat lurus ke kamera'
-                        : faceTurnPrompt(
-                            loginChallenge?['direction']?.toString(),
-                          ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.',
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          if (controller != null)
-            Expanded(child: Center(child: CameraPreview(controller!))),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFDC2626)),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: ElevatedButton(
-              onPressed: busy ? null : _capture,
-              child: Text(
-                busy
-                    ? (widget.mode == 'enroll' &&
-                              enrollmentSamples.length ==
-                                  faceEnrollmentPrompts.length
-                          ? 'Menyimpan...'
-                          : 'Memproses...')
-                    : widget.mode == 'enroll'
-                    ? enrollmentSamples.length == faceEnrollmentPrompts.length
-                          ? 'Simpan 5 Sampel Wajah'
-                          : 'Ambil Sampel ${enrollmentSamples.length + 1}'
-                    : loginFrontPhoto == null
-                    ? 'Ambil Foto Lurus'
-                    : 'Ambil Foto Menoleh',
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Menggelapkan area di luar oval dan menggambar garis oval biru sebagai panduan wajah.
+class _FaceGuidePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final oval = Rect.fromCenter(center: size.center(Offset.zero), width: size.width * 0.62, height: size.height * 0.62);
+    final shade = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addOval(oval);
+    canvas.drawPath(shade, Paint()..color = const Color(0x660F172A));
+    canvas.drawOval(oval, Paint()..color = AppColors.primary..style = PaintingStyle.stroke..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(_FaceGuidePainter oldDelegate) => false;
 }

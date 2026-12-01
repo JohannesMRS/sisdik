@@ -1,27 +1,32 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// Kartu informasi: radius 16, garis netral tipis, bayangan sangat halus.
 class AppCard extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
 
-  const AppCard({super.key, required this.child, this.onTap});
+  const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(AppSpacing.lg), this.color});
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.card);
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.border),
+        color: color ?? AppColors.surface,
+        borderRadius: radius,
+        border: Border.all(color: AppColors.border),
+        boxShadow: subtleShadow,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: radius,
           onTap: onTap,
-          child: Padding(padding: const EdgeInsets.all(16), child: child),
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );

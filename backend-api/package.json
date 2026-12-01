@@ -13,6 +13,7 @@
     "migrate:down": "npm run migrate -- down",
     "migrate:create": "npm run migrate -- create",
     "create-user": "node scripts/create-user.js",
+    "set-program": "node scripts/set-program.js",
     "import-users": "node scripts/import-users.js",
     "reset-password": "node scripts/reset-password.js",
     "seed": "node scripts/seed.js"
@@ -32,11 +33,16 @@
     "multer": "^2.5.0",
     "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "jest": {
     "globalSetup": "./tests/setup/global-setup.js",
-    "testPathIgnorePatterns": ["/node_modules/", "/tests/helpers/", "/tests/setup/"]
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/helpers/",
+      "/tests/setup/"
+    ]
   },
   "devDependencies": {
     "daemon": "^1.1.0",

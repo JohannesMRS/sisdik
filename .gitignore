@@ -34,3 +34,6 @@ __pycache__/
 
 # Screenshot debug lokal
 .screenshots/
+
+# Mockup brainstorming lokal
+.superpowers/

@@ -7,6 +7,12 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
+import '../profile/profile_widgets.dart';
+import '../../core/widgets/secondary_button.dart';
+import '../../core/widgets/section_header.dart';
+import '../../core/widgets/info_tile.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
 import '../../services/biometric_service.dart';
@@ -14,14 +20,17 @@ import '../auth/face_enrollment_section.dart';
 import '../../core/formatters.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  // Dapat diganti saat pengujian.
+  final StudentService? service;
+  final BiometricService? biometric;
+  const ProfileScreen({super.key, this.service, this.biometric});
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final service = StudentService();
-  final biometric = BiometricService();
+  late final service = widget.service ?? StudentService();
+  late final biometric = widget.biometric ?? BiometricService();
   bool loading = true;
   bool biometricSupported = false;
   bool biometricBusy = false;
@@ -36,6 +45,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() { loading = true; error = null; });
     try {
       profile = await service.getProfile();
+      // Samakan data Dashboard dengan profil terbaru dari server.
+      if (mounted) context.read<AuthProvider>().applyProfile(profile!);
       histories = await service.getPasswordHistories();
       biometricSupported = await biometric.supportsFace();
     }
@@ -84,42 +95,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Profile')),
+    appBar: AppBar(title: const Text('Profil')),
     body: loading
-      ? const Padding(padding: EdgeInsets.all(16), child: SkeletonCard())
+      ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
       : error != null
         ? ErrorState(message: error!, onRetry: _load)
         : profile == null
           ? const EmptyState(title: 'Profil tidak tersedia.', description: '')
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              Text(profile!['name']?.toString() ?? '', style: const TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text('NIM: ${profile!['nim'] ?? profile!['identifier']}'),
-              Text('IPK: ${formatGpa(profile!['gpa'])}'),
-              const SizedBox(height: 20),
-              const Text('Riwayat Perubahan Password', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              if (histories.isEmpty) const Text('Belum ada riwayat perubahan password.'),
-              for (final item in histories)
-                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${formatDateTime(parseDeadline(item['changedAt']))} · ${item['type']}')),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: () => context.push('/change-password'), child: const Text('Ganti Password')),
-              const SizedBox(height: 12),
-              const Text('Biometric', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
-              if (biometricSupported)
-                Switch(
-                  value: profile!['biometricEnabled'] == true,
-                  onChanged: biometricBusy ? null : (value) => _toggleBiometric(),
-                )
-              else
-                const Text('Face Recognition tidak tersedia pada perangkat ini.'),
-              const SizedBox(height: 12),
-              FaceEnrollmentSection(
-                enrolled: profile!['faceEnrolled'] == true,
-                onChanged: _load,
-              ),
-              const SizedBox(height: 20),
-              OutlinedButton(onPressed: _logout, child: const Text('Keluar')),
-            ]),
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
+                ProfileHeader(name: profile!['name']?.toString(), roleLabel: 'Mahasiswa'),
+                const SizedBox(height: AppSpacing.xl),
+                AppCard(child: Column(children: [
+                  InfoTile(label: 'NIM', value: (profile!['nim'] ?? profile!['identifier'] ?? '-').toString(), icon: Icons.badge_rounded),
+                  const Divider(height: AppSpacing.xl),
+                  InfoTile(label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-', icon: Icons.school_rounded),
+                  const Divider(height: AppSpacing.xl),
+                  InfoTile(label: 'IPK', value: formatGpa(profile!['gpa']), icon: Icons.insights_rounded),
+                ])),
+                const SizedBox(height: AppSpacing.xl),
+                const SectionHeader(title: 'Keamanan'),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(children: [
+                    ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
+                    const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                    ProfileMenuTile(
+                      icon: Icons.fingerprint_rounded,
+                      title: 'Biometric',
+                      subtitle: biometricSupported ? 'Masuk dengan Face Recognition perangkat' : 'Face Recognition tidak tersedia pada perangkat ini.',
+                      trailing: biometricSupported
+                          ? Switch(value: profile!['biometricEnabled'] == true, onChanged: biometricBusy ? null : (value) => _toggleBiometric())
+                          : const SizedBox.shrink(),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(child: FaceEnrollmentSection(enrolled: profile!['faceEnrolled'] == true, onChanged: _load)),
+                const SizedBox(height: AppSpacing.xl),
+                const SectionHeader(title: 'Riwayat Perubahan Password'),
+                PasswordHistoryCard(histories: histories),
+                const SizedBox(height: AppSpacing.xl),
+                SecondaryButton(label: 'Keluar', icon: Icons.logout_rounded, destructive: true, onPressed: _logout),
+              ]),
+            ),
   );
 }

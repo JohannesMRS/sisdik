@@ -136,6 +136,8 @@ void main() {
       find.text('Tidak boleh sama dengan NIM/NIP'),
     );
     expect(ruleText.style?.color, isNot(const Color(0xFF15803D)));
+    await tester.ensureVisible(find.text('Simpan Password'));
+    await tester.pump();
     await tester.tap(find.text('Simpan Password'));
     await tester.pump();
     expect(
