@@ -3,7 +3,7 @@
 > **Cara memperbarui (wajib untuk developer dan AI agent):** setelah menyelesaikan tugas, (1) centang di file fase terkait, (2) perbarui tabel di bawah, (3) tambah satu baris di "Log Perubahan". Fase dianggap selesai hanya jika **semua Goals** di file fasenya terpenuhi.
 
 **Fase aktif:** Phase 5 — Biometric Security
-**Terakhir diperbarui:** 2026-12-01
+**Terakhir diperbarui:** 2026-12-02
 
 ## Status Fase
 | # | Fase | Status | File |
@@ -12,7 +12,7 @@
 | 2 | Authentication & Security | ✅ Selesai | [phase-2](phases/phase-2-auth-security.md) |
 | 3 | Student Module | ✅ Selesai | [phase-3](phases/phase-3-student-module.md) |
 | 4 | Lecturer Module | 🟡 Berjalan | [phase-4](phases/phase-4-lecturer-module.md) |
-| 5 | Biometric Security | 🟡 Berjalan | [phase-5](phases/phase-5-biometric.md) |
+| 5 | Biometric Security | ✅ Selesai | [phase-5](phases/phase-5-biometric.md) |
 | 6 | Testing & Security Validation | ⬜ Belum | [phase-6](phases/phase-6-testing-validation.md) |
 
 Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
@@ -22,7 +22,7 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - [x] Phase 2 — Authentication & Security
 - [x] Phase 3 — Student Module
 - [x] Phase 4 — Lecturer Module
-- [ ] Phase 5 — Biometric Security
+- [x] Phase 5 — Biometric Security
 - [ ] Phase 6 — Testing & Security Validation
 
 ## Ringkasan yang Sudah Dikerjakan
@@ -37,13 +37,10 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 - Phase 1–3: ditandai selesai. Phase 3 API/UI/upload diuji otomatis dan alur mahasiswa sampai upload berhasil diverifikasi di HP.
 - Phase 4: implementasi API/UI dosen, kontrol kepemilikan, unduh file, serta routing role tersedia. Status fase masih berjalan karena uji lintas role dosen-mahasiswa pada HP belum ditutup; uji backend historis 35/35 lulus.
 - Phase 5 native biometric: backend, secure storage, pengaturan akun, dan alur local_auth sudah dibuat. Infinix X6858 Android 15 tidak melaporkan Face melalui `getAvailableBiometrics`; jalur native Face tidak tersedia di perangkat tersebut. Pengujian penolakan/expiry/token lintas akun masih perlu dipastikan sesuai daftar Goals.
-- Phase 5B Face kamera lokal: FastAPI/OpenCV LBPH, endpoint enrollment/verification, dan layar kamera terhubung. Enrollment lima pose merespons sukses pada pengujian HP. Selfie diproses sementara; template multi-pose disimpan di `face_credentials`.
+- **Phase 5 selesai (2026-12-02):** semua Goals terpenuhi. Face kamera lokal memakai OpenCV YuNet + SFace (ambang 0,50) dengan liveness tantangan toleh kiri/kanan; Profil dapat mendaftar ulang/menghapus data wajah; fitur wajah disembunyikan saat face service offline; ganti password mencabut data wajah. Uji HP: pemilik lolos, wajah teman/arah salah/tidak menoleh/foto layar ditolak, dua akun terpisah. Template LBPH lama sudah dihapus dari database.
 - Perbaikan yang sudah terpasang: preview kamera dipusatkan, navigasi sukses Face mengganti route ke Home, dan 401 dari endpoint login publik tidak dianggap sesi protected yang kedaluwarsa.
-- **Belum terbukti:** login Face genuine berhasil pada HP. Ada request `/verify` HTTP 200, tetapi yang menyatakan cocok adalah `verified=true`; nilai itu dan distance dari percobaan HP belum tercatat setelah diagnostic logging ditambahkan. Face dapat false-reject dengan threshold 30.
-- **Keamanan belum tervalidasi:** sebelumnya ada false-accept ketika threshold 90; kini threshold 30 dan label tiap pose dipisah. Uji sintetis satu genuine/impostor lulus, tetapi belum cukup. Uji impostor/liveness di perangkat masih terbuka; LBPH kamera lokal tetap demo dan bukan biometrik kuat.
-- **Update 2026-12-01:** matcher diganti ke OpenCV YuNet + SFace karena LBPH tidak dapat memisahkan wajah pemilik dan orang lain. Log diagnostik (similarity) kini benar-benar tampil di terminal uvicorn. Uji HP pemilik/orang lain dan pendaftaran ulang masih menunggu. Pengguna melaporkan login pemilik berhasil dan wajah lain ditolak. Liveness tantangan toleh kiri/kanan (D-22) diimplementasikan dan lulus uji HP (toleh benar lolos; arah salah, tidak menoleh, foto di layar, wajah teman ditolak). Ambang similarity dinaikkan 0,363 → 0,50.
 - Phase 6 — Testing & Security Validation belum dimulai.
-- Untuk rincian ekspektasi, gejala, bukti, dan asumsi terkini lihat [bug.md](bug.md). Untuk agen berikutnya lihat [agent-handoff.md](agent-handoff.md).
+- Riwayat bug face recognition masa LBPH: [bug.md](bug.md) dan [agent-handoff.md](agent-handoff.md) (sudah terselesaikan).
 
 ## Log Perubahan
 | Tanggal | Perubahan |
@@ -90,3 +87,5 @@ Legenda: ⬜ belum, 🟡 berjalan, ✅ selesai (semua goals terpenuhi).
 | 2026-12-01 | Goals Phase 5: ganti password kini mencabut data wajah; router tidak lagi mengalihkan `/change-password` ke Home bagi pengguna login (bug sejak Phase 2). Backend 44/44, Flutter analyze bersih dan 6/6 test lulus. Goals 1, 2, 3, 7 tercentang; 4, 5, 6, 8 menunggu uji HP; 9 menunggu penghapusan template LBPH lama. |
 | 2026-12-01 | Profil: status data wajah + `Hapus Data Wajah` (konfirmasi) untuk Goal 4; `GET /me` mengembalikan `faceEnrolled`. Backend 45/45, Flutter analyze bersih dan 8/8 test lulus. |
 | 2026-12-01 | B3 butir 1 & 7: `GET /auth/face/status` (cek FastAPI `/health`, timeout 2 detik); tombol daftar wajah di Profil dan tombol login wajah hanya tampil bila face service online, hapus data wajah tetap tersedia. Backend 47/47, Flutter analyze bersih dan 9/9 test lulus. |
+| 2026-12-02 | Goal 9 Phase 5: 15 template LBPH lama dihapus dari `face_credentials` oleh pengguna; tersisa hanya template `opencv-yunet-sface-v3`. |
+| 2026-12-02 | Phase 5 ✅: Goals 4, 5, 6, 8 lulus uji HP (hapus wajah, ganti password, dua akun dengan akun uji `2301002`, UI B1–B3). Dokumentasi contoh `create-user`/`reset-password` diperbaiki ke format argumen dipisah spasi. |

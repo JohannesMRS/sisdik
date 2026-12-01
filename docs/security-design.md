@@ -33,6 +33,6 @@
 - Hasil: `getAvailableBiometrics` tidak memuat `BiometricType.face` pada perangkat ini.
 - Keputusan: mempertahankan Face-only sesuai D-08; toggle dan tombol login wajah disembunyikan, login password tetap normal.
 - Ganti password (aplikasi) dan reset password (script) mencabut sesi, token biometric, dan data wajah `face_credentials`.
-- Template LBPH lama (`model_version` `opencv-lbph-*`) berisi crop wajah grayscale 200×200; baris ini tetap ada walau sudah `revoked_at` dan harus dihapus agar database tidak menyimpan citra wajah.
+- Template LBPH lama (`model_version` `opencv-lbph-*`) berisi crop wajah grayscale 200×200; baris ini tetap ada walau sudah `revoked_at` dan harus dihapus agar database tidak menyimpan citra wajah. Database demo `sisdik` sudah dibersihkan 2026-12-02 (15 baris LBPH dihapus).
 - Uji HP 2026-12-01 (YuNet + SFace + liveness toleh, Infinix X6858): pemilik 9 percobaan, similarity 0,876–0,959; wajah teman dengan NIM pemilik ditolak (0,318 lurus / 0,211 menoleh, saat itu ambang 0,363 → dinaikkan ke 0,50). Liveness: toleh sesuai arah lolos (yaw_delta 0,232–0,368); arah salah (−0,339), tidak menoleh (−0,017/−0,005), toleh sangat kecil (0,101) dan foto wajah di layar HP lain ditolak (`FACE_LIVENESS_FAILED`). Satu percobaan berakhir HTTP 400 (wajah tidak terdeteksi) tanpa skenario tercatat. Sampel impostor baru satu orang.
 - Phase 5B demo lokal (riwayat awal): FastAPI/OpenCV LBPH di port 8001; health `/health` lulus; backend 35/35 test lulus; Flutter analyze dan 2 widget test lulus. Migrasi dan uji selfie fisik belum dilakukan.
