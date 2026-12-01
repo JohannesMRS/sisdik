@@ -121,6 +121,12 @@ async function enrollFace(req, res, next) {
   }
 }
 
+async function getFaceStatus(req, res, next) {
+  try {
+    res.json({ data: await service.getFaceServiceStatus() });
+  } catch (error) { next(error); }
+}
+
 function createFaceChallenge(req, res) {
   res.status(201).json({ data: service.createFaceChallenge() });
 }
@@ -166,6 +172,7 @@ module.exports = {
   biometricLogin,
   enrollFace,
   createFaceChallenge,
+  getFaceStatus,
   verifyFace,
   disableFace,
 };

@@ -46,19 +46,25 @@ void main() {
     expect(faceLoginRetryCodes, contains('FACE_CHALLENGE_INVALID'));
   });
 
-  Widget faceSection(bool enrolled) => ChangeNotifierProvider<AuthProvider>(
-    create: (_) => AuthProvider(),
-    child: MaterialApp(
-      home: Scaffold(
-        body: FaceEnrollmentSection(enrolled: enrolled, onChanged: () {}),
-      ),
-    ),
-  );
+  Widget faceSection(bool enrolled, {bool online = true}) =>
+      ChangeNotifierProvider<AuthProvider>(
+        create: (_) => AuthProvider(),
+        child: MaterialApp(
+          home: Scaffold(
+            body: FaceEnrollmentSection(
+              enrolled: enrolled,
+              onChanged: () {},
+              checkAvailability: () async => online,
+            ),
+          ),
+        ),
+      );
 
   testWidgets('Profil: wajah belum terdaftar hanya menampilkan tombol daftar', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(faceSection(false));
+    await tester.pump();
     expect(find.text('Wajah belum terdaftar'), findsOneWidget);
     expect(find.text('Daftarkan Wajah'), findsOneWidget);
     expect(find.text('Hapus Data Wajah'), findsNothing);
@@ -68,6 +74,7 @@ void main() {
     'Profil: wajah terdaftar menampilkan daftar ulang dan hapus dengan konfirmasi',
     (WidgetTester tester) async {
       await tester.pumpWidget(faceSection(true));
+      await tester.pump();
       expect(find.text('Wajah terdaftar'), findsOneWidget);
       expect(find.text('Daftarkan Ulang Wajah'), findsOneWidget);
 
@@ -79,6 +86,17 @@ void main() {
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
       expect(find.text(faceDeleteConfirmText), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Profil: face service offline menyembunyikan tombol daftar, hapus tetap ada',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(faceSection(true, online: false));
+      await tester.pump();
+      expect(find.text(faceServiceOfflineText), findsOneWidget);
+      expect(find.text('Daftarkan Ulang Wajah'), findsNothing);
+      expect(find.text('Hapus Data Wajah'), findsOneWidget);
     },
   );
 

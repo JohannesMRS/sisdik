@@ -68,6 +68,7 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | POST | /auth/face/enroll | JWT | Upload tepat 5 sampel selfie JPEG/PNG (maks. 2 MB per foto, 10 MB total) dari pose berbeda; latih dan simpan template lokal | ✅ |
+| GET | /auth/face/status | - | Status face service lokal → `{available: boolean}` (cek `/health` FastAPI, timeout 2 detik; selalu 200) | ✅ |
 | POST | /auth/face/challenge | - | Tantangan liveness sekali pakai → `{challengeId, direction: left\|right, expiresInSeconds: 60}` | ✅ |
 | POST | /auth/face/verify | - | Multipart `{identifier, challengeId, selfie (lurus), selfieTurn (menoleh sesuai direction)}` → login seperti password | ✅ |
 | DELETE | /auth/face | JWT | Cabut enrollment wajah akun | ✅ |

@@ -6,6 +6,9 @@ import '../../core/api_client.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../providers/auth_provider.dart';
 
+const faceServiceOfflineText =
+    'Layanan wajah sedang offline. Pendaftaran wajah belum bisa dilakukan.';
+
 const faceDeleteConfirmText =
     'Data wajah akan dihapus. Login dengan wajah tidak bisa digunakan sampai Anda mendaftar ulang.';
 
@@ -14,11 +17,14 @@ class FaceEnrollmentSection extends StatefulWidget {
   final bool enrolled;
   // Dipanggil setelah data wajah berubah agar Profil memuat ulang status dari server.
   final VoidCallback onChanged;
+  // Dapat diganti saat pengujian; default memakai AuthProvider.
+  final Future<bool> Function()? checkAvailability;
 
   const FaceEnrollmentSection({
     super.key,
     required this.enrolled,
     required this.onChanged,
+    this.checkAvailability,
   });
 
   @override
@@ -27,6 +33,22 @@ class FaceEnrollmentSection extends StatefulWidget {
 
 class _FaceEnrollmentSectionState extends State<FaceEnrollmentSection> {
   bool busy = false;
+  // null = masih memeriksa status face service.
+  bool? serviceAvailable;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkService();
+  }
+
+  Future<void> _checkService() async {
+    final check =
+        widget.checkAvailability ??
+        context.read<AuthProvider>().isFaceServiceAvailable;
+    final available = await check();
+    if (mounted) setState(() => serviceAvailable = available);
+  }
 
   Future<void> _enroll() async {
     final saved = await context.push<bool>('/face?mode=enroll');
@@ -69,12 +91,29 @@ class _FaceEnrollmentSectionState extends State<FaceEnrollmentSection> {
           style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
         ),
         const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: busy ? null : _enroll,
-          child: Text(
-            widget.enrolled ? 'Daftarkan Ulang Wajah' : 'Daftarkan Wajah',
+        if (serviceAvailable == null)
+          const Text('Memeriksa layanan wajah...')
+        else if (serviceAvailable == true)
+          OutlinedButton(
+            onPressed: busy ? null : _enroll,
+            child: Text(
+              widget.enrolled ? 'Daftarkan Ulang Wajah' : 'Daftarkan Wajah',
+            ),
+          )
+        else ...[
+          const Text(
+            faceServiceOfflineText,
+            style: TextStyle(color: Color(0xFF64748B)),
           ),
-        ),
+          TextButton(
+            onPressed: () {
+              setState(() => serviceAvailable = null);
+              _checkService();
+            },
+            child: const Text('Periksa Lagi'),
+          ),
+        ],
+        // Hapus tetap tersedia walau face service offline karena hanya mengubah database.
         if (widget.enrolled) ...[
           const SizedBox(height: 8),
           OutlinedButton(

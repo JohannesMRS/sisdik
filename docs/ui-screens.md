@@ -210,13 +210,13 @@ Urutan komponen L5B Profile:
 4. Logout tidak menghapus token biometric.
 
 ### B3 — Face Berbasis Kamera Lokal (Phase 5B)
-1. Di Profil (mahasiswa dan dosen), setelah bagian `Biometric`: teks status `Wajah terdaftar` / `Wajah belum terdaftar` (dari `faceEnrolled`), teks bantu `Face kamera demo lokal, bukan Face Unlock bawaan Android.`, tombol `Daftarkan Wajah` (atau `Daftarkan Ulang Wajah` bila sudah terdaftar), dan bila terdaftar tombol merah `Hapus Data Wajah`. Hapus membuka ConfirmDialog judul `Hapus Data Wajah`, isi `Data wajah akan dihapus. Login dengan wajah tidak bisa digunakan sampai Anda mendaftar ulang.`, aksi `Hapus`; sukses menampilkan snackbar `Data wajah berhasil dihapus.` dan memuat ulang Profil. Rencana awal: tombol daftar hanya tampil jika server face lokal online — belum diimplementasikan.
+1. Di Profil (mahasiswa dan dosen), setelah bagian `Biometric`: teks status `Wajah terdaftar` / `Wajah belum terdaftar` (dari `faceEnrolled`), teks bantu `Face kamera demo lokal, bukan Face Unlock bawaan Android.`, tombol `Daftarkan Wajah` (atau `Daftarkan Ulang Wajah` bila sudah terdaftar), dan bila terdaftar tombol merah `Hapus Data Wajah`. Hapus membuka ConfirmDialog judul `Hapus Data Wajah`, isi `Data wajah akan dihapus. Login dengan wajah tidak bisa digunakan sampai Anda mendaftar ulang.`, aksi `Hapus`; sukses menampilkan snackbar `Data wajah berhasil dihapus.` dan memuat ulang Profil. Tombol daftar hanya tampil jika `GET /auth/face/status` → `available: true`; selama memeriksa tampil `Memeriksa layanan wajah...`; bila offline tampil `Layanan wajah sedang offline. Pendaftaran wajah belum bisa dilakukan.` dan tombol `Periksa Lagi`. `Hapus Data Wajah` tetap tersedia saat offline.
 2. Kamera depan menampilkan panduan wajah di tengah tanpa menyimpan foto aplikasi.
 3. Enrolmen meminta lima sampel berurutan: lurus, menoleh sedikit kiri, menoleh sedikit kanan, mendongak sedikit, dan menunduk sedikit; arahan dan progres tampil di layar.
 4. Foto sementara dihapus setelah dibaca; lima sampel dikirim bersama untuk melatih template lokal, bukan disimpan sebagai foto.
 5. Setelah semua sampel diproses, backend mengirim status enrollemen ke profil.
 6. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment. Login dua langkah (liveness): `Langkah 1 dari 2` — `Lihat lurus ke kamera` (tombol `Ambil Foto Lurus`); setelah itu aplikasi meminta tantangan ke server lalu `Langkah 2 dari 2` — `Toleh sedikit ke KIRI Anda` / `Toleh sedikit ke KANAN Anda` (tombol `Ambil Foto Menoleh`). Teks bantu: `Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.` Bila gagal (wajah tidak cocok, arah salah, waktu habis), tampilkan pesan merah, kembali ke langkah 1 dengan tantangan baru; password tetap tersedia.
-7. Saat offline, tombol disembunyikan dan login password tetap normal.
+7. Saat offline (`GET /auth/face/status` → `available: false` atau gagal jaringan), tombol `Masuk dengan Wajah (Tanpa Password — Demo Lokal)` di layar login disembunyikan dan login password tetap normal.
 8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
 ## Prioritas Dokumentasi

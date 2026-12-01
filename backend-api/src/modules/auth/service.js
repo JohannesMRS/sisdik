@@ -295,6 +295,18 @@ function consumeFaceChallenge(challengeId) {
   return challenge.direction;
 }
 
+const faceServiceUrl = () => process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8001';
+
+// Cek cepat apakah face service lokal online (model termuat); dipakai UI untuk menampilkan fitur wajah.
+async function getFaceServiceStatus() {
+  try {
+    const response = await fetch(`${faceServiceUrl()}/health`, { signal: AbortSignal.timeout(2000) });
+    return { available: response.ok };
+  } catch (_) {
+    return { available: false };
+  }
+}
+
 async function callFaceService(path, files, fields = {}) {
   const form = new FormData();
   for (const [index, { field, buffer }] of files.entries()) {
@@ -303,7 +315,7 @@ async function callFaceService(path, files, fields = {}) {
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   let response;
   try {
-    response = await fetch(`${process.env.FACE_SERVICE_URL || 'http://127.0.0.1:8001'}${path}`, {
+    response = await fetch(`${faceServiceUrl()}${path}`, {
       method: 'POST',
       body: form,
     });
@@ -399,5 +411,6 @@ module.exports = {
   enrollFace,
   disableFace,
   createFaceChallenge,
+  getFaceServiceStatus,
   verifyFace,
 };
