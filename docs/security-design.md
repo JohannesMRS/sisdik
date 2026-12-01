@@ -15,9 +15,10 @@
 
 ## 2. Contoh Jadwal Backup (cron)
 ```
-# Setiap Minggu 02:00
-0 2 * * 0 /home/USER/sisdik/backend-api/scripts/backup.sh >> /home/USER/sisdik-backups/backup.log 2>&1
+# Setiap Minggu 02:00; DATABASE_URL dibaca dari backend-api/.env
+0 2 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
 ```
+Lokasi backup `/mnt/data/Polmed/mobiledev/database_backup` berada di partisi `/dev/nvme0n1p5`, berbeda dari data PostgreSQL `/var/lib/postgresql/18/main` di `/dev/nvme0n1p3` (D-18). Keduanya masih di SSD fisik yang sama; kerusakan disk tetap menghilangkan keduanya, sehingga salinan berkala ke flashdisk/penyimpanan eksternal disarankan.
 
 ## 3. Keterbatasan yang Diketahui (jujur untuk demo)
 - Demo berjalan lokal tanpa HTTPS; di produksi wajib TLS.
