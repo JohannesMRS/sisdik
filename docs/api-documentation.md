@@ -76,5 +76,6 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 - Token acak 32 byte dikembalikan sekali; database hanya menyimpan SHA-256 dan masa berlaku 30 hari.
 - Login invalid memakai status `401 BIOMETRIC_INVALID` dan pesan fallback password.
 - Face 5B hanya untuk demo lokal. Foto tidak disimpan permanen; server menyimpan vektor ciri SFace (bukan foto) untuk pencocokan. Template LBPH lama ditolak oleh face service dengan pesan agar pengguna mendaftar ulang wajah (`400 FACE_RECOGNITION_FAILED`).
+- `POST /auth/change-password` juga mencabut data wajah aktif; pengguna harus mendaftar ulang wajah.
 - Liveness: challenge disimpan di memori Express, hangus setelah 60 detik dan langsung dihapus saat dipakai (berhasil atau gagal). Error: `401 FACE_CHALLENGE_INVALID` (tidak dikenal/kedaluwarsa/sudah dipakai), `401 FACE_INVALID` (salah satu foto tidak cocok dengan template), `401 FACE_LIVENESS_FAILED` (arah toleh tidak sesuai). Klien meminta challenge baru untuk mencoba lagi.
 - Jika layanan Face lokal offline, endpoint enroll/verify mengembalikan `503 FACE_SERVICE_UNAVAILABLE`; gunakan login password.
