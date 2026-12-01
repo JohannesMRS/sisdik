@@ -147,8 +147,8 @@ psql "$(grep ^DATABASE_URL .env | cut -d= -f2-)" -c "CREATE DATABASE sisdik_rest
 
 `restore.sh` hanya mau menulis ke database berakhiran `_restore_test` (default `sisdik_restore_test`), lalu menampilkan jumlah baris tabel utama hasil restore dan database sumber untuk dibandingkan.
 
-Contoh cron mingguan (`crontab -e`):
+Cron mingguan, setiap Minggu 20:00 (`crontab -e`):
 
 ```cron
-0 2 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
+0 20 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
 ```
