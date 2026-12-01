@@ -95,8 +95,8 @@ Registrasi mandiri, KRS, pembayaran UKT, chat, dashboard/akun admin di aplikasi,
 # Backend
 cd backend-api && npm run dev
 npm run migrate:up
-npm run create-user -- --role=student --identifier=2301001 --name="Budi" --password=Awal12345
-npm run reset-password -- --identifier=2301001
+npm run create-user -- --role student --identifier 2301001 --name "Budi" --password Awal12345   # argumen dipisah spasi
+npm run reset-password -- --identifier 2301001
 npm test
 
 # Mobile (dari root repo, di VS Code tekan F5 dengan launch.json)

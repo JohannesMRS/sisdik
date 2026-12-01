@@ -27,7 +27,7 @@
 - [x] Uji HP: pemilik wajah berhasil login dan wajah orang lain ditolak dengan model YuNet + SFace (dilaporkan pengguna 2026-12-01).
 - [x] Liveness sederhana sesuai D-22: tantangan toleh kiri/kanan acak dari server (sekali pakai, 60 detik), dua foto (lurus + menoleh) harus cocok dengan template dan arah yaw landmark YuNet harus sesuai; arah kiri dikalibrasi dari sampel enrolmen kiri/kanan.
 - [x] Profil: status data wajah (`faceEnrolled` dari `GET /me`), daftar/daftar ulang, dan `Hapus Data Wajah` dengan konfirmasi (memanggil `DELETE /auth/face`).
-- [x] Fitur Face kamera disembunyikan saat face service offline (B3 butir 1 dan 7): endpoint `GET /auth/face/status`, tombol daftar di Profil dan tombol login wajah hanya tampil bila online.
+- [x] Fitur Face kamera disembunyikan saat face service offline (B3 butir 1 dan 7): endpoint `GET /auth/face/status`, tombol daftar di Profil dan tombol login wajah hanya tampil bila online. Uji HP lulus 2026-12-02 (FastAPI dimatikan → tombol hilang; dinyalakan → muncul lagi).
 - [x] Perbaikan router: pengguna login dapat membuka `/change-password` dari Profil (sebelumnya dialihkan ke Home).
 - [x] Uji HP liveness: toleh sesuai arah lolos, arah salah/tidak menoleh/foto di layar HP lain ditolak; wajah teman ditolak. Ambang similarity dinaikkan ke 0,50 (hasil di `docs/security-design.md`).
 
@@ -35,12 +35,12 @@
 - [x] Di HP demo, `getAvailableBiometrics` terdeteksi memuat `face` (catat hasil uji dan tipe HP di `docs/security-design.md`). Jika tidak, buat keputusan bersama (lihat Q-02). — Infinix X6858 tidak memuat `face`; keputusan: Face kamera lokal (D-22).
 - [x] Aktifkan biometric → logout → login dengan wajah berhasil dan menghasilkan sesi baru. — Dibuktikan lewat Face kamera di HP (2026-12-01).
 - [x] Wajah gagal/dibatalkan → tetap bisa login dengan password. (Uji HP 2026-12-01: setelah wajah teman ditolak, login password berhasil.)
-- [ ] Setelah dinonaktifkan, login biometric ditolak walau token lama dikirim langsung ke API. — Test otomatis Face lulus (`tests/face-revocation.test.js`); tombol `Hapus Data Wajah` kini ada di Profil; uji HP hapus wajah → login wajah belum.
-- [ ] Setelah ganti password, token biometric lama ditolak. — Data wajah kini ikut dicabut, test otomatis lulus; uji HP menunggu (ganti password dari Profil baru diperbaiki).
-- [ ] Dua akun di satu HP memiliki pengaturan biometric masing-masing.
+- [x] Setelah dinonaktifkan, login biometric ditolak walau token lama dikirim langsung ke API. — Test otomatis Face lulus (`tests/face-revocation.test.js`); uji HP 2026-12-02: `Hapus Data Wajah` di Profil → login wajah ditolak.
+- [x] Setelah ganti password, token biometric lama ditolak. — Data wajah ikut dicabut; test otomatis lulus dan uji HP 2026-12-02 lulus (login wajah ditolak setelah ganti password).
+- [x] Dua akun di satu HP memiliki pengaturan biometric masing-masing. — Uji HP 2026-12-02 dengan akun kedua `2301002`: status wajah per akun terpisah, wajah pemilik tidak bisa masuk ke akun tanpa data wajah.
 - [x] HP tanpa Face Recognition tidak menampilkan opsi biometric dan login password tetap normal. — Infinix X6858 (lihat `docs/security-design.md`).
-- [ ] UI biometric sesuai `docs/ui-screens.md` (B1–B2), termasuk pesan saat tidak didukung atau token tidak berlaku.
-- [ ] Database tidak menyimpan foto mentah; hanya hash token (Face bawaan) dan vektor ciri wajah (Face kamera, D-22). (Bunyi diubah 2026-12-01 atas persetujuan pengguna karena Face kamera wajib menyimpan template.) — Kode terverifikasi tidak menyimpan foto; tersisa baris template LBPH lama (berisi crop wajah 200×200) yang harus dihapus pengguna.
+- [x] UI biometric sesuai `docs/ui-screens.md` (B1–B2), termasuk pesan saat tidak didukung atau token tidak berlaku. — Dicek pengguna di HP 2026-12-02, termasuk B3.
+- [x] Database tidak menyimpan foto mentah; hanya hash token (Face bawaan) dan vektor ciri wajah (Face kamera, D-22). (Bunyi diubah 2026-12-01 atas persetujuan pengguna karena Face kamera wajib menyimpan template.) — Kode terverifikasi tidak menyimpan foto; 15 baris template LBPH lama (crop wajah 200×200) dihapus pengguna 2026-12-02, tabel kini hanya berisi `opencv-yunet-sface-v3`.
 
 ## Di luar scope
 Fingerprint dan liveness detection tingkat produksi (liveness Phase 5B hanya tantangan toleh sederhana sesuai D-22; video replay masih dapat lolos). Face kamera lokal MVP (Phase 5B) mengikuti spesifikasi B3 di `docs/ui-screens.md`; ini bukan Face Unlock bawaan Android dan bukan verifikasi biometrik kuat.

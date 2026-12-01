@@ -71,8 +71,9 @@ Jangan jalankan operasi data seperti migrasi atau seed sebelum memastikan databa
 Password awal di-hash Argon2id dan akun dibuat dengan `must_change_password=true`:
 
 ```bash
-npm run create-user -- --role=student --identifier=2301001 --name="Budi Mahasiswa" --password=Awal12345
-npm run create-user -- --role=lecturer --identifier=19800101 --name="Dosen Demo" --password=Awal12345
+# Argumen dipisah spasi (--role student), bukan --role=student
+npm run create-user -- --role student --identifier 2301001 --name "Budi Mahasiswa" --password Awal12345
+npm run create-user -- --role lecturer --identifier 19800101 --name "Dosen Demo" --password Awal12345
 ```
 
 Import CSV:
