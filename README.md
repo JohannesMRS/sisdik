@@ -136,16 +136,19 @@ flutter test
 
 ## Backup dan Restore
 
-Jalankan hanya setelah memastikan database target benar:
+Kedua script membaca `DATABASE_URL` dari `backend-api/.env` bila belum diset. Backup disimpan di `/mnt/data/Polmed/mobiledev/database_backup` (partisi berbeda dari data PostgreSQL di `/var/lib/postgresql`, di luar repo); ubah dengan `BACKUP_DIR`.
 
 ```bash
 cd backend-api
-DATABASE_URL='postgres://.../sisdik' BACKUP_DIR="$HOME/sisdik-backups" ./scripts/backup.sh
-RESTORE_DATABASE_URL='postgres://.../sisdik_restore_test' ./scripts/restore.sh /path/ke/sisdik.dump
+./scripts/backup.sh                                   # → database_backup/sisdik-<waktu>.dump + uploads-<waktu>.tar.gz
+psql "$(grep ^DATABASE_URL .env | cut -d= -f2-)" -c "CREATE DATABASE sisdik_restore_test;"   # sekali saja
+./scripts/restore.sh /mnt/data/Polmed/mobiledev/database_backup/sisdik-<waktu>.dump
 ```
 
-Contoh cron mingguan:
+`restore.sh` hanya mau menulis ke database berakhiran `_restore_test` (default `sisdik_restore_test`), lalu menampilkan jumlah baris tabel utama hasil restore dan database sumber untuk dibandingkan.
+
+Contoh cron mingguan (`crontab -e`):
 
 ```cron
-0 2 * * 0 cd /mnt/data/Polmed/mobiledev/sisdik/backend-api && DATABASE_URL='postgres://.../sisdik' BACKUP_DIR="$HOME/sisdik-backups" ./scripts/backup.sh >> "$HOME/sisdik-backups/backup.log" 2>&1
+0 2 * * 0 /mnt/data/Polmed/mobiledev/sisdik/backend-api/scripts/backup.sh >> /mnt/data/Polmed/mobiledev/database_backup/backup.log 2>&1
 ```
