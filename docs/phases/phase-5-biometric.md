@@ -37,7 +37,7 @@
 - [x] Wajah gagal/dibatalkan → tetap bisa login dengan password. (Uji HP 2026-12-01: setelah wajah teman ditolak, login password berhasil.)
 - [x] Setelah dinonaktifkan, login biometric ditolak walau token lama dikirim langsung ke API. — Test otomatis Face lulus (`tests/face-revocation.test.js`); uji HP 2026-12-02: `Hapus Data Wajah` di Profil → login wajah ditolak.
 - [x] Setelah ganti password, token biometric lama ditolak. — Data wajah ikut dicabut; test otomatis lulus dan uji HP 2026-12-02 lulus (login wajah ditolak setelah ganti password).
-- [x] Dua akun di satu HP memiliki pengaturan biometric masing-masing. — Uji HP 2026-12-02 dengan akun kedua `2301002`: status wajah per akun terpisah, wajah pemilik tidak bisa masuk ke akun tanpa data wajah.
+- [x] Dua akun di satu HP memiliki pengaturan biometric masing-masing. — Uji HP 2026-12-02 dengan akun kedua `2405102085`: status wajah per akun terpisah, wajah pemilik tidak bisa masuk ke akun tanpa data wajah.
 - [x] HP tanpa Face Recognition tidak menampilkan opsi biometric dan login password tetap normal. — Infinix X6858 (lihat `docs/security-design.md`).
 - [x] UI biometric sesuai `docs/ui-screens.md` (B1–B2), termasuk pesan saat tidak didukung atau token tidak berlaku. — Dicek pengguna di HP 2026-12-02, termasuk B3.
 - [x] Database tidak menyimpan foto mentah; hanya hash token (Face bawaan) dan vektor ciri wajah (Face kamera, D-22). (Bunyi diubah 2026-12-01 atas persetujuan pengguna karena Face kamera wajib menyimpan template.) — Kode terverifikasi tidak menyimpan foto; 15 baris template LBPH lama (crop wajah 200×200) dihapus pengguna 2026-12-02, tabel kini hanya berisi `opencv-yunet-sface-v3`.

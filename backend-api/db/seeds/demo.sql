@@ -1,5 +1,5 @@
 -- Jalankan hanya setelah akun demo dibuat melalui scripts/create-user.
--- Contoh akun: 2301001, 2301002, dan 19800101.
+-- Contoh akun: mahasiswa 2301001 dan 2405102085; dosen 19800101 dan 19800202 (lecturer-test-data.csv).
 
 INSERT INTO courses (code, name, credits, semester)
 VALUES
@@ -16,7 +16,7 @@ SELECT l.user_id, c.id
 FROM lecturers l
 JOIN users u ON u.id = l.user_id
 CROSS JOIN courses c
-WHERE u.identifier = '19800101'
+WHERE u.identifier IN ('19800101', '19800202')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO course_schedules (course_id, day_of_week, start_time, end_time, room)
@@ -37,7 +37,7 @@ SELECT st.user_id, c.id, '2026/2027 Ganjil'
 FROM students st
 JOIN users u ON u.id = st.user_id
 CROSS JOIN courses c
-WHERE u.identifier IN ('2301001', '2301002')
+WHERE u.identifier IN ('2301001', '2405102085')
   AND c.code IN ('IF101', 'IF201', 'IF301')
 ON CONFLICT DO NOTHING;
 
