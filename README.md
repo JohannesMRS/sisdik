@@ -72,7 +72,7 @@ Password awal di-hash Argon2id dan akun dibuat dengan `must_change_password=true
 
 ```bash
 # Argumen dipisah spasi (--role student), bukan --role=student
-npm run create-user -- --role student --identifier 2301001 --name "Budi Mahasiswa" --password Awal12345
+npm run create-user -- --role student --identifier 2301001 --name "Budi Mahasiswa" --password Awal12345 --program "Teknik Komputer"
 npm run create-user -- --role lecturer --identifier 19800101 --name "Dosen Demo" --password Awal12345
 ```
 
@@ -82,12 +82,18 @@ Import CSV:
 npm run import-users -- users.csv
 ```
 
-Format CSV:
+Format CSV (kolom `program` opsional, hanya mahasiswa):
 
 ```csv
-role,identifier,name,password
-student,2301002,Siti Mahasiswa,Awal12345
-lecturer,19800102,Dosen Dua,Awal12345
+role,identifier,name,password,program
+student,2301002,Siti Mahasiswa,Awal12345,Manajemen Informatika
+lecturer,19800102,Dosen Dua,Awal12345,
+```
+
+Program studi yang sah: `Manajemen Informatika`, `Teknik Komputer`, `Teknologi Rekayasa Perangkat Lunak`, `Teknologi Rekayasa Multimedia Grafis`. Mahasiswa tidak dapat mengubahnya sendiri; admin mengisi atau mengubahnya:
+
+```bash
+npm run set-program -- --identifier 2301001 --program "Teknik Komputer"
 ```
 
 ## 4. Flutter
@@ -189,7 +195,8 @@ Password tidak ditulis di repo. Akun baru dibuat dengan `create-user` (bagian 3)
 4. **Dosen** — Logout, login `19800202`. Buat tugas baru (deadline masa depan) → muncul di Home Mahasiswa A. Buka daftar pengumpulan → buka file mahasiswa (nama utuh, isi identik, SHA-256 dicek server). Coba hapus tugas yang sudah ada pengumpulan → *"Tugas sudah memiliki pengumpulan dan tidak dapat dihapus."*
 5. **Role** — Mahasiswa tidak punya menu dosen; pemanggilan langsung endpoint dosen → 403 (test otomatis).
 6. **Biometric (Face kamera lokal)** — Login Mahasiswa A → Profil → *Daftarkan Wajah* (5 pose). Logout, isi NIM, *Masuk dengan Wajah*: foto lurus → toleh sesuai arah acak → masuk. Ulangi dengan arah salah → *"Gerakan kepala tidak sesuai instruksi"*; wajah orang lain → *"Wajah tidak dikenali"*. Tunjukkan log FastAPI (`similarity`, `yaw_delta`).
+7a. **Profil & foto** — Profil mahasiswa menampilkan NIM, Program studi, IPK. Ketuk `Ganti foto` → pilih foto → foto tampil di Profil dan Dashboard. Tunjukkan bahwa foto yang tersimpan di `backend-api/uploads/profile-photos/` berukuran 512×512 tanpa EXIF/GPS (`identify -verbose` atau `exiftool`). Hapus foto → kembali ke inisial.
 7. **Revokasi** — Ganti password dari Profil → keluar ke login; login wajah ditolak (data wajah dicabut) sampai daftar ulang. Profil → *Hapus Data Wajah* juga mencabut login wajah.
 8. **Availability** — Matikan face service → tombol wajah hilang, login password tetap jalan. `sudo systemctl stop postgresql` → aplikasi menampilkan error state *"Terjadi gangguan pada server…"* tanpa crash; `sudo systemctl start postgresql` → normal kembali tanpa me-restart Express. Tunjukkan backup terjadwal (`crontab -l`) dan hasil uji restore di `docs/security-design.md`.
 9. **Audit** — Tunjukkan `SELECT action, created_at FROM audit_logs ORDER BY id DESC LIMIT 20;` berisi `LOGIN_SUCCESS`, `LOGIN_FAILED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`, dll., tanpa password atau token.
-10. **Bukti otomatis** — `cd backend-api && npm test` (86 test) dan `cd mobile_app && flutter test` (20 test).
+10. **Bukti otomatis** — `cd backend-api && npm test` (117 test) dan `cd mobile_app && flutter test` (45 test).

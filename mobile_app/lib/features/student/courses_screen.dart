@@ -7,6 +7,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
+import '../../core/widgets/section_header.dart';
 import '../../services/student_service.dart';
 
 class CoursesScreen extends StatefulWidget {
@@ -32,39 +33,55 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Courses')),
+    appBar: AppBar(title: const Text('Mata Kuliah')),
     body: loading
-      ? ListView(padding: const EdgeInsets.all(16), children: const [SkeletonCard(), SizedBox(height: 12), SkeletonCard()])
+      ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
       : error != null
         ? ErrorState(message: error!, onRetry: _load)
         : semesters.isEmpty
-          ? const EmptyState(title: 'Belum ada mata kuliah yang diambil.', description: '')
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              for (final semesterItem in semesters)
-                Builder(builder: (_) {
-                  final semester = Map<String, dynamic>.from(semesterItem);
-                  final courses = List<dynamic>.from(semester['courses'] as List);
-                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Semester ${semester['semester']}', style: const TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    Text(semester['academicTerm']?.toString() ?? '', style: const TextStyle(color: AppTheme.textSecondary)),
-                    const SizedBox(height: 12),
-                    for (final courseItem in courses) ...[
-                      Builder(builder: (_) {
-                        final course = Map<String, dynamic>.from(courseItem);
-                        return AppCard(onTap: () => context.push('/courses/${course['id']}'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(course['code']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 4),
-                          Text(course['name']?.toString() ?? '', style: const TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text('${course['credits']} SKS', style: const TextStyle(color: AppTheme.textSecondary)),
-                        ]));
-                      }),
-                      const SizedBox(height: 12),
-                    ],
-                    const SizedBox(height: 8),
-                  ]);
-                }),
-            ]),
+          ? const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum ada mata kuliah yang diambil.', description: '')
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
+                for (final semesterItem in semesters)
+                  Builder(builder: (_) {
+                    final semester = Map<String, dynamic>.from(semesterItem);
+                    final courses = List<dynamic>.from(semester['courses'] as List);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        SectionHeader(title: 'Semester ${semester['semester']}'),
+                        if ((semester['academicTerm']?.toString() ?? '').isNotEmpty)
+                          Padding(padding: const EdgeInsets.only(bottom: AppSpacing.md), child: Text(semester['academicTerm'].toString(), style: AppText.support)),
+                        AppCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(children: [
+                            for (final (index, courseItem) in courses.indexed) ...[
+                              if (index > 0) const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
+                              Builder(builder: (_) {
+                                final course = Map<String, dynamic>.from(courseItem);
+                                return ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+                                  leading: Container(
+                                    width: 44,
+                                    height: 44,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
+                                    child: const Icon(Icons.auto_stories_rounded, color: AppColors.primary),
+                                  ),
+                                  title: Text(course['name']?.toString() ?? '', style: AppText.cardHeading),
+                                  subtitle: Text('${course['code'] ?? ''} · ${course['credits']} SKS', style: AppText.support),
+                                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                                  onTap: () => context.push('/courses/${course['id']}'),
+                                );
+                              }),
+                            ],
+                          ]),
+                        ),
+                      ]),
+                    );
+                  }),
+              ]),
+            ),
   );
 }

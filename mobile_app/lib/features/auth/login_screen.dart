@@ -5,6 +5,11 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
+import 'widgets/login_illustration.dart';
+import '../../core/widgets/status_text.dart';
+import '../../core/widgets/secondary_button.dart';
+import '../../core/widgets/fade_slide_in.dart';
+import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/biometric_service.dart';
 import '../../core/validators.dart';
@@ -108,46 +113,90 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SizedBox(height: 72),
-      const Text('SISDIK', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w700, color: Color(0xFF2563EB))),
-      const SizedBox(height: 8),
-      const Text('Sistem Informasi Akademik', textAlign: TextAlign.center),
-      const SizedBox(height: 32),
-      AppTextField(
-        label: 'NIM / NIP',
-        controller: identifierController,
-        errorText: null,
-        onChanged: (_) => setState(() {}),
+  Widget build(BuildContext context) {
+    final showFaceCamera = faceServiceAvailable && identifierController.text.trim().isNotEmpty;
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: LoginIllustration(height: 132)),
+              const SizedBox(height: AppSpacing.lg),
+              FadeSlideIn(
+                child: Column(
+                  children: [
+                    Text('SISDIK', textAlign: TextAlign.center, style: AppText.pageHeading.copyWith(fontSize: 28, color: AppColors.primary, letterSpacing: 1)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Sistem Informasi Akademik', textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              FadeSlideIn(
+                delay: 0.25,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Masuk ke akun Anda', style: AppText.sectionHeading),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Gunakan NIM (mahasiswa) atau NIP (dosen).', style: AppText.support),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: 'NIM / NIP',
+                      controller: identifierController,
+                      prefixIcon: Icons.badge_rounded,
+                      keyboardType: TextInputType.text,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: 'Password',
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      prefixIcon: Icons.lock_rounded,
+                      suffixIcon: IconButton(
+                        tooltip: obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
+                        icon: Icon(obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: AppColors.textSecondary),
+                        onPressed: () => setState(() => obscurePassword = !obscurePassword),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(onPressed: () => context.push('/forgot-password'), child: const Text('Lupa password?')),
+                    ),
+                    if (errorText != null) ...[
+                      StatusText(text: errorText!, icon: Icons.error_outline_rounded, color: AppColors.error),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    PrimaryButton(label: 'Masuk', loading: loading, onPressed: login),
+                    if (biometricSupported || showFaceCamera) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Row(children: [
+                        const Expanded(child: Divider()),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md), child: Text('atau', style: AppText.support)),
+                        const Expanded(child: Divider()),
+                      ]),
+                      const SizedBox(height: AppSpacing.lg),
+                    ],
+                    if (biometricSupported) ...[
+                      SecondaryButton(label: 'Masuk dengan Wajah', icon: Icons.face_rounded, onPressed: loading ? null : loginWithFace),
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
+                    if (showFaceCamera)
+                      SecondaryButton(
+                        label: 'Masuk dengan Wajah (Tanpa Password — Demo Lokal)',
+                        icon: Icons.face_retouching_natural_rounded,
+                        onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      const SizedBox(height: 16),
-      AppTextField(label: 'Password', controller: passwordController, obscureText: obscurePassword, suffixIcon: IconButton(icon: Icon(obscurePassword ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => obscurePassword = !obscurePassword))),
-      if (errorText != null) ...[
-        const SizedBox(height: 12),
-        Text(errorText!, style: const TextStyle(color: Color(0xFFDC2626))),
-      ],
-      const SizedBox(height: 24),
-      PrimaryButton(label: 'Masuk', loading: loading, onPressed: login),
-      const SizedBox(height: 8),
-      TextButton(onPressed: () => context.push('/forgot-password'), child: const Text('Lupa password?')),
-      if (biometricSupported) ...[
-        const SizedBox(height: 16),
-        Center(child: Text('Atau', style: TextStyle(color: Colors.grey[600]))),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          label: 'Masuk dengan Wajah',
-          loading: loading,
-          onPressed: loginWithFace,
-        ),
-      ],
-      if (faceServiceAvailable && identifierController.text.trim().isNotEmpty) ...[
-        const SizedBox(height: 8),
-        OutlinedButton(
-          onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),
-          child: const Text('Masuk dengan Wajah (Tanpa Password — Demo Lokal)'),
-        ),
-      ],
-    ]))),
-  );
+    );
+  }
 }

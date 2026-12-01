@@ -14,6 +14,8 @@ CREATE TABLE users (
   password_hash         TEXT NOT NULL,                       -- Argon2id
   must_change_password  BOOLEAN NOT NULL DEFAULT TRUE,
   is_active             BOOLEAN NOT NULL DEFAULT TRUE,
+  photo_filename        VARCHAR(100),                        -- migrasi 6: nama file acak foto profil
+  photo_updated_at      TIMESTAMPTZ,                         -- migrasi 6
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -21,7 +23,7 @@ CREATE TABLE users (
 CREATE TABLE students (
   user_id        UUID PRIMARY KEY REFERENCES users(id),
   full_name      VARCHAR(150) NOT NULL,
-  study_program  VARCHAR(100),
+  study_program  VARCHAR(100),   -- migrasi 6: CHECK 4 prodi sah atau NULL
   gpa            NUMERIC(3,2) NOT NULL DEFAULT 0 CHECK (gpa >= 0 AND gpa <= 4)
 );
 
@@ -150,6 +152,10 @@ CREATE INDEX idx_face_credentials_user ON face_credentials(user_id);
 ```
 
 Kolom `face_credentials.embedding` pada MVP Phase 5B menyimpan arsip NPZ berisi lima vektor ciri SFace (5×128 float32, model `opencv-yunet-sface-v3`), bukan file selfie atau crop wajah. Template LBPH lama (`opencv-lbph-*`) tidak kompatibel dan pengguna harus mendaftar ulang. Foto upload diproses sementara dan tidak disimpan sebagai file.
+
+Migrasi 6 (`6_profile_photos.sql`):
+- `users.photo_filename` dan `users.photo_updated_at` menyimpan nama file acak foto profil di `backend-api/uploads/profile-photos/` (JPEG 512×512 tanpa metadata), bukan isi foto. Foto hanya bisa diakses pemiliknya lewat `GET /me/photo`; ikut ter-backup karena `backup.sh` mengarsip `uploads/`.
+- `students_study_program_check` membatasi `study_program` ke `Manajemen Informatika`, `Teknik Komputer`, `Teknologi Rekayasa Perangkat Lunak`, `Teknologi Rekayasa Multimedia Grafis`, atau `NULL`. Prodi diisi admin lewat script, tidak lewat API.
 
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.

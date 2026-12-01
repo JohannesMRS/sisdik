@@ -8,6 +8,11 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
+import '../../core/widgets/assignment_status.dart';
+import '../../core/widgets/status_text.dart';
+import '../../core/widgets/secondary_button.dart';
+import '../../core/widgets/section_header.dart';
+import '../../core/widgets/info_tile.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
 
@@ -75,39 +80,71 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Detail Tugas')),
     body: loading
-      ? const Padding(padding: EdgeInsets.all(16), child: SkeletonCard())
+      ? const Padding(padding: EdgeInsets.all(AppSpacing.lg), child: SkeletonCard())
       : error != null && assignment == null
         ? ErrorState(message: error!, onRetry: _load)
-        : ListView(padding: const EdgeInsets.all(16), children: [
-            Text('${assignment!['courseCode']} · ${assignment!['courseName']}', style: const TextStyle(color: AppTheme.textSecondary)),
-            const SizedBox(height: 8),
-            Text(assignment!['title']?.toString() ?? '', style: const TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Text(assignment!['description']?.toString() ?? ''),
-            const SizedBox(height: 12),
-            Text('Deadline: ${formatDateTime(parseDeadline(assignment!['deadline']))}'),
-            const SizedBox(height: 4),
-            Text(assignment!['status']?.toString() ?? '', style: const TextStyle(color: AppTheme.accent)),
-            const SizedBox(height: 20),
-            const Text('Riwayat Pengumpulan', style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            if (history.isEmpty) const Text('Belum ada file dikumpulkan.'),
+        : ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
+            Text('${assignment!['courseCode']} · ${assignment!['courseName']}', style: AppText.support.copyWith(color: AppColors.primary, fontWeight: FontWeight.w500)),
+            const SizedBox(height: AppSpacing.xs),
+            Text(assignment!['title']?.toString() ?? '', style: AppText.pageHeading),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              InfoTile(label: 'Deadline', value: formatDateTime(parseDeadline(assignment!['deadline'])), icon: Icons.schedule_rounded),
+              const SizedBox(height: AppSpacing.md),
+              AssignmentStatus(status: assignment!['status']?.toString()),
+              if ((assignment!['description']?.toString() ?? '').isNotEmpty) ...[
+                const Divider(height: AppSpacing.xl),
+                Text(assignment!['description'].toString(), style: AppText.body),
+              ],
+            ])),
+            const SizedBox(height: AppSpacing.xl),
+            const SectionHeader(title: 'Kumpulkan Tugas'),
+            AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('PDF, DOCX, atau ZIP · maksimal 10 MB', style: AppText.support),
+              const SizedBox(height: AppSpacing.md),
+              if (file != null) ...[
+                Row(children: [
+                  const Icon(Icons.description_rounded, color: AppColors.primary),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(file!.name, style: AppText.bodyMedium, overflow: TextOverflow.ellipsis)),
+                  Text(formatFileSize(file!.lengthSync()), style: AppText.support),
+                ]),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (error != null) ...[
+                StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.error),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              if (uploading) ...[
+                ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: progress, minHeight: 6)),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              SecondaryButton(label: file == null ? 'Pilih File' : 'Ganti File', icon: Icons.attach_file_rounded, onPressed: uploading ? null : _pickFile),
+              const SizedBox(height: AppSpacing.sm),
+              PrimaryButton(label: 'Kirim', icon: Icons.upload_rounded, loading: uploading, onPressed: file == null || uploading ? null : _submit),
+            ])),
+            const SizedBox(height: AppSpacing.xl),
+            const SectionHeader(title: 'Riwayat Pengumpulan'),
+            if (history.isEmpty) Text('Belum ada file dikumpulkan.', style: AppText.body.copyWith(color: AppColors.textSecondary)),
             for (final item in history)
-              AppCard(child: Builder(builder: (_) {
+              Builder(builder: (_) {
                 final row = Map<String, dynamic>.from(item);
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(row['originalFilename']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${row['sizeBytes']} byte · ${formatDateTime(parseDeadline(row['submittedAt']))}'),
-                  if (row['isLatest'] == true) const Text('Versi terbaru', style: TextStyle(color: AppTheme.accent)),
-                ]);
-              })),
-            const SizedBox(height: 16),
-            if (error != null) Text(error!, style: const TextStyle(color: Color(0xFFDC2626))),
-            if (uploading) LinearProgressIndicator(value: progress),
-            const SizedBox(height: 8),
-            OutlinedButton(onPressed: uploading ? null : _pickFile, child: const Text('Pilih File')),
-            if (file != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('${file!.name} · ${file!.lengthSync() ?? 0} byte')),
-            PrimaryButton(label: 'Kirim', loading: uploading, onPressed: file == null || uploading ? null : _submit),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: AppCard(child: Row(children: [
+                    const Icon(Icons.insert_drive_file_rounded, color: AppColors.textSecondary),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(row['originalFilename']?.toString() ?? '', style: AppText.bodyMedium, overflow: TextOverflow.ellipsis),
+                      Text('${formatFileSize(row['sizeBytes'])} · ${formatDateTime(parseDeadline(row['submittedAt']))}', style: AppText.support),
+                      if (row['isLatest'] == true) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        const StatusText(text: 'Versi terbaru', icon: Icons.verified_rounded, color: AppColors.primary),
+                      ],
+                    ])),
+                  ])),
+                );
+              }),
           ]),
   );
 }

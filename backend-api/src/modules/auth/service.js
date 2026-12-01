@@ -1,14 +1,21 @@
 const crypto = require('crypto');
+const fs = require('fs/promises');
+const path = require('path');
 const jwt = require('jsonwebtoken');
 const { query } = require('../../config/db');
 const { hashPassword, verifyPassword, validatePasswordPolicy } = require('../../utils/password');
 const { writeAudit } = require('../../utils/audit');
 const { publicError } = require('../../middlewares/authenticate');
+const { processProfilePhoto } = require('../../utils/profilePhoto');
+
+// Foto profil disimpan di luar folder publik dengan nama acak; hanya pemilik yang bisa mengambilnya.
+const PROFILE_PHOTO_DIR = path.resolve(__dirname, '../../../uploads/profile-photos');
+const PHOTO_FILENAME_PATTERN = /^[0-9a-f-]{36}\.jpg$/;
 
 async function findUserWithProfile(identifier) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.password_hash, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, l.full_name AS lecturer_name
+            s.full_name, s.gpa, s.study_program, l.full_name AS lecturer_name
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
      LEFT JOIN lecturers l ON l.user_id = u.id
@@ -28,7 +35,7 @@ function buildUser(user) {
     mustChangePassword: user.must_change_password,
   };
   if (user.role === 'student') {
-    return { ...base, nim: user.identifier, gpa: Number(user.gpa) };
+    return { ...base, nim: user.identifier, gpa: Number(user.gpa), studyProgram: user.study_program ?? null };
   }
   return { ...base, nip: user.identifier };
 }
@@ -127,8 +134,8 @@ async function forgotPassword(identifier, ipAddress) {
 
 async function getProfile(userId, deviceId) {
   const result = await query(
-    `SELECT u.id, u.identifier, u.role, u.must_change_password,
-            s.full_name, s.gpa,
+    `SELECT u.id, u.identifier, u.role, u.must_change_password, u.photo_filename, u.photo_updated_at,
+            s.full_name, s.gpa, s.study_program,
             l.full_name AS lecturer_name
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -155,7 +162,68 @@ async function getProfile(userId, deviceId) {
     [userId],
   );
   const faceEnrolled = face.rowCount > 0;
-  return { ...profile, biometricEnabled, faceEnrolled, gpa: profile.gpa };
+  return {
+    ...profile,
+    biometricEnabled,
+    faceEnrolled,
+    hasPhoto: Boolean(user.photo_filename),
+    photoUpdatedAt: user.photo_updated_at ? new Date(user.photo_updated_at).toISOString() : null,
+    gpa: profile.gpa,
+  };
+}
+
+function photoPath(filename) {
+  // Pertahanan berlapis: hanya nama yang dibuat server sendiri yang boleh dibaca/dihapus.
+  return PHOTO_FILENAME_PATTERN.test(filename) ? path.join(PROFILE_PHOTO_DIR, filename) : null;
+}
+
+async function removePhotoFile(filename) {
+  const target = filename && photoPath(filename);
+  if (target) await fs.rm(target, { force: true });
+}
+
+async function updateProfilePhoto(userId, buffer, ipAddress) {
+  const processed = await processProfilePhoto(buffer);
+  const previous = await query('SELECT photo_filename FROM users WHERE id = $1', [userId]);
+  const filename = `${crypto.randomUUID()}.jpg`;
+  await fs.mkdir(PROFILE_PHOTO_DIR, { recursive: true });
+  await fs.writeFile(path.join(PROFILE_PHOTO_DIR, filename), processed);
+  let updated;
+  try {
+    updated = await query(
+      'UPDATE users SET photo_filename = $1, photo_updated_at = now(), updated_at = now() WHERE id = $2 RETURNING photo_updated_at',
+      [filename, userId],
+    );
+  } catch (error) {
+    await removePhotoFile(filename);
+    throw error;
+  }
+  // File lama baru dihapus setelah database menunjuk ke file baru.
+  await removePhotoFile(previous.rows[0]?.photo_filename);
+  await writeAudit({ userId, action: 'PROFILE_PHOTO_UPDATED', ipAddress });
+  return { hasPhoto: true, photoUpdatedAt: new Date(updated.rows[0].photo_updated_at).toISOString() };
+}
+
+async function getProfilePhoto(userId) {
+  const result = await query('SELECT photo_filename FROM users WHERE id = $1', [userId]);
+  const target = result.rows[0]?.photo_filename && photoPath(result.rows[0].photo_filename);
+  if (!target) throw publicError(404, 'NOT_FOUND', 'Foto profil tidak ditemukan.');
+  try {
+    return await fs.readFile(target);
+  } catch (_) {
+    throw publicError(404, 'NOT_FOUND', 'Foto profil tidak ditemukan.');
+  }
+}
+
+async function deleteProfilePhoto(userId, ipAddress) {
+  const previous = await query('SELECT photo_filename FROM users WHERE id = $1', [userId]);
+  const filename = previous.rows[0]?.photo_filename;
+  if (filename) {
+    await query('UPDATE users SET photo_filename = NULL, photo_updated_at = NULL, updated_at = now() WHERE id = $1', [userId]);
+    await removePhotoFile(filename);
+    await writeAudit({ userId, action: 'PROFILE_PHOTO_DELETED', ipAddress });
+  }
+  return { hasPhoto: false, photoUpdatedAt: null };
 }
 
 async function getPasswordHistories(userId) {
@@ -230,7 +298,7 @@ async function createSessionAndToken(validUser, ipAddress) {
 async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, l.full_name AS lecturer_name,
+            s.full_name, s.gpa, s.study_program, l.full_name AS lecturer_name,
             bc.id AS biometric_id, bc.token_hash, bc.expires_at, bc.revoked_at
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -363,7 +431,7 @@ async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddre
   const direction = consumeFaceChallenge(challengeId);
   const credential = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, l.full_name AS lecturer_name,
+            s.full_name, s.gpa, s.study_program, l.full_name AS lecturer_name,
             fc.embedding, fc.model_version
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -404,6 +472,9 @@ module.exports = {
   changePassword,
   forgotPassword,
   getProfile,
+  updateProfilePhoto,
+  getProfilePhoto,
+  deleteProfilePhoto,
   getPasswordHistories,
   enableBiometric,
   disableBiometric,

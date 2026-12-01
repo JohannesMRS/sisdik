@@ -19,15 +19,19 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | POST | /auth/forgot-password | - | `{identifier}`, selalu balasan generik → `{data: {}}` | ✅ |
 | GET | /me ★ | JWT | Profil sendiri + `mustChangePassword`, `biometricEnabled` untuk perangkat dari query `deviceId`, dan `faceEnrolled` | ✅ |
 | GET | /me/password-histories | JWT | Riwayat (tanggal, jenis) | ✅ |
+| PUT | /me/photo | JWT | Unggah/ganti foto profil (multipart `photo`, JPEG/PNG ≤ 2 MB) → `{hasPhoto, photoUpdatedAt}` | ✅ |
+| GET | /me/photo | JWT | Foto profil milik sendiri (`image/jpeg` 512×512, `Cache-Control: private, no-store`); 404 bila belum ada | ✅ |
+| DELETE | /me/photo | JWT | Hapus foto profil (idempoten) → `{hasPhoto: false, photoUpdatedAt: null}` | ✅ |
 
 ### Kontrak Auth
 - `expiresAt` berupa string ISO 8601 UTC, misalnya `2026-11-25T16:59:00Z`.
 - `user` pada login dan `/me` menggunakan `role: "student" | "lecturer"` dan `identifier` sebagai NIM/NIP.
-- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, gpa, mustChangePassword}`. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. (Koreksi 2026-12-02: kode memang mengirim `gpa` pada login mahasiswa; IPK hanya untuk ditampilkan dan tidak dapat diubah lewat endpoint mana pun.)
+- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, gpa, studyProgram, mustChangePassword}`; `studyProgram` salah satu dari 4 prodi atau `null`, diatur admin lewat script `set-program` dan tidak dapat diubah lewat endpoint mana pun. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. (Koreksi 2026-12-02: kode memang mengirim `gpa` pada login mahasiswa; IPK hanya untuk ditampilkan dan tidak dapat diubah lewat endpoint mana pun.)
 - `/me` mengembalikan profil berdasarkan role:
-  - mahasiswa: `{id, identifier, role, name, nim, gpa, mustChangePassword, biometricEnabled, faceEnrolled}`;
+  - mahasiswa: `{id, identifier, role, name, nim, gpa, studyProgram, mustChangePassword, biometricEnabled, faceEnrolled}`;
   - dosen: `{id, identifier, role, name, nip, mustChangePassword, biometricEnabled, faceEnrolled}`.
 - `faceEnrolled` bernilai `true` bila akun punya data wajah Face kamera aktif (tidak terikat perangkat).
+- `/me` juga mengirim `hasPhoto` (boolean) dan `photoUpdatedAt` (ISO 8601 atau `null`). Foto diproses server dengan `sharp`: isi file dicek (magic bytes JPEG/PNG), maks 40 juta piksel, dipotong persegi 512×512, PNG transparan diberi latar putih, disimpan sebagai JPEG **tanpa metadata (EXIF/GPS)** di `uploads/profile-photos/` dengan nama acak. Tidak ada endpoint untuk melihat foto pengguna lain. Error: `400 VALIDATION_ERROR` (tanpa file), `400 FILE_TYPE_NOT_ALLOWED` (bukan JPEG/PNG valid), `413 FILE_TOO_LARGE` ("Ukuran foto maksimal 2 MB."). Audit `PROFILE_PHOTO_UPDATED`/`PROFILE_PHOTO_DELETED`.
 - `gpa` pada mahasiswa memakai angka desimal dan ditampilkan UI dua angka di belakang koma. `biometricEnabled` bernilai boolean dan hanya dihitung untuk `deviceId` yang dikirim sebagai query, misalnya `GET /me?deviceId=<uuid>`.
 - Semua sukses tetap menggunakan format `{ "data": ... }` pada `context.md`.
 - `POST /auth/login` mengembalikan `INVALID_CREDENTIALS` untuk identifier atau password salah. Akun tidak aktif juga menggunakan `INVALID_CREDENTIALS` agar respons tidak membocorkan status akun.

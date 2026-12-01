@@ -219,6 +219,25 @@ Urutan komponen L5B Profile:
 7. Saat offline (`GET /auth/face/status` → `available: false` atau gagal jaringan), tombol `Masuk dengan Wajah (Tanpa Password — Demo Lokal)` di layar login disembunyikan dan login password tetap normal.
 8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
+## Redesign Academic Blue (2026-12-02)
+Rujukan visual: `docs/phases/design.md`; keputusan & rencana: `docs/superpowers/specs/2026-12-02-redesign-academic-blue-design.md`. Bagian ini **mengatur tata letak dan gaya**; teks fungsional, state (skeleton/error/empty), dan alur pada bagian S/L/B di atas tetap berlaku.
+
+- **Umum:** AppBar polos di atas latar `#F8FAFC`; konten dalam `AppCard` (radius 16, garis `#E2E8F0`, shadow tipis); judul bagian `SectionHeader`; info akademik `InfoTile` (ikon dalam kotak biru muda + label kecil + nilai); status `StatusText`/`AssignmentStatus` berikon (Sudah dikumpulkan ✓ hijau, Lewat deadline merah, Belum dikumpulkan kuning). Tarik-untuk-muat-ulang di daftar. Transisi halaman fade+geser.
+- **Login:** `LoginIllustration` (buku terbuka, halaman berbalik, toga melayang, titik berkelip) → `SISDIK` (Manrope 28 biru) + `Sistem Informasi Akademik` → judul `Masuk ke akun Anda` + `Gunakan NIM (mahasiswa) atau NIP (dosen).` → field NIM/NIP (ikon badge) & Password (ikon gembok, mata) → `Lupa password?` rata kanan → error berikon → `Masuk` → pemisah `atau` → tombol wajah (bila tersedia). Logo & form muncul bertahap. Tidak overflow di 360×640 dengan teks 1.3×.
+- **Splash:** ikon toga dalam kotak biru, `SISDIK`, tagline, indikator loading. **Sesi Berakhir:** empty state berikon timer di balik dialog. **Lupa Password:** ikon kunci, judul `Reset password`, field, tombol; sukses = empty state `Permintaan tercatat`.
+- **Ganti Password:** kartu info biru muda berikon perisai, tiga field berikon, judul `Aturan password` + lima aturan berikon (`check_circle` hijau / lingkaran abu-abu).
+- **Data profil di Dashboard:** setiap Dashboard (mahasiswa/dosen) dibuka atau ditarik untuk refresh, aplikasi memuat ulang `GET /me` dan memperbarui data pengguna, sehingga IPK/prodi yang diubah admin tampil tanpa login ulang; Profil juga menyinkronkan data yang sama. Gagal memuat profil tidak menampilkan error (data terakhir tetap tampil).
+- **Dashboard mahasiswa (S1):** avatar 48 + `Selamat pagi/siang/sore/malam,` + nama → kartu info NIM, Program studi (`-` bila kosong), IPK → `Tugas terbaru` → kartu tugas (kode·MK biru kecil, judul, deskripsi 2 baris, deadline berikon jam, status).
+- **Mata Kuliah (S2):** per semester `Semester N` + tahun akademik, satu kartu berisi daftar MK (ikon buku, nama utama, `kode · SKS` sekunder, panah).
+- **Detail MK (S3/L3):** kartu kepala biru muda (kode, nama, dosen/SKS/semester), `Jadwal` (kartu berikon kalender, `Senin · 08:00–09:40 · A101`), `Tugas` (kartu: judul, deadline, status/jumlah pengumpulan). Dosen: aksi `Buat Tugas` di kanan judul dan tombol di bawah.
+- **Detail Tugas (S4):** kode·MK, judul besar, kartu deadline + status + deskripsi, `Kumpulkan Tugas` (format & batas, file terpilih + ukuran, error, progres, `Pilih File`/`Ganti File`, `Kirim`), `Riwayat Pengumpulan` (nama file, ukuran KB/MB, waktu, `Versi terbaru`).
+- **Profil (S5/L5):** foto 96 dengan tombol kamera + `Ganti foto` (bottom sheet `Ambil foto` / `Pilih dari galeri` / `Hapus foto` bila ada; hapus dengan konfirmasi), nama, peran → kartu NIM/Program studi/IPK (dosen: NIP) → `Keamanan` (Ganti Password, Biometric + switch) → kartu Face (status berikon) → `Riwayat Perubahan Password` (label: Ganti password awal / Ganti password / Reset oleh admin) → `Keluar` merah.
+- **Dashboard dosen (L1):** avatar + sapaan + nama → kartu NIP & `Mata kuliah diampu` → `Tugas yang Anda buat` (kartu + `N pengumpulan` berikon).
+- **Pengumpulan (L4):** kode·MK, judul, kartu deadline, tombol `Ubah` / `Hapus` (merah), `Mahasiswa mengumpulkan (N)`, kartu per mahasiswa (avatar inisial — foto tidak ditampilkan ke dosen, nama, NIM · waktu, nama file, `Versi terbaru`, ikon unduh).
+- **Form Tugas:** field Judul/Deskripsi berikon + petunjuk, kartu `Deadline` berikon kalender, `Simpan`.
+- **Face kamera (B3):** `StepDots` + `Langkah X dari Y`, instruksi besar, petunjuk, preview kamera radius 16 dengan bingkai oval panduan, error berikon, tombol berikon kamera.
+- **Bottom Navigation:** `Home`, `Courses`, `Profile` dengan ikon rounded dan indikator biru muda.
+
 ## Format dan Validasi Bersama (Phase 6)
 Logika ada di `lib/core/formatters.dart` dan `lib/core/validators.dart` (diuji di `test/validators_formatters_test.dart`).
 - Jadwal (S2/S3/L2/L3): `Senin · 08:00–09:40 · A101` — nama hari (1 = Senin … 7 = Minggu), jam tanpa detik, ruang atau `-`.

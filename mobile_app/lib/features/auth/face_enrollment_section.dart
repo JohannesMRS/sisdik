@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../providers/auth_provider.dart';
 
@@ -84,11 +85,18 @@ class _FaceEnrollmentSectionState extends State<FaceEnrollmentSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(widget.enrolled ? 'Wajah terdaftar' : 'Wajah belum terdaftar'),
+        Row(children: [
+          Icon(
+            widget.enrolled ? Icons.verified_user_rounded : Icons.face_retouching_natural_rounded,
+            color: widget.enrolled ? AppColors.success : AppColors.textSecondary,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(widget.enrolled ? 'Wajah terdaftar' : 'Wajah belum terdaftar', style: AppText.cardHeading),
+        ]),
         const SizedBox(height: 4),
         const Text(
           'Face kamera demo lokal, bukan Face Unlock bawaan Android.',
-          style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+          style: AppText.support,
         ),
         const SizedBox(height: 8),
         if (serviceAvailable == null)
@@ -101,9 +109,9 @@ class _FaceEnrollmentSectionState extends State<FaceEnrollmentSection> {
             ),
           )
         else ...[
-          const Text(
+          Text(
             faceServiceOfflineText,
-            style: TextStyle(color: Color(0xFF64748B)),
+            style: AppText.body.copyWith(color: AppColors.textSecondary),
           ),
           TextButton(
             onPressed: () {
@@ -119,7 +127,7 @@ class _FaceEnrollmentSectionState extends State<FaceEnrollmentSection> {
           OutlinedButton(
             onPressed: busy ? null : _delete,
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFDC2626),
+              foregroundColor: AppColors.error,
             ),
             child: Text(busy ? 'Menghapus...' : 'Hapus Data Wajah'),
           ),

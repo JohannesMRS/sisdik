@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import '../features/auth/login_screen.dart';
@@ -22,6 +23,24 @@ String? authenticatedRedirect(String location, String? faceMode) {
   return null;
 }
 
+/// Transisi halus antarhalaman: fade + geser kecil ke atas, ±200 ms (design.md §7).
+Page<void> fadeSlidePage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  child: child,
+  transitionDuration: const Duration(milliseconds: 200),
+  reverseTransitionDuration: const Duration(milliseconds: 160),
+  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(curved),
+        child: child,
+      ),
+    );
+  },
+);
+
 GoRouter createAppRouter(AuthProvider auth) {
   return GoRouter(
     initialLocation: '/',
@@ -44,22 +63,22 @@ GoRouter createAppRouter(AuthProvider auth) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-      GoRoute(path: '/forgot-password', builder: (context, state) => const ForgotPasswordScreen()),
-      GoRoute(path: '/change-password', builder: (context, state) => const ChangePasswordScreen()),
-      GoRoute(path: '/home', builder: (context, state) => const MainShellScreen()),
-      GoRoute(path: '/session-expired', builder: (context, state) => const SessionExpiredScreen()),
-      GoRoute(path: '/courses/:courseId', builder: (context, state) => CourseDetailScreen(courseId: state.pathParameters['courseId']!)),
-      GoRoute(path: '/assignments/:assignmentId', builder: (context, state) => AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!)),
-      GoRoute(path: '/lecturer/courses/:courseId', builder: (context, state) => LecturerCourseDetailScreen(courseId: state.pathParameters['courseId']!)),
-      GoRoute(path: '/lecturer/courses/:courseId/assignments/create', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!)),
-      GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', builder: (context, state) => LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId'])),
-      GoRoute(path: '/lecturer/submissions/:assignmentId', builder: (context, state) => LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!)),
-      GoRoute(path: '/face', builder: (context, state) {
+      GoRoute(path: '/', pageBuilder: (context, state) => fadeSlidePage(state, const SplashScreen())),
+      GoRoute(path: '/login', pageBuilder: (context, state) => fadeSlidePage(state, const LoginScreen())),
+      GoRoute(path: '/forgot-password', pageBuilder: (context, state) => fadeSlidePage(state, const ForgotPasswordScreen())),
+      GoRoute(path: '/change-password', pageBuilder: (context, state) => fadeSlidePage(state, const ChangePasswordScreen())),
+      GoRoute(path: '/home', pageBuilder: (context, state) => fadeSlidePage(state, const MainShellScreen())),
+      GoRoute(path: '/session-expired', pageBuilder: (context, state) => fadeSlidePage(state, const SessionExpiredScreen())),
+      GoRoute(path: '/courses/:courseId', pageBuilder: (context, state) => fadeSlidePage(state, CourseDetailScreen(courseId: state.pathParameters['courseId']!))),
+      GoRoute(path: '/assignments/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!))),
+      GoRoute(path: '/lecturer/courses/:courseId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerCourseDetailScreen(courseId: state.pathParameters['courseId']!))),
+      GoRoute(path: '/lecturer/courses/:courseId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!))),
+      GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId']))),
+      GoRoute(path: '/lecturer/submissions/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!))),
+      GoRoute(path: '/face', pageBuilder: (context, state) {
         final mode = state.uri.queryParameters['mode'] ?? 'login';
         final identifier = state.uri.queryParameters['identifier'];
-        return FaceCameraScreen(mode: mode, identifier: identifier);
+        return fadeSlidePage(state, FaceCameraScreen(mode: mode, identifier: identifier));
       }),
     ],
   );

@@ -9,6 +9,8 @@ class AuthProvider extends ChangeNotifier {
   final FlutterSecureStorage storage;
   AuthStatus status = AuthStatus.unknown;
   Map<String, dynamic>? user;
+  // Foto profil milik pengguna yang login, hanya di memori (tidak disimpan ke perangkat).
+  Uint8List? photoBytes;
 
   AuthProvider({FlutterSecureStorage? storage})
     : storage = storage ?? const FlutterSecureStorage();
@@ -32,6 +34,7 @@ class AuthProvider extends ChangeNotifier {
       status = user?['mustChangePassword'] == true
           ? AuthStatus.mustChangePassword
           : AuthStatus.authenticated;
+      _loadPhotoIfReady();
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await storage.delete(key: 'auth_token');
@@ -58,6 +61,7 @@ class AuthProvider extends ChangeNotifier {
         ? AuthStatus.mustChangePassword
         : AuthStatus.authenticated;
     notifyListeners();
+    _loadPhotoIfReady();
   }
 
   Future<void> changePassword(
@@ -77,6 +81,7 @@ class AuthProvider extends ChangeNotifier {
     );
     await storage.delete(key: 'auth_token');
     user = null;
+    photoBytes = null;
     status = AuthStatus.unauthenticated;
     notifyListeners();
   }
@@ -91,6 +96,7 @@ class AuthProvider extends ChangeNotifier {
     }
     await storage.delete(key: 'auth_token');
     user = null;
+    photoBytes = null;
     status = AuthStatus.unauthenticated;
     notifyListeners();
   }
@@ -98,6 +104,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> endSession() async {
     await storage.delete(key: 'auth_token');
     user = null;
+    photoBytes = null;
     status = AuthStatus.unauthenticated;
     notifyListeners();
   }
@@ -106,6 +113,7 @@ class AuthProvider extends ChangeNotifier {
     await storage.delete(key: 'auth_token');
     status = AuthStatus.unauthenticated;
     user = null;
+    photoBytes = null;
     notifyListeners();
   }
 
@@ -130,6 +138,7 @@ class AuthProvider extends ChangeNotifier {
         ? AuthStatus.mustChangePassword
         : AuthStatus.authenticated;
     notifyListeners();
+    _loadPhotoIfReady();
   }
 
   Future<Map<String, dynamic>> enableBiometric(String deviceId) async {
@@ -190,6 +199,57 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Perbarui data pengguna dari `GET /me` (mis. IPK/prodi diubah admin) tanpa mengubah status login.
+  void applyProfile(Map<String, dynamic> profile) {
+    if (user == null) return;
+    user = {...user!, ...profile};
+    notifyListeners();
+  }
+
+  // Endpoint foto memerlukan password sudah diganti; muat di latar belakang tanpa menahan login.
+  void _loadPhotoIfReady() {
+    if (status == AuthStatus.authenticated) loadPhoto();
+  }
+
+  /// Ambil foto profil sendiri; 404 (belum ada/file hilang) atau gagal jaringan → tanpa foto.
+  Future<void> loadPhoto() async {
+    try {
+      final response = await ApiClient.dio.get<List<int>>(
+        '/me/photo',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      photoBytes = Uint8List.fromList(response.data ?? const []);
+    } on DioException {
+      photoBytes = null;
+    }
+    notifyListeners();
+  }
+
+  /// Unggah/ganti foto; server memotong 512x512 dan membuang metadata.
+  Future<void> uploadPhoto(List<int> bytes, String filename) async {
+    final lower = filename.toLowerCase();
+    final contentType = lower.endsWith('.png') ? DioMediaType('image', 'png') : DioMediaType('image', 'jpeg');
+    final response = await ApiClient.dio.put(
+      '/me/photo',
+      data: FormData.fromMap({'photo': MultipartFile.fromBytes(bytes, filename: filename, contentType: contentType)}),
+    );
+    _applyPhotoStatus(response.data['data']);
+    await loadPhoto();
+  }
+
+  Future<void> deletePhoto() async {
+    final response = await ApiClient.dio.delete('/me/photo');
+    _applyPhotoStatus(response.data['data']);
+    photoBytes = null;
+    notifyListeners();
+  }
+
+  void _applyPhotoStatus(Object? data) {
+    if (data is Map && user != null) {
+      user = {...user!, 'hasPhoto': data['hasPhoto'] == true, 'photoUpdatedAt': data['photoUpdatedAt']};
+    }
+  }
+
   /// Minta tantangan liveness sekali pakai: arah toleh acak dari server.
   Future<Map<String, dynamic>> createFaceChallenge() async {
     final response = await ApiClient.dio.post('/auth/face/challenge');
@@ -223,5 +283,6 @@ class AuthProvider extends ChangeNotifier {
         ? AuthStatus.mustChangePassword
         : AuthStatus.authenticated;
     notifyListeners();
+    _loadPhotoIfReady();
   }
 }
