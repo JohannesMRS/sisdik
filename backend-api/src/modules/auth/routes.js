@@ -24,7 +24,12 @@ router.post('/auth/biometric/enable', authenticate, requirePasswordChanged, cont
 router.delete('/auth/biometric', authenticate, requirePasswordChanged, controller.disableBiometric);
 router.post('/auth/biometric/login', controller.biometricLogin);
 router.post('/auth/face/enroll', authenticate, requirePasswordChanged, faceUpload.array('selfies', 5), controller.enrollFace);
-router.post('/auth/face/verify', faceUpload.single('selfie'), controller.verifyFace);
+router.post('/auth/face/challenge', controller.createFaceChallenge);
+router.post(
+  '/auth/face/verify',
+  faceUpload.fields([{ name: 'selfie', maxCount: 1 }, { name: 'selfieTurn', maxCount: 1 }]),
+  controller.verifyFace,
+);
 router.delete('/auth/face', authenticate, requirePasswordChanged, controller.disableFace);
 
 module.exports = router;

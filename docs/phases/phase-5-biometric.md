@@ -23,6 +23,10 @@
 - [x] Logout tidak menghapus token biometric; nonaktifkan menghapusnya (di server dan secure storage).
 - [x] Login Face kamera lokal mengalihkan pengguna terautentikasi ke Home; mode pendaftaran tetap kembali ke profil.
 - [x] Enrolmen Face lokal memberi arahan lima pose ringan dan melatih template dari lima sampel; login mencocokkan satu selfie terhadap seluruh sampel.
+- [x] Matcher Face lokal diganti dari LBPH ke OpenCV YuNet + SFace (pelurusan wajah, cosine similarity ≥ 0,363, cek konsistensi lima sampel enrolmen); template lama wajib didaftarkan ulang.
+- [x] Uji HP: pemilik wajah berhasil login dan wajah orang lain ditolak dengan model YuNet + SFace (dilaporkan pengguna 2026-12-01).
+- [x] Liveness sederhana sesuai D-22: tantangan toleh kiri/kanan acak dari server (sekali pakai, 60 detik), dua foto (lurus + menoleh) harus cocok dengan template dan arah yaw landmark YuNet harus sesuai; arah kiri dikalibrasi dari sampel enrolmen kiri/kanan.
+- [x] Uji HP liveness: toleh sesuai arah lolos, arah salah/tidak menoleh/foto di layar HP lain ditolak; wajah teman ditolak. Ambang similarity dinaikkan ke 0,50 (hasil di `docs/security-design.md`).
 
 ## Goals
 - [ ] Di HP demo, `getAvailableBiometrics` terdeteksi memuat `face` (catat hasil uji dan tipe HP di `docs/security-design.md`). Jika tidak, buat keputusan bersama (lihat Q-02).
@@ -36,4 +40,4 @@
 - [ ] Database hanya menyimpan hash token, tidak ada data biometrik apa pun di server maupun di aplikasi.
 
 ## Di luar scope
-Fingerprint dan liveness detection. Face kamera lokal MVP (Phase 5B) mengikuti spesifikasi B3 di `docs/ui-screens.md`; ini bukan Face Unlock bawaan Android dan bukan verifikasi biometrik kuat.
+Fingerprint dan liveness detection tingkat produksi (liveness Phase 5B hanya tantangan toleh sederhana sesuai D-22; video replay masih dapat lolos). Face kamera lokal MVP (Phase 5B) mengikuti spesifikasi B3 di `docs/ui-screens.md`; ini bukan Face Unlock bawaan Android dan bukan verifikasi biometrik kuat.

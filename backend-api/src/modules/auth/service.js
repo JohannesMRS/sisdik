@@ -254,12 +254,43 @@ async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
   return createSessionAndToken(credential, ipAddress);
 }
 
-async function callFaceService(path, selfieBuffers, fields = {}) {
+// Tantangan liveness disimpan di memori proses (cukup untuk MVP satu instance), sekali pakai.
+const FACE_CHALLENGE_TTL_MS = 60 * 1000;
+const FACE_CHALLENGE_MAX = 1000;
+const faceChallenges = new Map();
+
+function purgeFaceChallenges(now) {
+  for (const [id, challenge] of faceChallenges) {
+    if (challenge.expiresAt <= now) faceChallenges.delete(id);
+  }
+  // Batasi jumlah agar memori tidak membengkak; buang yang paling lama.
+  while (faceChallenges.size >= FACE_CHALLENGE_MAX) {
+    faceChallenges.delete(faceChallenges.keys().next().value);
+  }
+}
+
+function createFaceChallenge() {
+  const now = Date.now();
+  purgeFaceChallenges(now);
+  const challengeId = crypto.randomUUID();
+  const direction = crypto.randomInt(2) === 0 ? 'left' : 'right';
+  faceChallenges.set(challengeId, { direction, expiresAt: now + FACE_CHALLENGE_TTL_MS });
+  return { challengeId, direction, expiresInSeconds: FACE_CHALLENGE_TTL_MS / 1000 };
+}
+
+function consumeFaceChallenge(challengeId) {
+  const challenge = faceChallenges.get(challengeId);
+  faceChallenges.delete(challengeId);
+  if (!challenge || challenge.expiresAt <= Date.now()) {
+    throw publicError(401, 'FACE_CHALLENGE_INVALID', 'Waktu verifikasi habis. Ulangi dengan instruksi baru.');
+  }
+  return challenge.direction;
+}
+
+async function callFaceService(path, files, fields = {}) {
   const form = new FormData();
-  const samples = Array.isArray(selfieBuffers) ? selfieBuffers : [selfieBuffers];
-  for (const [index, selfieBuffer] of samples.entries()) {
-    const fieldName = path === '/enroll' ? 'selfies' : 'file';
-    form.append(fieldName, new Blob([selfieBuffer], { type: 'image/jpeg' }), `selfie-${index}.jpg`);
+  for (const [index, { field, buffer }] of files.entries()) {
+    form.append(field, new Blob([buffer], { type: 'image/jpeg' }), `selfie-${index}.jpg`);
   }
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   let response;
@@ -285,7 +316,7 @@ async function enrollFace(userId, selfieBuffers, ipAddress) {
   if (!Array.isArray(selfieBuffers) || selfieBuffers.length !== 5) {
     throw publicError(400, 'VALIDATION_ERROR', 'Lima sampel wajah wajib dikirim.');
   }
-  const result = await callFaceService('/enroll', selfieBuffers);
+  const result = await callFaceService('/enroll', selfieBuffers.map((buffer) => ({ field: 'selfies', buffer })));
   const embedding = Buffer.from(result.embedding, 'hex');
   await query(
     `UPDATE face_credentials SET revoked_at = now()
@@ -307,7 +338,9 @@ async function disableFace(userId, ipAddress) {
   return null;
 }
 
-async function verifyFace({ identifier, selfie, ipAddress }) {
+async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddress }) {
+  // Tantangan dihabiskan lebih dulu agar tidak bisa dipakai ulang, apa pun hasilnya.
+  const direction = consumeFaceChallenge(challengeId);
   const credential = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
             s.full_name, s.gpa, l.full_name AS lecturer_name,
@@ -327,10 +360,18 @@ async function verifyFace({ identifier, selfie, ipAddress }) {
     throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
   }
 
-  const result = await callFaceService('/verify', selfie, { embedding: Buffer.from(user.embedding).toString('hex') });
+  const result = await callFaceService(
+    '/verify',
+    [{ field: 'file', buffer: selfie }, { field: 'turn_file', buffer: selfieTurn }],
+    { embedding: Buffer.from(user.embedding).toString('hex'), direction },
+  );
   if (!result.verified) {
     await writeAudit({ userId: user.id, action: 'FACE_LOGIN_FAILED', ipAddress });
     throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
+  }
+  if (!result.liveness) {
+    await writeAudit({ userId: user.id, action: 'FACE_LIVENESS_FAILED', ipAddress, metadata: { direction } });
+    throw publicError(401, 'FACE_LIVENESS_FAILED', 'Gerakan kepala tidak sesuai instruksi. Ulangi dengan instruksi baru.');
   }
 
   await writeAudit({ userId: user.id, action: 'FACE_LOGIN', ipAddress, metadata: { modelVersion: user.model_version } });
@@ -349,5 +390,6 @@ module.exports = {
   biometricLogin,
   enrollFace,
   disableFace,
+  createFaceChallenge,
   verifyFace,
 };

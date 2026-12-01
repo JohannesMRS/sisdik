@@ -11,7 +11,7 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? user;
 
   AuthProvider({FlutterSecureStorage? storage})
-      : storage = storage ?? const FlutterSecureStorage();
+    : storage = storage ?? const FlutterSecureStorage();
 
   Future<void> initialize() async {
     final token = await storage.read(key: 'auth_token');
@@ -23,7 +23,10 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final response = await ApiClient.dio
-          .get('/me', options: Options(headers: {'Authorization': 'Bearer $token'}))
+          .get(
+            '/me',
+            options: Options(headers: {'Authorization': 'Bearer $token'}),
+          )
           .timeout(const Duration(seconds: 5));
       user = Map<String, dynamic>.from(response.data['data']);
       status = user?['mustChangePassword'] == true
@@ -43,10 +46,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> login(String identifier, String password) async {
-    final response = await ApiClient.dio.post('/auth/login', data: {
-      'identifier': identifier,
-      'password': password,
-    });
+    final response = await ApiClient.dio.post(
+      '/auth/login',
+      data: {'identifier': identifier, 'password': password},
+    );
     final data = Map<String, dynamic>.from(response.data['data']);
     await storage.write(key: 'auth_token', value: data['token']);
     await storage.write(key: 'bio_last_identifier', value: identifier);
@@ -57,9 +60,14 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> changePassword(String currentPassword, String newPassword, String confirmPassword) async {
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+    String confirmPassword,
+  ) async {
     final token = await storage.read(key: 'auth_token');
-    await ApiClient.dio.post('/auth/change-password',
+    await ApiClient.dio.post(
+      '/auth/change-password',
       data: {
         'currentPassword': currentPassword,
         'newPassword': newPassword,
@@ -76,7 +84,10 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     final token = await storage.read(key: 'auth_token');
     if (token != null) {
-      await ApiClient.dio.post('/auth/logout', options: Options(headers: {'Authorization': 'Bearer $token'}));
+      await ApiClient.dio.post(
+        '/auth/logout',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
     }
     await storage.delete(key: 'auth_token');
     user = null;
@@ -98,12 +109,19 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loginWithBiometric(String identifier, String deviceId, String biometricToken) async {
-    final response = await ApiClient.dio.post('/auth/biometric/login', data: {
-      'identifier': identifier,
-      'deviceId': deviceId,
-      'token': biometricToken,
-    });
+  Future<void> loginWithBiometric(
+    String identifier,
+    String deviceId,
+    String biometricToken,
+  ) async {
+    final response = await ApiClient.dio.post(
+      '/auth/biometric/login',
+      data: {
+        'identifier': identifier,
+        'deviceId': deviceId,
+        'token': biometricToken,
+      },
+    );
     final data = Map<String, dynamic>.from(response.data['data']);
     await storage.write(key: 'auth_token', value: data['token']);
     await storage.write(key: 'bio_last_identifier', value: identifier);
@@ -137,10 +155,15 @@ class AuthProvider extends ChangeNotifier {
     final token = await storage.read(key: 'auth_token');
     final formData = FormData();
     for (var index = 0; index < selfieSamples.length; index++) {
-      formData.files.add(MapEntry(
-        'selfies',
-        MultipartFile.fromBytes(selfieSamples[index], filename: 'pose-$index.jpg'),
-      ));
+      formData.files.add(
+        MapEntry(
+          'selfies',
+          MultipartFile.fromBytes(
+            selfieSamples[index],
+            filename: 'pose-$index.jpg',
+          ),
+        ),
+      );
     }
     await ApiClient.dio.post(
       '/auth/face/enroll',
@@ -157,12 +180,31 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> loginWithFace(String identifier, List<int> selfieBytes) async {
+  /// Minta tantangan liveness sekali pakai: arah toleh acak dari server.
+  Future<Map<String, dynamic>> createFaceChallenge() async {
+    final response = await ApiClient.dio.post('/auth/face/challenge');
+    return Map<String, dynamic>.from(response.data['data']);
+  }
+
+  Future<void> loginWithFace(
+    String identifier,
+    String challengeId,
+    List<int> frontBytes,
+    List<int> turnBytes,
+  ) async {
     final formData = FormData.fromMap({
       'identifier': identifier,
-      'selfie': MultipartFile.fromBytes(selfieBytes, filename: 'selfie.jpg'),
+      'challengeId': challengeId,
+      'selfie': MultipartFile.fromBytes(frontBytes, filename: 'selfie.jpg'),
+      'selfieTurn': MultipartFile.fromBytes(
+        turnBytes,
+        filename: 'selfie-turn.jpg',
+      ),
     });
-    final response = await ApiClient.dio.post('/auth/face/verify', data: formData);
+    final response = await ApiClient.dio.post(
+      '/auth/face/verify',
+      data: formData,
+    );
     final data = Map<String, dynamic>.from(response.data['data']);
     await storage.write(key: 'auth_token', value: data['token']);
     await storage.write(key: 'bio_last_identifier', value: identifier);

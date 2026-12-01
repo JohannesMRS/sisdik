@@ -67,12 +67,14 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | POST | /auth/face/enroll | JWT | Upload tepat 5 sampel selfie JPEG/PNG (maks. 2 MB per foto, 10 MB total) dari pose berbeda; latih dan simpan template lokal | ✅ |
-| POST | /auth/face/verify | - | `{identifier, selfie}` → login seperti password | ✅ |
+| POST | /auth/face/challenge | - | Tantangan liveness sekali pakai → `{challengeId, direction: left\|right, expiresInSeconds: 60}` | ✅ |
+| POST | /auth/face/verify | - | Multipart `{identifier, challengeId, selfie (lurus), selfieTurn (menoleh sesuai direction)}` → login seperti password | ✅ |
 | DELETE | /auth/face | JWT | Cabut enrollment wajah akun | ✅ |
 
 - Enable/disable memakai session JWT aktif dan memeriksa `requirePasswordChanged`.
 - Foto selfie untuk endpoint Face maksimal 2 MB per file.
 - Token acak 32 byte dikembalikan sekali; database hanya menyimpan SHA-256 dan masa berlaku 30 hari.
 - Login invalid memakai status `401 BIOMETRIC_INVALID` dan pesan fallback password.
-- Face 5B hanya untuk demo lokal. Foto tidak disimpan permanen; server menyimpan embedding/model yang digunakan untuk pencocokan.
+- Face 5B hanya untuk demo lokal. Foto tidak disimpan permanen; server menyimpan vektor ciri SFace (bukan foto) untuk pencocokan. Template LBPH lama ditolak oleh face service dengan pesan agar pengguna mendaftar ulang wajah (`400 FACE_RECOGNITION_FAILED`).
+- Liveness: challenge disimpan di memori Express, hangus setelah 60 detik dan langsung dihapus saat dipakai (berhasil atau gagal). Error: `401 FACE_CHALLENGE_INVALID` (tidak dikenal/kedaluwarsa/sudah dipakai), `401 FACE_INVALID` (salah satu foto tidak cocok dengan template), `401 FACE_LIVENESS_FAILED` (arah toleh tidak sesuai). Klien meminta challenge baru untuk mencoba lagi.
 - Jika layanan Face lokal offline, endpoint enroll/verify mengembalikan `503 FACE_SERVICE_UNAVAILABLE`; gunakan login password.

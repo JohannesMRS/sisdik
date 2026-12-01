@@ -215,7 +215,7 @@ Urutan komponen L5B Profile:
 3. Enrolmen meminta lima sampel berurutan: lurus, menoleh sedikit kiri, menoleh sedikit kanan, mendongak sedikit, dan menunduk sedikit; arahan dan progres tampil di layar.
 4. Foto sementara dihapus setelah dibaca; lima sampel dikirim bersama untuk melatih template lokal, bukan disimpan sebagai foto.
 5. Setelah semua sampel diproses, backend mengirim status enrollemen ke profil.
-6. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment; satu selfie login dicocokkan dengan seluruh sampel pelatihan.
+6. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment. Login dua langkah (liveness): `Langkah 1 dari 2` — `Lihat lurus ke kamera` (tombol `Ambil Foto Lurus`); setelah itu aplikasi meminta tantangan ke server lalu `Langkah 2 dari 2` — `Toleh sedikit ke KIRI Anda` / `Toleh sedikit ke KANAN Anda` (tombol `Ambil Foto Menoleh`). Teks bantu: `Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.` Bila gagal (wajah tidak cocok, arah salah, waktu habis), tampilkan pesan merah, kembali ke langkah 1 dengan tantangan baru; password tetap tersedia.
 7. Saat offline, tombol disembunyikan dan login password tetap normal.
 8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
