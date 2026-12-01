@@ -210,7 +210,7 @@ Urutan komponen L5B Profile:
 4. Logout tidak menghapus token biometric.
 
 ### B3 — Face Berbasis Kamera Lokal (Phase 5B)
-1. Tombol `Daftarkan wajah` hanya ditampilkan jika server face lokal online.
+1. Di Profil (mahasiswa dan dosen), setelah bagian `Biometric`: teks status `Wajah terdaftar` / `Wajah belum terdaftar` (dari `faceEnrolled`), teks bantu `Face kamera demo lokal, bukan Face Unlock bawaan Android.`, tombol `Daftarkan Wajah` (atau `Daftarkan Ulang Wajah` bila sudah terdaftar), dan bila terdaftar tombol merah `Hapus Data Wajah`. Hapus membuka ConfirmDialog judul `Hapus Data Wajah`, isi `Data wajah akan dihapus. Login dengan wajah tidak bisa digunakan sampai Anda mendaftar ulang.`, aksi `Hapus`; sukses menampilkan snackbar `Data wajah berhasil dihapus.` dan memuat ulang Profil. Rencana awal: tombol daftar hanya tampil jika server face lokal online — belum diimplementasikan.
 2. Kamera depan menampilkan panduan wajah di tengah tanpa menyimpan foto aplikasi.
 3. Enrolmen meminta lima sampel berurutan: lurus, menoleh sedikit kiri, menoleh sedikit kanan, mendongak sedikit, dan menunduk sedikit; arahan dan progres tampil di layar.
 4. Foto sementara dihapus setelah dibaca; lima sampel dikirim bersama untuk melatih template lokal, bukan disimpan sebagai foto.

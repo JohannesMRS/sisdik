@@ -6,6 +6,8 @@ import 'package:mobile_app/features/main_shell_screen.dart';
 import 'package:mobile_app/routes/app_router.dart';
 import 'package:mobile_app/core/api_client.dart';
 import 'package:mobile_app/features/auth/face_camera_screen.dart';
+import 'package:mobile_app/features/auth/face_enrollment_section.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   testWidgets('Layar login SISDIK ditampilkan', (WidgetTester tester) async {
@@ -43,6 +45,42 @@ void main() {
     expect(faceLoginRetryCodes, contains('FACE_LIVENESS_FAILED'));
     expect(faceLoginRetryCodes, contains('FACE_CHALLENGE_INVALID'));
   });
+
+  Widget faceSection(bool enrolled) => ChangeNotifierProvider<AuthProvider>(
+    create: (_) => AuthProvider(),
+    child: MaterialApp(
+      home: Scaffold(
+        body: FaceEnrollmentSection(enrolled: enrolled, onChanged: () {}),
+      ),
+    ),
+  );
+
+  testWidgets('Profil: wajah belum terdaftar hanya menampilkan tombol daftar', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(faceSection(false));
+    expect(find.text('Wajah belum terdaftar'), findsOneWidget);
+    expect(find.text('Daftarkan Wajah'), findsOneWidget);
+    expect(find.text('Hapus Data Wajah'), findsNothing);
+  });
+
+  testWidgets(
+    'Profil: wajah terdaftar menampilkan daftar ulang dan hapus dengan konfirmasi',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(faceSection(true));
+      expect(find.text('Wajah terdaftar'), findsOneWidget);
+      expect(find.text('Daftarkan Ulang Wajah'), findsOneWidget);
+
+      await tester.tap(find.text('Hapus Data Wajah'));
+      await tester.pumpAndSettle();
+      expect(find.text(faceDeleteConfirmText), findsOneWidget);
+
+      // Batal tidak menghapus apa pun.
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.text(faceDeleteConfirmText), findsNothing);
+    },
+  );
 
   testWidgets('Bottom navigation tiga tab ditampilkan', (
     WidgetTester tester,

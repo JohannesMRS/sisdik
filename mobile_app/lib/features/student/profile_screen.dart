@@ -10,6 +10,7 @@ import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
 import '../../services/biometric_service.dart';
+import '../auth/face_enrollment_section.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -112,9 +113,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               else
                 const Text('Face Recognition tidak tersedia pada perangkat ini.'),
               const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => context.push('/face?mode=enroll'),
-                child: const Text('Daftarkan Wajah (Demo Lokal)'),
+              FaceEnrollmentSection(
+                enrolled: profile!['faceEnrolled'] == true,
+                onChanged: _load,
               ),
               const SizedBox(height: 20),
               OutlinedButton(onPressed: _logout, child: const Text('Keluar')),

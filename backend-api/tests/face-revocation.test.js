@@ -50,6 +50,22 @@ describe('Pencabutan kredensial wajah', () => {
     expect(params).toEqual([userId]);
   });
 
+  it('profil melaporkan faceEnrolled sesuai kredensial wajah aktif', async () => {
+    const userRow = { id: userId, identifier: '2301001', role: 'student', must_change_password: false, full_name: 'Mahasiswa Uji', gpa: '3.50' };
+    db.query
+      .mockResolvedValueOnce({ rows: [userRow] })
+      .mockResolvedValueOnce({ rows: [{ '?column?': 1 }], rowCount: 1 });
+    const enrolled = await service.getProfile(userId);
+    expect(enrolled.faceEnrolled).toBe(true);
+    expect(db.query.mock.calls[1][0]).toMatch(/face_credentials WHERE user_id = \$1 AND revoked_at IS NULL/);
+
+    db.query
+      .mockResolvedValueOnce({ rows: [userRow] })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    const notEnrolled = await service.getProfile(userId);
+    expect(notEnrolled.faceEnrolled).toBe(false);
+  });
+
   it('login wajah hanya memakai kredensial yang belum dicabut dan ditolak bila tidak ada', async () => {
     const { challengeId } = service.createFaceChallenge();
     global.fetch = jest.fn();

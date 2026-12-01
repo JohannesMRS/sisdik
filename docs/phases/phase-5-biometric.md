@@ -26,6 +26,7 @@
 - [x] Matcher Face lokal diganti dari LBPH ke OpenCV YuNet + SFace (pelurusan wajah, cosine similarity ≥ 0,363, cek konsistensi lima sampel enrolmen); template lama wajib didaftarkan ulang.
 - [x] Uji HP: pemilik wajah berhasil login dan wajah orang lain ditolak dengan model YuNet + SFace (dilaporkan pengguna 2026-12-01).
 - [x] Liveness sederhana sesuai D-22: tantangan toleh kiri/kanan acak dari server (sekali pakai, 60 detik), dua foto (lurus + menoleh) harus cocok dengan template dan arah yaw landmark YuNet harus sesuai; arah kiri dikalibrasi dari sampel enrolmen kiri/kanan.
+- [x] Profil: status data wajah (`faceEnrolled` dari `GET /me`), daftar/daftar ulang, dan `Hapus Data Wajah` dengan konfirmasi (memanggil `DELETE /auth/face`).
 - [x] Perbaikan router: pengguna login dapat membuka `/change-password` dari Profil (sebelumnya dialihkan ke Home).
 - [x] Uji HP liveness: toleh sesuai arah lolos, arah salah/tidak menoleh/foto di layar HP lain ditolak; wajah teman ditolak. Ambang similarity dinaikkan ke 0,50 (hasil di `docs/security-design.md`).
 
@@ -33,7 +34,7 @@
 - [x] Di HP demo, `getAvailableBiometrics` terdeteksi memuat `face` (catat hasil uji dan tipe HP di `docs/security-design.md`). Jika tidak, buat keputusan bersama (lihat Q-02). — Infinix X6858 tidak memuat `face`; keputusan: Face kamera lokal (D-22).
 - [x] Aktifkan biometric → logout → login dengan wajah berhasil dan menghasilkan sesi baru. — Dibuktikan lewat Face kamera di HP (2026-12-01).
 - [x] Wajah gagal/dibatalkan → tetap bisa login dengan password. (Uji HP 2026-12-01: setelah wajah teman ditolak, login password berhasil.)
-- [ ] Setelah dinonaktifkan, login biometric ditolak walau token lama dikirim langsung ke API. — Test otomatis Face lulus (`tests/face-revocation.test.js`); uji HP nonaktifkan wajah → login wajah belum.
+- [ ] Setelah dinonaktifkan, login biometric ditolak walau token lama dikirim langsung ke API. — Test otomatis Face lulus (`tests/face-revocation.test.js`); tombol `Hapus Data Wajah` kini ada di Profil; uji HP hapus wajah → login wajah belum.
 - [ ] Setelah ganti password, token biometric lama ditolak. — Data wajah kini ikut dicabut, test otomatis lulus; uji HP menunggu (ganti password dari Profil baru diperbaiki).
 - [ ] Dua akun di satu HP memiliki pengaturan biometric masing-masing.
 - [x] HP tanpa Face Recognition tidak menampilkan opsi biometric dan login password tetap normal. — Infinix X6858 (lihat `docs/security-design.md`).

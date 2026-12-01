@@ -149,7 +149,13 @@ async function getProfile(userId, deviceId) {
     );
     biometricEnabled = biometric.rowCount > 0;
   }
-  return { ...profile, biometricEnabled, gpa: profile.gpa };
+  // Status data wajah Face kamera (tidak terikat perangkat) untuk ditampilkan di Profil.
+  const face = await query(
+    'SELECT 1 FROM face_credentials WHERE user_id = $1 AND revoked_at IS NULL LIMIT 1',
+    [userId],
+  );
+  const faceEnrolled = face.rowCount > 0;
+  return { ...profile, biometricEnabled, faceEnrolled, gpa: profile.gpa };
 }
 
 async function getPasswordHistories(userId) {
