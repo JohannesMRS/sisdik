@@ -12,7 +12,9 @@ Layanan Face Recognition lokal berbasis OpenCV **YuNet** (deteksi wajah + 5 land
 
 ```bash
 cd face-service
-./download_models.sh   # mengunduh 2 file ONNX (±39 MB) ke models/, tidak di-commit
+# Model YuNet + SFace (±39 MB) sudah di-commit di models/, jadi biasanya tidak perlu diunduh.
+# Jalankan ini hanya bila file di models/ hilang atau rusak:
+./download_models.sh
 ```
 
 ## Jalankan
