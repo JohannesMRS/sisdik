@@ -1,5 +1,6 @@
 -- Jalankan hanya setelah akun demo dibuat melalui scripts/create-user.
--- Contoh akun: mahasiswa 2301001 dan 2405102085; dosen 19800101 dan 19800202 (lecturer-test-data.csv).
+-- Contoh akun: mahasiswa 2301001 dan 2405102085; dosen 19800101 dan 19800202 (lecturer-test-data.csv);
+-- admin: npm run create-user -- --role admin --identifier admin01 --name "Admin Akademik" --password <sementara>.
 
 INSERT INTO courses (code, name, credits, semester)
 VALUES
@@ -10,6 +11,10 @@ ON CONFLICT (code) DO UPDATE SET
   name = EXCLUDED.name,
   credits = EXCLUDED.credits,
   semester = EXCLUDED.semester;
+
+-- MK demo milik prodi TRPL (migrasi 7).
+UPDATE courses SET study_program_id = (SELECT id FROM study_programs WHERE code = 'TRPL')
+WHERE code IN ('IF101', 'IF201', 'IF301') AND study_program_id IS NULL;
 
 INSERT INTO lecturer_courses (lecturer_id, course_id)
 SELECT l.user_id, c.id

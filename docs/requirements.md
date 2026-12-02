@@ -19,7 +19,9 @@ Untuk tahap MVP:
 1. Mahasiswa.
 2. Dosen.
 
-**Admin belum memiliki aplikasi atau dashboard tersendiri.** Pengelolaan akun dan data akademik dilakukan oleh programmer melalui database secara manual.
+3. Admin / staf akademik (ditambahkan 2026-12-02, lihat `docs/superpowers/specs/2026-12-02-admin-role-design.md`).
+
+Admin bekerja di aplikasi mobile yang sama: mengelola akun mahasiswa/dosen (termasuk prodi dan IPK), program studi, mata kuliah, dosen pengampu, dan mata kuliah mahasiswa per semester. Admin pertama dibuat lewat CLI `create-user --role admin`.
 
 ---
 
@@ -171,11 +173,11 @@ Karena aplikasi masih berjalan secara lokal untuk demonstrasi, mekanisme reset p
 
 Rekomendasi MVP:
 - Pengguna mengajukan permintaan reset.
-- Programmer melakukan reset password melalui mekanisme backend yang terkontrol.
-- Pengguna memperoleh password sementara.
+- Admin melihat permintaan di aplikasi dan mereset password; password kembali ke NIM/NIP.
+- Pengguna memperoleh password sementara (NIM/NIP).
 - Pengguna wajib mengganti password sementara tersebut ketika login berikutnya.
 
-Tidak perlu menyediakan registrasi atau sistem pengelolaan akun admin di aplikasi.
+Tidak ada registrasi mandiri. Akun mahasiswa/dosen dibuat admin di aplikasi; akun admin tetap dibuat lewat CLI.
 
 ---
 
@@ -622,8 +624,8 @@ Fitur berikut belum termasuk dalam pengembangan saat ini:
 - Pengumpulan dan pengisian KRS.
 - Pembayaran UKT.
 - Chat dosen dan mahasiswa.
-- Dashboard admin di mobile.
-- Pengelolaan akun admin melalui aplikasi.
+- Pengelolaan akun **admin** melalui aplikasi (admin dibuat lewat CLI).
+- Pengelolaan jadwal kuliah oleh admin (tetap lewat seed/database).
 - Mode offline.
 - Perhitungan IPK otomatis.
 - Pengolahan nilai otomatis.

@@ -238,11 +238,26 @@ Rujukan visual: `docs/phases/design.md`; keputusan & rencana: `docs/superpowers/
 - **Face kamera (B3):** `StepDots` + `Langkah X dari Y`, instruksi besar, petunjuk, preview kamera radius 16 dengan bingkai oval panduan, error berikon, tombol berikon kamera.
 - **Bottom Navigation:** `Home`, `Courses`, `Profile` dengan ikon rounded dan indikator biru muda.
 
+## Admin / Staf Akademik (2026-12-02)
+Rujukan: `docs/superpowers/specs/2026-12-02-admin-role-design.md` (mockup disetujui). Gaya sama dengan bagian Redesign. Semua layar punya skeleton, error (`Coba lagi`), dan empty state.
+
+- **Navigasi admin:** bottom navigation `Home` · `Kelola` · `Profil` (ikon `home_rounded`, `dashboard_rounded`, `person_rounded`). Rute `/admin/*` hanya untuk admin; admin tidak bisa membuka rute mahasiswa/dosen.
+- **A1 Home:** avatar + sapaan + nama → kartu jumlah `Mahasiswa`, `Dosen`, `Prodi`, `Mata kuliah` (akun aktif) → `Aksi cepat`: `Tambah mahasiswa`, `Tambah dosen`, `Permintaan reset password` (`N menunggu` / `Tidak ada yang menunggu`).
+- **A2 Kelola:** grid 2×2 kartu `Mahasiswa` (`N aktif`), `Dosen` (`N aktif`), `Prodi` (`N prodi`), `Mata Kuliah` (`N MK`).
+- **A3 Daftar Mahasiswa/Dosen:** kolom cari (`Cari nama atau NIM/NIP`, jeda 300 ms), kartu per akun: nama + `NIM · kode prodi · IPK 3.50` (dosen: `NIP · N MK`); akun nonaktif pudar + `Nonaktif` merah; tombol mengambang `Tambah`.
+- **A4 Form Mahasiswa:** `Nama lengkap`, `NIM`, `Program studi` (dropdown), `IPK` (koma diterima, `IPK harus angka 0.00–4.00.`), catatan `Password awal = NIM…`, `Simpan`. Galat wajib: `Nama wajib diisi.`, `NIM wajib diisi.`, `Program studi wajib dipilih.`; pesan 409 server tampil merah di atas tombol. Sukses tambah: dialog `Akun dibuat. Password awal = NIM.` **Form Dosen:** `Nama lengkap`, `NIP`; `Akun dibuat. Password awal = NIP.`
+- **A5 Detail Mahasiswa:** kartu nama + `NIM · prodi · IPK · Aktif/Nonaktif` → `Mata kuliah` + aksi `Atur semester` → kartu per semester `Semester N` + `tahun akademik · N MK · X SKS` (ketuk = atur semester itu) → `Akun`: `Edit data`, `Reset password` (konfirmasi; `Password direset ke NIM.`), `Nonaktifkan akun` merah (konfirmasi) / `Aktifkan akun`. **Detail Dosen:** sama, dengan daftar `Mata kuliah diampu`.
+- **A6 Atur Mata Kuliah:** chip semester `1`–`8`, dropdown `Tahun akademik` (Ganjil/Genap tahun berjalan ±1 + nilai tersimpan), daftar centang (nama, `kode · SKS`, tag `Umum` / `Prodi lain`, ikon gembok bila sudah ada pengumpulan sehingga tidak bisa dilepas), tombol `Simpan (N MK · X SKS)`. Semester yang belum diatur: semua MK prodi + Umum tercentang. Pesan 409 tampil di atas tombol.
+- **A7 Prodi:** daftar kartu (kode biru, nama, `N mahasiswa · N MK`, ikon hapus) + `Tambah`; form `Kode` + `Nama program studi`.
+- **A8 Mata Kuliah:** filter chip `Semua`/`1`–`8` + dropdown prodi; kartu `nama` + `kode · SKS · Semester · prodi/Umum`. Form: `Kode`, `Nama`, `SKS` (1–6), `Semester` (1–8), `Program studi` (`Umum (semua prodi)` pertama); bila terkunci: `Semester dan prodi terkunci karena MK sudah dipakai.` Detail: kartu info, `Dosen pengampu` + `Tambah` (bottom sheet dosen aktif yang belum mengampu) + ✕ lepas (konfirmasi), `Edit mata kuliah`, `Hapus mata kuliah` merah (`Tidak bisa dihapus bila sudah ada tugas.`).
+- **A9 Permintaan Reset Password:** kartu nama + `identifier · Mahasiswa/Dosen · waktu`; ketuk membuka detail akun; kosong: `Tidak ada permintaan reset password.`
+- **Profil admin:** sama dengan Profil dosen, peran `Admin`, label `ID Admin`.
+
 ## Format dan Validasi Bersama (Phase 6)
 Logika ada di `lib/core/formatters.dart` dan `lib/core/validators.dart` (diuji di `test/validators_formatters_test.dart`).
 - Jadwal (S2/S3/L2/L3): `Senin · 08:00–09:40 · A101` — nama hari (1 = Senin … 7 = Minggu), jam tanpa detik, ruang atau `-`.
 - Deadline: waktu lokal perangkat, format `8/12/2026 16:59` (Home dan Detail Tugas mahasiswa, Home/Detail MK/Pengumpulan/Form Tugas dosen); detail MK mahasiswa cukup tanggal `8/12/2026`. Waktu kirim pengumpulan dan riwayat ganti password memakai format yang sama.
-- IPK: dua angka desimal.
+- IPK: dua angka desimal; input admin menerima koma (`3,5` → 3.50).
 - Ganti Password, daftar aturan (hijau bila terpenuhi): `Min 8 karakter`, `Huruf dan angka`, `Tidak boleh sama dengan password lama`, `Tidak boleh sama dengan NIM/NIP`, `Maksimal 72 karakter`. Simpan ditolak di aplikasi bila ada aturan yang belum terpenuhi; backend tetap memvalidasi ulang.
 - Unduhan file dosen memakai nama asli dari `filename*` (UTF-8) dan dibersihkan dari komponen path sebelum disimpan di perangkat.
 

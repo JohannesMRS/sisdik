@@ -59,3 +59,19 @@ String? validateAssignmentForm(String title, DateTime? deadline) {
   if (deadline == null) return 'Deadline wajib dipilih.';
   return null;
 }
+
+const gpaInvalidMessage = 'IPK harus angka 0.00–4.00.';
+
+/// Ubah teks IPK menjadi angka; koma diterima sebagai pemisah desimal (keyboard HP Indonesia).
+double? parseGpa(String input) => double.tryParse(input.trim().replaceAll(',', '.'));
+
+/// IPK wajib angka 0–4.
+String? validateGpa(String input) {
+  final value = parseGpa(input);
+  // double.tryParse menerima 'NaN'; NaN lolos perbandingan < dan > sehingga dicek khusus.
+  return value == null || value.isNaN || value < 0 || value > 4 ? gpaInvalidMessage : null;
+}
+
+/// Teks wajib diisi (spasi saja dianggap kosong).
+String? validateRequiredText(String input, String label) =>
+    input.trim().isEmpty ? '$label wajib diisi.' : null;

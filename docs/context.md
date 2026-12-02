@@ -3,7 +3,7 @@
 Dokumen ini adalah ringkasan konteks proyek untuk developer dan AI agent. Sumber detail: `docs/requirements.md` (PRD) dan `docs/prd-addendum.md`.
 
 ## 1. Ringkasan
-Aplikasi mobile akademik untuk **mahasiswa** dan **dosen**: lihat mata kuliah, lihat dan kumpulkan tugas, profil, login password + biometric (Face Recognition native). Pendekatan MVP, berjalan lokal untuk demonstrasi. Tidak ada aplikasi/dashboard admin: data dikelola programmer lewat database dan script CLI.
+Aplikasi mobile akademik untuk **mahasiswa**, **dosen**, dan **admin/staf akademik**: lihat mata kuliah, lihat dan kumpulkan tugas, profil, login password + biometric (Face Recognition native). Admin mengelola akun, prodi, IPK, mata kuliah, dosen pengampu, dan MK mahasiswa per semester dari aplikasi yang sama. Pendekatan MVP, berjalan lokal untuk demonstrasi.
 
 Tujuan keamanan yang harus terlihat jelas: **CIA Triad, Biometric Security, Cryptography**.
 
@@ -29,7 +29,7 @@ sisdik/
 ├── .vscode/launch.json
 ├── backend-api/
 │   ├── db/migrations/        # SQL migrasi
-│   ├── scripts/              # CLI: create-user, reset-password, backup, restore
+│   ├── scripts/              # CLI: create-user (termasuk admin pertama), import-users, reset-password, backup, restore
 │   ├── src/{config,middlewares,modules,utils}/ , app.js, server.js
 │   ├── uploads/              # file tugas (di-gitignore, tidak di-serve statis)
 │   └── tests/
@@ -50,16 +50,17 @@ Fitur Flutter: `auth`, `home`, `courses`, `assignments`, `profile`, `biometric`.
 - Zona waktu: database menyimpan `TIMESTAMPTZ` (UTC), UI menampilkan WIB.
 
 ## 5. Role dan Hak Akses (ringkas)
-| | Mahasiswa | Dosen |
-|---|---|---|
-| Login | NIM + password | NIP + password |
-| Mata kuliah | Hanya yang diambil (read-only) | Hanya yang diampu (read-only) |
-| Tugas | Lihat + kumpulkan untuk MK miliknya | Buat/ubah/hapus untuk MK yang diampu, lihat pengumpulan |
-| Profil | Nama, NIM, IPK (read-only) | Nama, NIP |
-| Nilai | Tidak ada (penilaian manual) | Tidak ada |
+| | Mahasiswa | Dosen | Admin |
+|---|---|---|---|
+| Login | NIM + password | NIP + password | ID admin + password |
+| Mata kuliah | Hanya yang diambil (read-only) | Hanya yang diampu (read-only) | CRUD MK, atur dosen pengampu & MK mahasiswa per semester |
+| Tugas | Lihat + kumpulkan untuk MK miliknya | Buat/ubah/hapus untuk MK yang diampu, lihat pengumpulan | Tidak ada |
+| Profil | Nama, NIM, prodi, IPK (read-only) | Nama, NIP | Nama, ID |
+| Akun & prodi | — | — | CRUD akun mahasiswa/dosen (nonaktif = hapus), reset password, CRUD prodi |
+| Nilai | Tidak ada (penilaian manual) | Tidak ada | IPK diisi manual |
 
 ## 6. Konvensi API
-- Prefix: `/api/v1`. Route dipisah per role: `/auth/*`, `/me/*`, `/student/*`, `/lecturer/*`.
+- Prefix: `/api/v1`. Route dipisah per role: `/auth/*`, `/me/*`, `/student/*`, `/lecturer/*`, `/admin/*`.
 - Sukses: `{ "data": ... }`
 - Gagal: `{ "error": { "code": "UPPER_SNAKE", "message": "pesan untuk manusia", "details": [...] } }`
 - Kode status: 400 validasi, 401 tidak terautentikasi/token tidak valid, 403 role salah atau data bukan miliknya (atau 404 untuk menyembunyikan keberadaan data), 404 tidak ditemukan, 409 konflik, 413 file terlalu besar, 500 error server (pesan generik, detail hanya di log).
@@ -90,7 +91,7 @@ Rancangan tiap layar: `docs/ui-screens.md`.
 - Empty state contoh: "Tidak ada tugas untuk saat ini."
 
 ## 9. Out of Scope
-Registrasi mandiri, KRS, pembayaran UKT, chat, dashboard/akun admin di aplikasi, mode offline, hitung IPK/nilai otomatis, pemilihan mata kuliah oleh mahasiswa, Dark Mode, notifikasi push, penilaian tugas.
+Registrasi mandiri, KRS, pembayaran UKT, chat, pembuatan akun admin di aplikasi, jadwal kuliah oleh admin, mode offline, hitung IPK/nilai otomatis, pemilihan mata kuliah oleh mahasiswa, Dark Mode, notifikasi push, penilaian tugas.
 
 ## 10. Perintah Umum
 ```bash
