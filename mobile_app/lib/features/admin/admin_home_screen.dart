@@ -5,9 +5,10 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/status_text.dart';
+import '../../core/widgets/list_group.dart';
+import '../../core/widgets/key_value.dart';
 import '../../core/widgets/error_state.dart';
-import '../../core/widgets/info_tile.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -65,34 +66,46 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   Widget _content() {
-    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()]);
+    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()]);
     if (error != null) return ErrorState(message: error!, onRetry: _load);
     final pending = summary['pendingResetRequests'] ?? 0;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AppCard(child: Column(children: [
-        Row(children: [
-          Expanded(child: InfoTile(label: 'Mahasiswa', value: '${summary['students'] ?? 0}', icon: Icons.school_rounded)),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: InfoTile(label: 'Dosen', value: '${summary['lecturers'] ?? 0}', icon: Icons.person_rounded)),
-        ]),
-        const SizedBox(height: AppSpacing.lg),
-        Row(children: [
-          Expanded(child: InfoTile(label: 'Prodi', value: '${summary['studyPrograms'] ?? 0}', icon: Icons.account_balance_rounded)),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: InfoTile(label: 'Mata kuliah', value: '${summary['courses'] ?? 0}', icon: Icons.menu_book_rounded)),
-        ]),
-      ])),
-      const SizedBox(height: AppSpacing.xl),
-      const SectionHeader(title: 'Aksi cepat'),
-      AdminMenuCard(icon: Icons.person_add_alt_1_rounded, title: 'Tambah mahasiswa', onTap: () => _open('/admin/students/new')),
-      AdminMenuCard(icon: Icons.person_add_rounded, title: 'Tambah dosen', onTap: () => _open('/admin/lecturers/new')),
-      AdminMenuCard(
-        icon: Icons.lock_reset_rounded,
-        title: 'Permintaan reset password',
-        subtitle: pending == 0 ? 'Tidak ada yang menunggu' : '$pending menunggu',
-        onTap: () => _open('/admin/reset-requests'),
-      ),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Ringkasan sebagai angka besar tipografis 2 × 2, tanpa ikon dan kartu.
+        KeyValueRow(
+          children: [
+            KeyValue(label: 'Mahasiswa', value: '${summary['students'] ?? 0}', large: true),
+            KeyValue(label: 'Dosen', value: '${summary['lecturers'] ?? 0}', large: true),
+          ],
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.s16),
+          child: Divider(),
+        ),
+        KeyValueRow(
+          children: [
+            KeyValue(label: 'Prodi', value: '${summary['studyPrograms'] ?? 0}', large: true),
+            KeyValue(label: 'Mata kuliah', value: '${summary['courses'] ?? 0}', large: true),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.section),
+        const SectionHeader(title: 'Aksi cepat'),
+        ListGroup(
+          children: [
+            AdminMenuCard(icon: Icons.person_add_alt_1_outlined, title: 'Tambah mahasiswa', onTap: () => _open('/admin/students/new')),
+            AdminMenuCard(icon: Icons.person_add_outlined, title: 'Tambah dosen', onTap: () => _open('/admin/lecturers/new')),
+            ListRow(
+              leading: const Icon(Icons.lock_reset_rounded),
+              title: Text('Permintaan reset password', style: AppText.bodyMedium),
+              // Ada yang menunggu: teks amber berikon; kosong: teks sekunder biasa.
+              subtitle: pending == 0 ? const Text('Tidak ada yang menunggu') : StatusText(text: '$pending menunggu', icon: Icons.schedule_rounded, color: AppColors.amber),
+              onTap: () => _open('/admin/reset-requests'),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   @override
@@ -104,17 +117,24 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.xxl),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s32),
             children: [
-              Row(children: [
-                ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${greeting(DateTime.now())},', style: AppText.support),
-                  Text(user['name']?.toString() ?? '-', style: AppText.pageHeading, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ])),
-              ]),
-              const SizedBox(height: AppSpacing.xl),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${greeting(DateTime.now())},', style: AppText.caption),
+                        Text(user['name']?.toString() ?? '-', style: AppText.display, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.s12),
+                  ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 40),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s24),
               _content(),
             ],
           ),

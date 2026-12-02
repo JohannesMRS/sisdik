@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -73,7 +73,7 @@ class _UserListScreenState extends State<UserListScreen> {
   }
 
   Widget _list() {
-    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()]);
+    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()]);
     if (error != null) return ErrorState(message: error!, onRetry: _load);
     if (users.isEmpty) {
       return EmptyState(
@@ -82,55 +82,46 @@ class _UserListScreenState extends State<UserListScreen> {
         description: query.isEmpty ? 'Tekan Tambah untuk membuat akun.' : 'Coba kata kunci lain.',
       );
     }
-    return Column(children: [
-      for (final item in users)
-        Builder(builder: (_) {
-          final user = Map<String, dynamic>.from(item);
-          final active = user['isActive'] != false;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Opacity(
-              opacity: active ? 1 : 0.55,
-              child: AppCard(
+    // Akun nonaktif tetap bisa dibuka: tidak diredupkan, cukup ditandai status "Nonaktif".
+    return ListGroup(
+      children: [
+        for (final item in users)
+          Builder(
+            builder: (_) {
+              final user = Map<String, dynamic>.from(item);
+              final active = user['isActive'] != false;
+              return ListRow(
                 onTap: () => _open('$basePath/${user['id']}'),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user['name']?.toString() ?? '-', style: AppText.cardHeading),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(_subtitle(user), style: AppText.support),
-                  if (!active) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    const StatusText(text: 'Nonaktif', icon: Icons.block_rounded, color: AppColors.error),
+                title: Text(user['name']?.toString() ?? '-'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_subtitle(user), style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    if (!active) ...[const SizedBox(height: AppSpacing.s4), const StatusText(text: 'Nonaktif', icon: Icons.block_rounded, color: AppColors.danger)],
                   ],
-                ]),
-              ),
-            ),
-          );
-        }),
-    ]);
+                ),
+              );
+            },
+          ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isStudent ? 'Mahasiswa' : 'Dosen')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => _open('$basePath/new'),
-      icon: const Icon(Icons.add_rounded),
-      label: const Text('Tambah'),
-    ),
+    floatingActionButton: FloatingActionButton.extended(onPressed: () => _open('$basePath/new'), icon: const Icon(Icons.add_rounded), label: const Text('Tambah')),
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 96),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, 96),
         children: [
           TextField(
             onChanged: _onSearch,
             style: AppText.body,
-            decoration: InputDecoration(
-              hintText: isStudent ? 'Cari nama atau NIM' : 'Cari nama atau NIP',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20, color: AppColors.textSecondary),
-            ),
+            decoration: InputDecoration(hintText: isStudent ? 'Cari nama atau NIM' : 'Cari nama atau NIP', prefixIcon: const Icon(Icons.search_rounded, size: 20)),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.s16),
           _list(),
         ],
       ),

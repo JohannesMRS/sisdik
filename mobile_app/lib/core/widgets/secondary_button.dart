@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Tombol sekunder bergaris; `destructive` untuk aksi berbahaya (hapus).
+/// Tombol sekunder bergaris; `destructive` untuk aksi berbahaya (hapus, keluar).
+/// Label boleh dua baris agar teks panjang tidak terpotong di layar sempit.
 class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -12,21 +13,22 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? AppColors.error : AppColors.primary;
-    return SizedBox(
-      height: 48,
-      width: double.infinity,
+    final color = destructive ? AppColors.danger : AppColors.ink;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          side: BorderSide(color: destructive ? AppColors.error.withValues(alpha: 0.4) : AppColors.border),
+          disabledForegroundColor: AppColors.inkDisabled,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+          side: BorderSide(color: onPressed == null ? AppColors.hairline : (destructive ? AppColors.danger : AppColors.outline)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+            if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: AppSpacing.s8)],
+            Flexible(child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis)),
           ],
         ),
       ),

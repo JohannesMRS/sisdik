@@ -12,10 +12,14 @@ class StatusText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(icon, size: 16, color: color),
-      const SizedBox(width: AppSpacing.xs),
-      Flexible(child: Text(text, style: AppText.support.copyWith(color: color, fontWeight: FontWeight.w500))),
+      Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: ExcludeSemantics(child: Icon(icon, size: 16, color: color)),
+      ),
+      const SizedBox(width: AppSpacing.s4),
+      Flexible(child: Text(text, style: AppText.caption.copyWith(color: color, fontWeight: FontWeight.w500))),
     ],
   );
 }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/assignment_row.dart';
+import '../../core/widgets/key_value.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -11,7 +13,6 @@ import '../../providers/auth_provider.dart';
 import '../../core/widgets/status_text.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/profile_avatar.dart';
-import '../../core/widgets/info_tile.dart';
 import '../../core/widgets/fade_slide_in.dart';
 import 'package:provider/provider.dart';
 import '../../services/lecturer_service.dart';
@@ -63,39 +64,30 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
   }
 
   Widget _assignments() {
-    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()]);
+    if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()]);
     if (error != null) return ErrorState(message: error!, onRetry: _load);
     if (assignments.isEmpty) {
       return const EmptyState(icon: Icons.post_add_rounded, title: 'Belum ada tugas yang dibuat.', description: 'Buat tugas dari mata kuliah yang Anda ampu.');
     }
-    return Column(children: [
+    // Satu grup untuk semua tugas; jumlah pengumpulan sebagai meta netral.
+    return ListGroup(children: [
       for (final (index, item) in assignments.indexed)
         Builder(builder: (_) {
           final row = Map<String, dynamic>.from(item);
-          return Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: FadeSlideIn(
-              delay: (index * 0.1).clamp(0, 0.5),
-              child: AppCard(
-                onTap: () async {
-                  // Muat ulang setelah kembali: tugas bisa diubah atau dihapus di layar pengumpulan.
-                  await context.push('/lecturer/submissions/${row['id']}');
-                  if (mounted) await _load();
-                },
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${row['courseCode']} · ${row['courseName']}', style: AppText.support.copyWith(color: AppColors.primary, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(row['title']?.toString() ?? '', style: AppText.cardHeading),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(children: [
-                    const Icon(Icons.schedule_rounded, size: 16, color: AppColors.textSecondary),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(child: Text('Deadline: ${formatDateTime(parseDeadline(row['deadline']))}', style: AppText.support)),
-                  ]),
-                  const SizedBox(height: AppSpacing.sm),
-                  StatusText(text: '${row['submissionCount']} pengumpulan', icon: Icons.assignment_turned_in_rounded, color: AppColors.primary),
-                ]),
-              ),
+          final deadline = parseDeadline(row['deadline']);
+          return FadeSlideIn(
+            delay: (index * 0.1).clamp(0, 0.5),
+            child: AssignmentRow(
+              onTap: () async {
+                // Muat ulang setelah kembali: tugas bisa diubah atau dihapus di layar pengumpulan.
+                await context.push('/lecturer/submissions/${row['id']}');
+                if (mounted) await _load();
+              },
+              courseLabel: '${row['courseCode']} · ${row['courseName']}',
+              title: row['title']?.toString() ?? '',
+              deadline: deadline,
+              deadlineLabel: 'Deadline: ${formatDateTime(deadline)}',
+              footer: StatusText(text: '${row['submissionCount']} pengumpulan', icon: Icons.assignment_turned_in_outlined, color: AppColors.inkMuted),
             ),
           );
         }),
@@ -111,23 +103,23 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.xxl),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s32),
             children: [
               Row(children: [
-                ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
-                const SizedBox(width: AppSpacing.md),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${greeting(DateTime.now())},', style: AppText.support),
-                  Text(user['name']?.toString() ?? '-', style: AppText.pageHeading, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text('${greeting(DateTime.now())},', style: AppText.caption),
+                  Text(user['name']?.toString() ?? '-', style: AppText.display, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ])),
+                const SizedBox(width: AppSpacing.s12),
+                ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 40),
               ]),
-              const SizedBox(height: AppSpacing.xl),
-              AppCard(child: Row(children: [
-                Expanded(child: InfoTile(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), icon: Icons.badge_rounded)),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: InfoTile(label: 'Mata kuliah diampu', value: courseCount?.toString() ?? '-', icon: Icons.menu_book_rounded)),
-              ])),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.s24),
+              // NIP 18 digit butuh kolom lebih lebar agar tidak terpotong.
+              KeyValueRow(flex: const [3, 2], children: [
+                KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
+                KeyValue(label: 'Mata kuliah diampu', value: courseCount?.toString() ?? '-', isData: true),
+              ]),
+              const SizedBox(height: AppSpacing.section),
               const SectionHeader(title: 'Tugas yang Anda buat'),
               _assignments(),
             ],

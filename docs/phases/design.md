@@ -1,5 +1,7 @@
 # SISDIK — ACADEMIC BLUE DESIGN CONCEPT
 
+> **Digantikan (2026-12-02).** Konsep ini sudah tidak berlaku untuk tampilan aplikasi. Rujukan visual yang berlaku: [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) (Design System v2), dengan token di `mobile_app/lib/core/theme/app_theme.dart`. Dokumen ini disimpan sebagai arsip keputusan.
+
 ## 1. Design Direction
 
 SISDIK (Sistem Informasi Akademik) akan menggunakan **Academic Blue** sebagai identitas visual utama dengan pendekatan Modern Minimalism yang dipadukan dengan Swiss Design.

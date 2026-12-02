@@ -15,9 +15,9 @@ import '../services/student_service.dart';
 
 /// Tab admin: Home · Kelola · Profil.
 const adminNavDestinations = [
-  NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
-  NavigationDestination(icon: Icon(Icons.dashboard_rounded), label: 'Kelola'),
-  NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Profil'),
+  NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+  NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard_rounded), label: 'Kelola'),
+  NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profil'),
 ];
 
 class MainShellScreen extends StatefulWidget {

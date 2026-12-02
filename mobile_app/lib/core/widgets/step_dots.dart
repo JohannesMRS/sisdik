@@ -23,7 +23,7 @@ class StepDots extends StatelessWidget {
               width: index == current ? 22 : 8,
               height: 8,
               decoration: BoxDecoration(
-                color: index <= current ? AppColors.primary : AppColors.border,
+                color: index <= current ? AppColors.navy : AppColors.hairline,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),

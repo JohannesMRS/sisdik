@@ -69,6 +69,10 @@ void main() {
   });
 
   testWidgets('Checklist: tanda Umum/Prodi lain, MK terkunci, dan total SKS', (tester) async {
+    // Layar ponsel tinggi agar seluruh form terbangun (ListView hanya membangun item dekat area terlihat).
+    tester.view.physicalSize = const Size(412, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app(screen(FakeAdminService())));
     await tester.pump(const Duration(milliseconds: 100));
     for (final label in ['1', '2', '3', '4', '5', '6', '7', '8']) {

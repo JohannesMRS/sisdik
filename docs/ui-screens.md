@@ -62,15 +62,15 @@ Urutan prioritas jika ada konflik: `docs/prd-addendum.md` > `docs/requirements.m
 ## Mahasiswa — Phase 3
 
 Aturan bersama:
-- Light mode, Background `#F8FAFC`, Surface `#FFFFFF`, teks `#0F172A`, sekunder `#64748B`, accent `#2563EB`.
-- Tidak memakai badge. Status ditampilkan sebagai teks.
+- Light mode; warna, font, dan spasi memakai token Design System v2 (`docs/context.md` §8, `docs/DESIGN_SYSTEM.md`), bukan hex mentah.
+- Tidak memakai badge. Status ditampilkan sebagai ikon + teks berwarna (tidak hanya warna).
 - Setiap data API memakai skeleton saat loading, tombol "Coba lagi" pada error, dan empty state yang relevan.
 
 ### S1 — Home
 Urutan komponen:
 1. AppBar berjudul `Home`.
 2. Daftar kartu tugas maksimal sesuai respons API.
-3. Setiap kartu menampilkan kode/nama MK, judul tugas, deskripsi singkat, deadline, dan status teks.
+3. Setiap kartu menampilkan kode/nama MK, judul tugas, deadline, dan status teks (deskripsi hanya di S4, sejak Design System v2).
 4. Ketuk kartu membuka S4 Detail Tugas.
 - Loading: skeleton kartu.
 - Error: `Terjadi kesalahan. Coba lagi.` beserta tombol `Coba lagi`.
@@ -216,41 +216,41 @@ Urutan komponen L5B Profile:
 4. Foto sementara dihapus setelah dibaca; lima sampel dikirim bersama untuk melatih template lokal, bukan disimpan sebagai foto.
 5. Setelah semua sampel diproses, backend mengirim status enrollemen ke profil.
 6. Tombol `Masuk dengan wajah` pada login tersedia untuk akun yang sudah memiliki enrollment. Login dua langkah (liveness): `Langkah 1 dari 2` — `Lihat lurus ke kamera` (tombol `Ambil Foto Lurus`); setelah itu aplikasi meminta tantangan ke server lalu `Langkah 2 dari 2` — `Toleh sedikit ke KIRI Anda` / `Toleh sedikit ke KANAN Anda` (tombol `Ambil Foto Menoleh`). Teks bantu: `Cek keaslian: ikuti arahan dengan gerakan kecil dalam 60 detik.` Bila gagal (wajah tidak cocok, arah salah, waktu habis), tampilkan pesan merah, kembali ke langkah 1 dengan tantangan baru; password tetap tersedia.
-7. Saat offline (`GET /auth/face/status` → `available: false` atau gagal jaringan), tombol `Masuk dengan Wajah (Tanpa Password — Demo Lokal)` di layar login disembunyikan dan login password tetap normal.
+7. Saat offline (`GET /auth/face/status` → `available: false` atau gagal jaringan), tombol kamera `Masuk dengan Wajah` di layar login disembunyikan dan login password tetap normal.
 8. Pesan jelas menyatakan bahwa Face ini adalah MVP lokal, bukan Face Unlock bawaan Android.
 
-## Redesign Academic Blue (2026-12-02)
-Rujukan visual: `docs/phases/design.md`; keputusan & rencana: `docs/superpowers/specs/2026-12-02-redesign-academic-blue-design.md`. Bagian ini **mengatur tata letak dan gaya**; teks fungsional, state (skeleton/error/empty), dan alur pada bagian S/L/B di atas tetap berlaku.
+## Gaya Visual — Design System v2 (2026-12-02)
+Rujukan: `docs/DESIGN_SYSTEM.md` (token & komponen) dan `docs/UI_AUDIT.md` (perubahan per layar). Bagian ini **mengatur tata letak dan gaya**; teks fungsional, state (skeleton/error/empty), urutan komponen, dan alur pada bagian S/L/B/A tetap berlaku.
 
-- **Umum:** AppBar polos di atas latar `#F8FAFC`; konten dalam `AppCard` (radius 16, garis `#E2E8F0`, shadow tipis); judul bagian `SectionHeader`; info akademik `InfoTile` (ikon dalam kotak biru muda + label kecil + nilai); status `StatusText`/`AssignmentStatus` berikon (Sudah dikumpulkan ✓ hijau, Lewat deadline merah, Belum dikumpulkan kuning). Tarik-untuk-muat-ulang di daftar. Transisi halaman fade+geser.
-- **Login:** `LoginIllustration` (buku terbuka, halaman berbalik, toga melayang, titik berkelip) → `SISDIK` (Manrope 28 biru) + `Sistem Informasi Akademik` → judul `Masuk ke akun Anda` + `Gunakan NIM (mahasiswa) atau NIP (dosen).` → field NIM/NIP (ikon badge) & Password (ikon gembok, mata) → `Lupa password?` rata kanan → error berikon → `Masuk` → pemisah `atau` → tombol wajah (bila tersedia). Logo & form muncul bertahap. Tidak overflow di 360×640 dengan teks 1.3×.
-- **Splash:** ikon toga dalam kotak biru, `SISDIK`, tagline, indikator loading. **Sesi Berakhir:** empty state berikon timer di balik dialog. **Lupa Password:** ikon kunci, judul `Reset password`, field, tombol; sukses = empty state `Permintaan tercatat`.
-- **Ganti Password:** kartu info biru muda berikon perisai, tiga field berikon, judul `Aturan password` + lima aturan berikon (`check_circle` hijau / lingkaran abu-abu).
+- **Umum:** latar `paper` hangat; halaman utama tanpa AppBar berwarna, judul halaman detail di AppBar (Crimson Pro 22). Item sejenis dalam satu `ListGroup` (radius 12, garis tipis, tanpa shadow), bukan satu kartu per item. Identitas akademik dengan `KeyValue`/`KeyValueRow` (label kecil + nilai, tanpa ikon; NIM/NIP/kode/IPK/jam memakai font mono). Status `StatusText`/`AssignmentStatus`: `Sudah dikumpulkan` ✓ hijau (ikon terisi), `Lewat deadline` merah, selain itu amber (ikon outline). Tarik-untuk-muat-ulang di daftar. Satu tombol utama (navy) per layar; aksi destruktif bergaris merah dan terpisah.
+- **Login:** `LoginIllustration` (navy + aksen amber, tinggi 120, berhenti saat *reduce motion*) → `SISDIK` (wordmark Crimson Pro, warna tinta) + `Sistem Informasi Akademik` → `Masuk ke akun Anda` + `Gunakan NIM (mahasiswa) atau NIP (dosen).` → field NIM/NIP (mono, tanpa ikon depan) & Password (ikon mata) → `Lupa password?` rata kanan → error berikon → `Masuk` → pemisah `atau` → tombol wajah (bila tersedia; label boleh dua baris). Tidak overflow di 360×640 dengan teks 1.3×.
+- **Splash:** wordmark `SISDIK` + tagline + garis progres tipis. **Sesi Berakhir:** empty state berikon timer di balik dialog. **Lupa Password:** judul `Reset password` (heading), deskripsi, field NIM/NIP mono, tombol; sukses = empty state `Permintaan tercatat`.
+- **Ganti Password:** baris pemberitahuan navy muda berikon perisai (tanpa kartu), tiga field, `Aturan password` + lima aturan berikon (`check_circle` hijau / lingkaran abu-abu).
 - **Data profil di Dashboard:** setiap Dashboard (mahasiswa/dosen) dibuka atau ditarik untuk refresh, aplikasi memuat ulang `GET /me` dan memperbarui data pengguna, sehingga IPK/prodi yang diubah admin tampil tanpa login ulang; Profil juga menyinkronkan data yang sama. Gagal memuat profil tidak menampilkan error (data terakhir tetap tampil).
-- **Dashboard mahasiswa (S1):** avatar 48 + `Selamat pagi/siang/sore/malam,` + nama → kartu info NIM, Program studi (`-` bila kosong), IPK → `Tugas terbaru` → kartu tugas (kode·MK biru kecil, judul, deskripsi 2 baris, deadline berikon jam, status).
-- **Mata Kuliah (S2):** per semester `Semester N` + tahun akademik, satu kartu berisi daftar MK (ikon buku, nama utama, `kode · SKS` sekunder, panah).
-- **Detail MK (S3/L3):** kartu kepala biru muda (kode, nama, dosen/SKS/semester), `Jadwal` (kartu berikon kalender, `Senin · 08:00–09:40 · A101`), `Tugas` (kartu: judul, deadline, status/jumlah pengumpulan). Dosen: aksi `Buat Tugas` di kanan judul dan tombol di bawah.
-- **Detail Tugas (S4):** kode·MK, judul besar, kartu deadline + status + deskripsi, `Kumpulkan Tugas` (format & batas, file terpilih + ukuran, error, progres, `Pilih File`/`Ganti File`, `Kirim`), `Riwayat Pengumpulan` (nama file, ukuran KB/MB, waktu, `Versi terbaru`).
-- **Profil (S5/L5):** foto 96 dengan tombol kamera + `Ganti foto` (bottom sheet `Ambil foto` / `Pilih dari galeri` / `Hapus foto` bila ada; hapus dengan konfirmasi), nama, peran → kartu NIM/Program studi/IPK (dosen: NIP) → `Keamanan` (Ganti Password, Biometric + switch) → kartu Face (status berikon) → `Riwayat Perubahan Password` (label: Ganti password awal / Ganti password / Reset oleh admin) → `Keluar` merah.
-- **Dashboard dosen (L1):** avatar + sapaan + nama → kartu NIP & `Mata kuliah diampu` → `Tugas yang Anda buat` (kartu + `N pengumpulan` berikon).
-- **Pengumpulan (L4):** kode·MK, judul, kartu deadline, tombol `Ubah` / `Hapus` (merah), `Mahasiswa mengumpulkan (N)`, kartu per mahasiswa (avatar inisial — foto tidak ditampilkan ke dosen, nama, NIM · waktu, nama file, `Versi terbaru`, ikon unduh).
-- **Form Tugas:** field Judul/Deskripsi berikon + petunjuk, kartu `Deadline` berikon kalender, `Simpan`.
-- **Face kamera (B3):** `StepDots` + `Langkah X dari Y`, instruksi besar, petunjuk, preview kamera radius 16 dengan bingkai oval panduan, error berikon, tombol berikon kamera.
-- **Bottom Navigation:** `Home`, `Courses`, `Profile` dengan ikon rounded dan indikator biru muda.
+- **Dashboard mahasiswa (S1):** `Selamat pagi/siang/sore/malam,` + nama (Crimson Pro 28), avatar 40 di kanan → satu baris NIM │ Program studi (`-` bila kosong) │ IPK → `Tugas terbaru` → satu grup `AssignmentRow`: kolom tanggal deadline (tanggal, bulan, jam; amber bila < 24 jam dan belum dikumpulkan), `kode · MK`, judul, status. Deskripsi tugas hanya di Detail Tugas.
+- **Mata Kuliah (S2):** per semester `Semester N` + tahun akademik, satu grup berisi MK (nama utama, `kode · SKS` mono sekunder, chevron).
+- **Detail MK (S3/L3):** kepala tanpa latar (kode mono, nama Crimson Pro 22, dosen/SKS/semester) → `Jadwal` (satu grup, `Senin · 08:00–09:40 · A101`) → `Tugas` (satu grup `AssignmentRow`; S3 menampilkan tanggal tanpa jam). Dosen: aksi `Buat Tugas` di kanan judul dan tombol utama di bawah; jumlah pengumpulan sebagai meta abu-abu.
+- **Detail Tugas (S4):** kode·MK, judul, status, `Deadline` (mono), deskripsi sebagai teks baca → `Kumpulkan Tugas` (satu kartu: format & batas, file terpilih + ukuran, error, progres, `Pilih File`/`Ganti File`, `Kirim`) → `Riwayat Pengumpulan` (satu grup: nama file, ukuran · waktu, `Versi terbaru` hijau).
+- **Profil (S5/L5):** foto 80 rata kiri (ketuk = ganti foto) + nama + peran + `Ganti foto` (bottom sheet `Ambil foto` / `Pilih dari galeri` / `Hapus foto` bila ada; hapus dengan konfirmasi) → NIM │ Program studi │ IPK (dosen/admin: NIP/ID Admin) → `Keamanan`: satu grup berisi Ganti Password, Biometric + switch, dan Face (status berikon, aksi sejajar teks) → `Riwayat Perubahan Password` (satu grup; label: Ganti password awal / Ganti password / Reset oleh admin; waktu mono) → `Keluar` bergaris merah.
+- **Dashboard dosen (L1):** sapaan + nama + avatar → NIP │ `Mata kuliah diampu` → `Tugas yang Anda buat` (satu grup `AssignmentRow` + `N pengumpulan`).
+- **Pengumpulan (L4):** kode·MK, judul, `Deadline`, tombol `Ubah` / `Hapus` (merah), `Mahasiswa mengumpulkan (N)`, satu grup per mahasiswa (avatar inisial 32 — foto tidak ditampilkan ke dosen, nama, `NIM … ·` waktu, nama file, `Versi terbaru` hijau, ikon unduh abu-abu).
+- **Form Tugas:** field Judul/Deskripsi + petunjuk, `Deadline` sebagai field baca-saja bergaya input (ikon kalender di kanan, nilai mono), `Simpan`; mode ubah memuat dengan skeleton bentuk form.
+- **Face kamera (B3):** `StepDots` + `Langkah X dari Y`, instruksi besar, petunjuk, preview kamera radius 16 dengan bingkai oval navy, error berikon, tombol berikon kamera.
+- **Bottom Navigation:** `Home`, `Courses`, `Profile` (admin: `Home`, `Kelola`, `Profil`); tanpa indikator pil; tab aktif ikon terisi + label navy tebal, tidak aktif ikon outline abu-abu.
 
 ## Admin / Staf Akademik (2026-12-02)
 Rujukan: `docs/superpowers/specs/2026-12-02-admin-role-design.md` (mockup disetujui). Gaya sama dengan bagian Redesign. Semua layar punya skeleton, error (`Coba lagi`), dan empty state.
 
 - **Navigasi admin:** bottom navigation `Home` · `Kelola` · `Profil` (ikon `home_rounded`, `dashboard_rounded`, `person_rounded`). Rute `/admin/*` hanya untuk admin; admin tidak bisa membuka rute mahasiswa/dosen.
-- **A1 Home:** avatar + sapaan + nama → kartu jumlah `Mahasiswa`, `Dosen`, `Prodi`, `Mata kuliah` (akun aktif) → `Aksi cepat`: `Tambah mahasiswa`, `Tambah dosen`, `Permintaan reset password` (`N menunggu` / `Tidak ada yang menunggu`).
-- **A2 Kelola:** grid 2×2 kartu `Mahasiswa` (`N aktif`), `Dosen` (`N aktif`), `Prodi` (`N prodi`), `Mata Kuliah` (`N MK`).
-- **A3 Daftar Mahasiswa/Dosen:** kolom cari (`Cari nama atau NIM/NIP`, jeda 300 ms), kartu per akun: nama + `NIM · kode prodi · IPK 3.50` (dosen: `NIP · N MK`); akun nonaktif pudar + `Nonaktif` merah; tombol mengambang `Tambah`.
+- **A1 Home:** avatar + sapaan + nama → angka besar 2 × 2 tanpa kartu/ikon `Mahasiswa`, `Dosen`, `Prodi`, `Mata kuliah` (akun aktif) → `Aksi cepat`: `Tambah mahasiswa`, `Tambah dosen`, `Permintaan reset password` (`N menunggu` amber berikon / `Tidak ada yang menunggu`), satu grup.
+- **A2 Kelola:** satu grup baris `Mahasiswa` (`N aktif`), `Dosen` (`N aktif`), `Prodi` (`N prodi`), `Mata Kuliah` (`N MK`), jumlah di kanan + chevron.
+- **A3 Daftar Mahasiswa/Dosen:** kolom cari (`Cari nama atau NIM/NIP`, jeda 300 ms), satu grup akun: nama + `NIM · kode prodi · IPK 3.50` (dosen: `NIP · N MK`); akun nonaktif tidak dipudarkan, ditandai `Nonaktif` merah berikon; tombol mengambang `Tambah`.
 - **A4 Form Mahasiswa:** `Nama lengkap`, `NIM`, `Program studi` (dropdown), `IPK` (koma diterima, `IPK harus angka 0.00–4.00.`), catatan `Password awal = NIM…`, `Simpan`. Galat wajib: `Nama wajib diisi.`, `NIM wajib diisi.`, `Program studi wajib dipilih.`; pesan 409 server tampil merah di atas tombol. Sukses tambah: dialog `Akun dibuat. Password awal = NIM.` **Form Dosen:** `Nama lengkap`, `NIP`; `Akun dibuat. Password awal = NIP.`
-- **A5 Detail Mahasiswa:** kartu nama + `NIM · prodi · IPK · Aktif/Nonaktif` → `Mata kuliah` + aksi `Atur semester` → kartu per semester `Semester N` + `tahun akademik · N MK · X SKS` (ketuk = atur semester itu) → `Akun`: `Edit data`, `Reset password` (konfirmasi; `Password direset ke NIM.`), `Nonaktifkan akun` merah (konfirmasi) / `Aktifkan akun`. **Detail Dosen:** sama, dengan daftar `Mata kuliah diampu`.
+- **A5 Detail Mahasiswa:** nama (Crimson Pro 22) + `NIM · prodi · IPK · Aktif/Nonaktif` → `Mata kuliah` + aksi `Atur semester` → satu grup semester `Semester N` + `tahun akademik · N MK · X SKS` (ketuk = atur semester itu) → `Akun`: grup `Edit data`, `Reset password` (konfirmasi; `Password direset ke NIM.`), lalu terpisah `Nonaktifkan akun` merah (konfirmasi) / `Aktifkan akun`. **Detail Dosen:** sama, dengan daftar `Mata kuliah diampu`.
 - **A6 Atur Mata Kuliah:** chip semester `1`–`8`, dropdown `Tahun akademik` (Ganjil/Genap tahun berjalan ±1 + nilai tersimpan), daftar centang (nama, `kode · SKS`, tag `Umum` / `Prodi lain`, ikon gembok bila sudah ada pengumpulan sehingga tidak bisa dilepas), tombol `Simpan (N MK · X SKS)`. Semester yang belum diatur: semua MK prodi + Umum tercentang. Pesan 409 tampil di atas tombol.
-- **A7 Prodi:** daftar kartu (kode biru, nama, `N mahasiswa · N MK`, ikon hapus) + `Tambah`; form `Kode` + `Nama program studi`.
-- **A8 Mata Kuliah:** filter chip `Semua`/`1`–`8` + dropdown prodi; kartu `nama` + `kode · SKS · Semester · prodi/Umum`. Form: `Kode`, `Nama`, `SKS` (1–6), `Semester` (1–8), `Program studi` (`Umum (semua prodi)` pertama); bila terkunci: `Semester dan prodi terkunci karena MK sudah dipakai.` Detail: kartu info, `Dosen pengampu` + `Tambah` (bottom sheet dosen aktif yang belum mengampu) + ✕ lepas (konfirmasi), `Edit mata kuliah`, `Hapus mata kuliah` merah (`Tidak bisa dihapus bila sudah ada tugas.`).
-- **A9 Permintaan Reset Password:** kartu nama + `identifier · Mahasiswa/Dosen · waktu`; ketuk membuka detail akun; kosong: `Tidak ada permintaan reset password.`
+- **A7 Prodi:** satu grup (kode mono abu-abu, nama, `N mahasiswa · N MK`, ikon hapus) + `Tambah`; form `Kode` + `Nama program studi`.
+- **A8 Mata Kuliah:** filter chip `Semua`/`1`–`8` + dropdown prodi; satu grup `nama` + `kode · SKS · Semester · prodi/Umum`. Form: `Kode`, `Nama`, `SKS` (1–6), `Semester` (1–8), `Program studi` (`Umum (semua prodi)` pertama); bila terkunci: `Semester dan prodi terkunci karena MK sudah dipakai.` Detail: nama + meta, `Dosen pengampu` + `Tambah` (bottom sheet dosen aktif yang belum mengampu) + ikon lepas-orang merah (tooltip `Lepas dosen`, konfirmasi), `Edit mata kuliah`, `Hapus mata kuliah` merah (`Tidak bisa dihapus bila sudah ada tugas.`).
+- **A9 Permintaan Reset Password:** satu grup: nama + `identifier · Mahasiswa/Dosen · waktu`; ketuk membuka detail akun; kosong: `Tidak ada permintaan reset password.`
 - **Profil admin:** sama dengan Profil dosen, peran `Admin`, label `ID Admin`.
 
 ## Format dan Validasi Bersama (Phase 6)

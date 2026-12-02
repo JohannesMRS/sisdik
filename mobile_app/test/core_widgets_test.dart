@@ -13,20 +13,29 @@ Widget wrap(Widget child) => MaterialApp(
 );
 
 void main() {
-  test('token Academic Blue sesuai design.md', () {
-    expect(AppColors.primary, const Color(0xFF2563EB));
-    expect(AppColors.primaryDark, const Color(0xFF1E40AF));
-    expect(AppColors.primaryLight, const Color(0xFFDBEAFE));
-    expect(AppColors.success, const Color(0xFF16A34A));
-    expect(AppColors.warning, const Color(0xFFF59E0B));
-    expect(AppSpacing.lg, 16);
-    expect(AppRadius.card, 16);
-    expect(AppText.pageHeading.fontSize, 24);
-    expect(AppText.pageHeading.fontFamily, 'Manrope');
-    expect(AppText.body.fontFamily, 'IBMPlexSans');
+  test('token Design System v2 sesuai DESIGN_SYSTEM.md', () {
+    expect(AppColors.navy, const Color(0xFF1E3A5F));
+    expect(AppColors.paper, const Color(0xFFF6F5F1));
+    expect(AppColors.ink, const Color(0xFF1B1F24));
+    expect(AppColors.amber, const Color(0xFFB45309));
+    expect(AppColors.success, const Color(0xFF15803D));
+    expect(AppColors.danger, const Color(0xFFB42318));
+    expect(AppSpacing.s16, 16);
+    expect(AppSpacing.gutter, 20);
+    expect(AppRadius.lg, 12);
+    expect(AppText.display.fontSize, 28);
+    expect(AppText.display.fontFamily, 'CrimsonPro');
+    expect(AppText.body.fontSize, 16);
+    expect(AppText.body.fontFamily, 'AtkinsonNext');
+    expect(AppText.data.fontFamily, 'AtkinsonMono');
     expect(AppText.bodyMedium.fontWeight, FontWeight.w500);
-    // Alias lama tetap ada agar layar yang belum dirombak tidak rusak.
-    expect(AppTheme.accent, AppColors.primary);
+    // Tema memetakan token ke ColorScheme (tanpa warna turunan fromSeed).
+    final scheme = AppTheme.light.colorScheme;
+    expect(scheme.primary, AppColors.navy);
+    expect(scheme.secondary, AppColors.amber);
+    expect(scheme.error, AppColors.danger);
+    expect(scheme.outline, AppColors.outline);
+    expect(AppTheme.light.scaffoldBackgroundColor, AppColors.paper);
   });
 
   testWidgets('SectionHeader menampilkan judul dan aksi memanggil callback', (tester) async {
@@ -66,9 +75,9 @@ void main() {
     final dots = tester.widgetList<AnimatedContainer>(find.byType(AnimatedContainer)).toList();
     expect(dots, hasLength(5));
     Color colorOf(AnimatedContainer dot) => (dot.decoration! as BoxDecoration).color!;
-    expect(colorOf(dots[0]), AppColors.primary);
-    expect(colorOf(dots[2]), AppColors.primary);
-    expect(colorOf(dots[3]), AppColors.border);
+    expect(colorOf(dots[0]), AppColors.navy);
+    expect(colorOf(dots[2]), AppColors.navy);
+    expect(colorOf(dots[3]), AppColors.hairline);
     expect(find.bySemanticsLabel('Langkah 3 dari 5'), findsOneWidget);
   });
 }

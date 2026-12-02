@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// Ilustrasi login (pilihan B): buku terbuka dengan halaman berbalik, toga melayang, dan titik berkelip.
-/// Digambar sendiri dengan palet Academic Blue; satu AnimationController 3 detik berulang.
+/// Digambar sendiri dengan palet Design System v2 (navy + aksen amber); satu AnimationController 3 detik berulang.
+/// Bila pengguna meminta gerak dikurangi, ilustrasi berhenti di frame awal.
 class LoginIllustration extends StatefulWidget {
   final double height;
 
@@ -15,7 +16,19 @@ class LoginIllustration extends StatefulWidget {
 }
 
 class _LoginIllustrationState extends State<LoginIllustration> with SingleTickerProviderStateMixin {
-  late final AnimationController controller = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+  late final AnimationController controller = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      controller
+        ..stop()
+        ..value = 0;
+    } else if (!controller.isAnimating) {
+      controller.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -54,7 +67,7 @@ class _BookPainter extends CustomPainter {
     canvas.scale(scale);
 
     final outline = Paint()
-      ..color = AppColors.primary
+      ..color = AppColors.navy
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeJoin = StrokeJoin.round;
@@ -63,13 +76,13 @@ class _BookPainter extends CustomPainter {
     for (final (index, point) in const [Offset(20, 18), Offset(132, 12), Offset(140, 60)].indexed) {
       final phase = (t + index / 3) % 1;
       final opacity = 0.2 + 0.8 * (0.5 - 0.5 * math.cos(phase * 2 * math.pi));
-      canvas.drawCircle(point, index == 2 ? 2.5 : 3, Paint()..color = AppColors.primary.withValues(alpha: opacity));
+      canvas.drawCircle(point, index == 2 ? 2.5 : 3, Paint()..color = AppColors.amber.withValues(alpha: opacity));
     }
 
-    // Halaman kiri (biru muda) dan kanan (putih).
+    // Halaman kiri (navy muda) dan kanan (putih).
     final left = Path()..moveTo(15, 40)..lineTo(75, 50)..lineTo(75, 88)..lineTo(15, 78)..close();
     final right = Path()..moveTo(135, 40)..lineTo(75, 50)..lineTo(75, 88)..lineTo(135, 78)..close();
-    canvas.drawPath(left, Paint()..color = AppColors.primaryLight);
+    canvas.drawPath(left, Paint()..color = AppColors.navySoft);
     canvas.drawPath(left, outline);
     canvas.drawPath(right, Paint()..color = AppColors.surface);
     canvas.drawPath(right, outline);
@@ -80,8 +93,8 @@ class _BookPainter extends CustomPainter {
     canvas.translate(75, 0);
     canvas.scale(flip, 1);
     final page = Path()..moveTo(0, 50)..lineTo(52, 42)..lineTo(52, 79)..lineTo(0, 87)..close();
-    canvas.drawPath(page, Paint()..color = flip < 0 ? AppColors.primaryLight : AppColors.surface);
-    canvas.drawPath(page, Paint()..color = const Color(0xFF93C5FD)..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    canvas.drawPath(page, Paint()..color = flip < 0 ? AppColors.navySoft : AppColors.surface);
+    canvas.drawPath(page, Paint()..color = AppColors.navy.withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 1.5);
     canvas.restore();
 
     // Toga naik-turun 8 px dan miring ±4°.
@@ -91,10 +104,10 @@ class _BookPainter extends CustomPainter {
     canvas.rotate(wave * 4 * math.pi / 180 - 0.5 * math.pi / 180);
     canvas.translate(-75, -20);
     final board = Path()..moveTo(48, 20)..lineTo(75, 8)..lineTo(102, 20)..lineTo(75, 32)..close();
-    canvas.drawPath(board, Paint()..color = AppColors.primaryDark);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(62, 24, 26, 9), const Radius.circular(2)), Paint()..color = AppColors.primary);
-    canvas.drawLine(const Offset(102, 20), const Offset(102, 34), Paint()..color = AppColors.warning..strokeWidth = 2..strokeCap = StrokeCap.round);
-    canvas.drawCircle(const Offset(102, 35), 2, Paint()..color = AppColors.warning);
+    canvas.drawPath(board, Paint()..color = AppColors.navyPressed);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(62, 24, 26, 9), const Radius.circular(2)), Paint()..color = AppColors.navy);
+    canvas.drawLine(const Offset(102, 20), const Offset(102, 34), Paint()..color = AppColors.amber..strokeWidth = 2..strokeCap = StrokeCap.round);
+    canvas.drawCircle(const Offset(102, 35), 2, Paint()..color = AppColors.amber);
     canvas.restore();
   }
 

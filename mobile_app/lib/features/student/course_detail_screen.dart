@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/assignment_row.dart';
+import '../../core/widgets/key_value.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/info_tile.dart';
 import '../../core/widgets/assignment_status.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
@@ -38,7 +39,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   Widget build(BuildContext context) {
     Widget body;
     if (loading) {
-      body = const Padding(padding: EdgeInsets.all(AppSpacing.lg), child: SkeletonCard());
+      body = const Padding(padding: EdgeInsets.all(AppSpacing.gutter), child: SkeletonCard());
     } else if (error != null) {
       body = ErrorState(message: error!, onRetry: _load);
     } else {
@@ -47,56 +48,49 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
           children: [
-            AppCard(
-              color: AppColors.primaryLight,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(data!['code']?.toString() ?? '', style: AppText.support.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                const SizedBox(height: AppSpacing.xs),
-                Text(data!['name']?.toString() ?? '', style: AppText.pageHeading),
-                const SizedBox(height: AppSpacing.md),
-                InfoTile(label: 'Dosen', value: data!['lecturer']?.toString() ?? '-', icon: Icons.person_rounded),
-                const SizedBox(height: AppSpacing.md),
-                InfoTile(label: 'Beban & semester', value: '${data!['credits']} SKS · Semester ${data!['semester']}', icon: Icons.layers_rounded),
-              ]),
-            ),
-            const SizedBox(height: AppSpacing.xl),
+            // Kepala tipografis tanpa latar berwarna.
+            Text(data!['code']?.toString() ?? '', style: AppText.data.copyWith(color: AppColors.inkMuted)),
+            const SizedBox(height: AppSpacing.s4),
+            Text(data!['name']?.toString() ?? '', style: AppText.title),
+            const SizedBox(height: AppSpacing.s16),
+            KeyValueRow(flex: const [3, 2], children: [
+              KeyValue(label: 'Dosen', value: data!['lecturer']?.toString() ?? '-'),
+              KeyValue(label: 'Beban & semester', value: '${data!['credits']} SKS · Semester ${data!['semester']}'),
+            ]),
+            const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Jadwal'),
-            if (schedules.isEmpty) Text('Belum ada jadwal.', style: AppText.body.copyWith(color: AppColors.textSecondary)),
-            for (final item in schedules)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppCard(child: Row(children: [
-                  const Icon(Icons.event_rounded, color: AppColors.primary, size: 20),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: Text(formatSchedule(Map<String, dynamic>.from(item)), style: AppText.bodyMedium)),
-                ])),
-              ),
-            const SizedBox(height: AppSpacing.xl),
+            if (schedules.isEmpty)
+              Text('Belum ada jadwal.', style: AppText.body.copyWith(color: AppColors.inkMuted))
+            else
+              ListGroup(children: [
+                for (final item in schedules)
+                  ListRow(title: Text(formatSchedule(Map<String, dynamic>.from(item)), style: _scheduleStyle)),
+              ]),
+            const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Tugas'),
-            if (assignments.isEmpty) Text('Belum ada tugas.', style: AppText.body.copyWith(color: AppColors.textSecondary)),
-            for (final item in assignments)
-              Builder(builder: (_) {
-                final assignment = Map<String, dynamic>.from(item);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: AppCard(
-                    onTap: () => context.push('/assignments/${assignment['id']}'),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(assignment['title']?.toString() ?? '', style: AppText.cardHeading),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(children: [
-                        const Icon(Icons.schedule_rounded, size: 16, color: AppColors.textSecondary),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text('Deadline: ${formatDate(parseDeadline(assignment['deadline']))}', style: AppText.support),
-                      ]),
-                      const SizedBox(height: AppSpacing.sm),
-                      AssignmentStatus(status: assignment['status']?.toString()),
-                    ]),
-                  ),
-                );
-              }),
+            if (assignments.isEmpty)
+              Text('Belum ada tugas.', style: AppText.body.copyWith(color: AppColors.inkMuted))
+            else
+              ListGroup(children: [
+                for (final item in assignments)
+                  Builder(builder: (_) {
+                    final assignment = Map<String, dynamic>.from(item);
+                    final deadline = parseDeadline(assignment['deadline']);
+                    final status = assignment['status']?.toString();
+                    return AssignmentRow(
+                      onTap: () => context.push('/assignments/${assignment['id']}'),
+                      title: assignment['title']?.toString() ?? '',
+                      deadline: deadline,
+                      // Layar ini menampilkan tanggal deadline saja (keputusan audit §8 no. 1).
+                      deadlineLabel: 'Deadline: ${formatDate(deadline)}',
+                      showTime: false,
+                      urgent: AssignmentRow.isUrgent(deadline, status),
+                      footer: AssignmentStatus(status: status),
+                    );
+                  }),
+              ]),
           ],
         ),
       );
@@ -105,3 +99,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     return Scaffold(appBar: AppBar(title: const Text('Detail Mata Kuliah')), body: body);
   }
 }
+
+/// Baris jadwal: teks isi dengan angka tabular agar jam sejajar.
+const _scheduleStyle = TextStyle(
+  fontFamily: AppFonts.ui, fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w500, color: AppColors.ink,
+  fontFeatures: [FontFeature.tabularFigures()],
+);

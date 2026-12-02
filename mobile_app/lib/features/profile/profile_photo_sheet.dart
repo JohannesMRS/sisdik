@@ -30,10 +30,11 @@ class ProfilePhotoSheet {
   }
 
   static Widget _option(BuildContext context, IconData icon, String label, Future<void> Function() action, {bool destructive = false}) {
-    final color = destructive ? AppColors.error : AppColors.textPrimary;
+    final color = destructive ? AppColors.danger : AppColors.ink;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-      leading: Icon(icon, color: destructive ? AppColors.error : AppColors.primary),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+      minTileHeight: 56,
+      leading: Icon(icon, size: 20, color: destructive ? AppColors.danger : AppColors.inkMuted),
       title: Text(label, style: AppText.bodyMedium.copyWith(color: color)),
       onTap: () async {
         Navigator.of(context).pop();

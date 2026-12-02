@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../formatters.dart';
 import '../theme/app_theme.dart';
 
-/// Foto profil bulat; tanpa foto atau foto gagal dimuat → inisial di lingkaran biru muda.
+/// Foto profil bulat; tanpa foto atau foto gagal dimuat → inisial di lingkaran navy muda.
 class ProfileAvatar extends StatelessWidget {
   final String? name;
   final Uint8List? photo;
@@ -18,10 +18,10 @@ class ProfileAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(color: AppColors.primaryLight, shape: BoxShape.circle),
+      decoration: const BoxDecoration(color: AppColors.navySoft, shape: BoxShape.circle),
       child: Text(
         initials(name),
-        style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w700, color: AppColors.primary, fontSize: size * 0.38),
+        style: TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w600, color: AppColors.navy, fontSize: size * 0.38),
       ),
     );
     if (photo == null || photo!.isEmpty) return fallback;

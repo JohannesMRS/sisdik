@@ -103,42 +103,44 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isEdit ? 'Edit Mahasiswa' : 'Tambah Mahasiswa')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard()])
+        ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard()])
         : loadError != null
-            ? ErrorState(message: loadError!, onRetry: _load)
-            : ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-                AppTextField(label: 'Nama lengkap', controller: name, errorText: errors['name']),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(label: 'NIM', controller: nim, errorText: errors['nim']),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Program studi', style: AppText.bodyMedium),
-                const SizedBox(height: AppSpacing.sm),
-                DropdownButtonFormField<String>(
-                  key: const Key('studyProgramField'),
-                  initialValue: programId,
-                  isExpanded: true,
-                  decoration: InputDecoration(errorText: errors['program'], hintText: 'Pilih program studi'),
-                  items: [
-                    for (final program in programs)
-                      DropdownMenuItem(value: program['id'].toString(), child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: (value) => setState(() => programId = value),
+        ? ErrorState(message: loadError!, onRetry: _load)
+        : ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: [
+              AppTextField(label: 'Nama lengkap', controller: name, errorText: errors['name']),
+              const SizedBox(height: AppSpacing.s20),
+              AppTextField(label: 'NIM', controller: nim, errorText: errors['nim'], monospace: true),
+              const SizedBox(height: AppSpacing.s20),
+              Text('Program studi', style: AppText.label),
+              const SizedBox(height: AppSpacing.s8),
+              DropdownButtonFormField<String>(
+                style: AppText.body,
+                key: const Key('studyProgramField'),
+                initialValue: programId,
+                isExpanded: true,
+                decoration: InputDecoration(errorText: errors['program'], hintText: 'Pilih program studi'),
+                items: [
+                  for (final program in programs)
+                    DropdownMenuItem(
+                      value: program['id'].toString(),
+                      child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) => setState(() => programId = value),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              AppTextField(label: 'IPK', controller: gpa, errorText: errors['gpa'], keyboardType: const TextInputType.numberWithOptions(decimal: true), monospace: true),
+              const SizedBox(height: AppSpacing.s12),
+              if (!isEdit)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+                  child: Text('Password awal = NIM. Mahasiswa wajib menggantinya saat login pertama.', style: AppText.caption),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(
-                  label: 'IPK',
-                  controller: gpa,
-                  errorText: errors['gpa'],
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                if (!isEdit)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text('Password awal = NIM. Mahasiswa wajib menggantinya saat login pertama.', style: AppText.support),
-                  ),
-                FormErrorText(message: serverError),
-                PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
-              ]),
+              FormErrorText(message: serverError),
+              PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
+            ],
+          ),
   );
 }

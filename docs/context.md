@@ -81,13 +81,13 @@ Fitur Flutter: `auth`, `home`, `courses`, `assignments`, `profile`, `biometric`.
 Rancangan tiap layar: `docs/ui-screens.md`.
 
 - Gaya: Clean & Minimalist, **Light Mode saja**.
-- Identitas: **Academic Blue** (`docs/phases/design.md`). Token di `lib/core/theme/app_theme.dart`.
-- Warna: Primary `#2563EB`, Primary Dark `#1E40AF`, Primary Light `#DBEAFE`, Background `#F8FAFC`, Surface `#FFFFFF`, Teks utama `#0F172A`, Teks sekunder `#64748B`, Border `#E2E8F0`, Success `#16A34A`, Warning `#F59E0B`, Error `#DC2626`. Proporsi 60/30/10.
-- Font: **Manrope** Regular/Medium/SemiBold/Bold (heading, tombol, navigasi), **IBM Plex Sans** Regular/Medium/SemiBold (isi). Ukuran 24/18/16/14/12. Di-bundle di `assets/fonts` (OFL).
-- Spasi kelipatan 4/8; radius kartu 16, tombol & input 12; shadow sangat tipis. Ikon `Icons.*_rounded`.
-- Komponen bersama (`lib/core/widgets/`): PrimaryButton, SecondaryButton, AppTextField, AppCard, SectionHeader, InfoTile, StatusText, AssignmentStatus, ProfileAvatar, AppBottomNav, StepDots, FadeSlideIn, EmptyState, ErrorState, SkeletonBox/Card, ConfirmDialog, AppBottomSheet.
+- Identitas: **Design System v2** — kertas hangat, tinta navy, aksen amber (`docs/DESIGN_SYSTEM.md`, menggantikan Academic Blue di `docs/phases/design.md`). Token di `lib/core/theme/app_theme.dart`; komponen tidak memakai hex mentah.
+- Warna (`AppColors`): paper `#F6F5F1` (latar), surface `#FFFFFF`, surfaceSunken `#EFEDE8`, ink `#1B1F24` (teks), inkMuted `#565B63` (teks sekunder), hairline `#DEDBD3` (garis pemisah), outline `#8C8F94` (tepi input), navy `#1E3A5F` (aksi/aktif), navyPressed `#152B47`, navySoft `#E4EAF1`, amber `#B45309` (perlu tindakan), success `#15803D`, danger `#B42318`. Semua teks ≥ 4.5:1, tepi kontrol ≥ 3:1. Navy hanya untuk yang bisa ditekan; amber hanya untuk hal yang perlu ditindaklanjuti.
+- Font (`AppText`): **Crimson Pro** SemiBold untuk judul ≥ 22 (`display` 28, `title` 22); **Atkinson Hyperlegible Next** 400–700 untuk UI dan isi (`heading` 18, `body`/`bodyStrong`/`bodyMedium` 16, `label` 14, `caption` 13, `overline` 12); **Atkinson Hyperlegible Mono** untuk NIM, NIP, kode MK, IPK, jam (`data` 15, `dataLarge` 28, `dataCaption` 13, angka tabular). Teks isi tidak di bawah 13. Di-bundle di `assets/fonts` (OFL, lisensi `OFL-*.txt`).
+- Spasi `AppSpacing` kelipatan 4 (`s4`…`s48`), gutter halaman 20, jarak antarbagian 32, target sentuh ≥ 48. Radius `AppRadius` sm 6 / md 8 (tombol, input) / lg 12 (grup, dialog, sheet). Tanpa shadow pada kartu/grup; shadow hanya untuk lapisan melayang. Ikon Material rounded: outline untuk umum, terisi untuk tab aktif dan status selesai; tanpa kotak/lingkaran berwarna di belakang ikon.
+- Komponen bersama (`lib/core/widgets/`): **ListGroup/ListRow** (satu permukaan per kelompok item, pengganti satu kartu per item), **KeyValue/KeyValueRow** (label + nilai tanpa ikon), **AssignmentRow** (baris tugas dengan kolom tanggal deadline), PrimaryButton (satu per layar), SecondaryButton, AppTextField (`monospace` untuk NIM/NIP), AppCard (hanya blok tunggal), SectionHeader, StatusText, AssignmentStatus, ProfileAvatar, AppBottomNav, StepDots, FadeSlideIn, EmptyState, ErrorState, SkeletonBox/Card, ConfirmDialog, AppBottomSheet. `InfoTile` hanya pembungkus lama untuk `KeyValue`.
 - **Tidak memakai badge.** Status memakai ikon + teks + warna (tidak hanya warna).
-- Animasi: ilustrasi login, transisi halaman halus, muncul bertahap, tekan tombol (disetujui 2026-12-02).
+- Animasi: ilustrasi login, transisi halaman halus, muncul bertahap (280 ms, geser 8 px), tekan tombol (skala 0.98) — disetujui 2026-12-02. Semua mati saat pengguna mengaktifkan *reduce motion*.
 - Empty state contoh: "Tidak ada tugas untuk saat ini."
 
 ## 9. Out of Scope

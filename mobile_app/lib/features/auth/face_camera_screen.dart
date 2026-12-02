@@ -239,22 +239,22 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
       appBar: AppBar(title: Text(enroll ? 'Daftarkan Wajah' : 'Masuk dengan Wajah')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
           child: Column(
             children: [
               StepDots(total: totalSteps, current: currentStep),
-              const SizedBox(height: AppSpacing.sm),
-              Text(stepLabel, style: AppText.support),
-              const SizedBox(height: AppSpacing.xs),
-              Text(instruction, textAlign: TextAlign.center, style: AppText.sectionHeading),
-              const SizedBox(height: AppSpacing.xs),
-              Text(hint, textAlign: TextAlign.center, style: AppText.support),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.s8),
+              Text(stepLabel, style: AppText.caption),
+              const SizedBox(height: AppSpacing.s4),
+              Text(instruction, textAlign: TextAlign.center, style: AppText.heading),
+              const SizedBox(height: AppSpacing.s4),
+              Text(hint, textAlign: TextAlign.center, style: AppText.caption),
+              const SizedBox(height: AppSpacing.s12),
               if (controller != null)
                 Expanded(
                   child: Center(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
@@ -267,10 +267,10 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
                   ),
                 ),
               if (error != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.error),
+                const SizedBox(height: AppSpacing.s12),
+                StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.danger),
               ],
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.s12),
               PrimaryButton(
                 label: buttonLabel,
                 icon: enroll && enrollmentSamples.length == faceEnrollmentPrompts.length ? Icons.save_rounded : Icons.photo_camera_rounded,
@@ -294,8 +294,8 @@ class _FaceGuidePainter extends CustomPainter {
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size)
       ..addOval(oval);
-    canvas.drawPath(shade, Paint()..color = const Color(0x660F172A));
-    canvas.drawOval(oval, Paint()..color = AppColors.primary..style = PaintingStyle.stroke..strokeWidth = 2);
+    canvas.drawPath(shade, Paint()..color = AppColors.ink.withValues(alpha: 0.4));
+    canvas.drawOval(oval, Paint()..color = AppColors.navy..style = PaintingStyle.stroke..strokeWidth = 2);
   }
 
   @override

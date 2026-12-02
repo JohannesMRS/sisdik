@@ -109,6 +109,10 @@ void main() {
   });
 
   testWidgets('Form mahasiswa: validasi wajib dan IPK', (tester) async {
+    // Layar ponsel tinggi agar seluruh form terbangun (ListView hanya membangun item dekat area terlihat).
+    tester.view.physicalSize = const Size(412, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app(StudentFormScreen(service: FakeAdminService())));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.ensureVisible(find.text('Simpan'));

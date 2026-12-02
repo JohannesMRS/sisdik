@@ -75,21 +75,24 @@ flutter:
     - assets/fonts/
 
   fonts:
-    - family: Manrope
+    # Design System v2 (docs/DESIGN_SYSTEM.md §4). Instance statis dari google/fonts (OFL).
+    - family: CrimsonPro
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Manrope-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
+        - asset: assets/fonts/CrimsonPro-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
+    - family: AtkinsonNext
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
           weight: 700
-    - family: IBMPlexSans
+    - family: AtkinsonMono
       fonts:
-        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf
           weight: 400
-        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleMono-Medium.ttf
           weight: 500
-        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
-          weight: 600

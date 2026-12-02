@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -44,31 +44,44 @@ class _ResetRequestsScreenState extends State<ResetRequestsScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Permintaan Reset Password')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+        ? ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: const [
+              SkeletonCard(),
+              SizedBox(height: AppSpacing.s12),
+              SkeletonCard(),
+            ],
+          )
         : error != null
-            ? ErrorState(message: error!, onRetry: _load)
-            : requests.isEmpty
-                ? const EmptyState(icon: Icons.lock_open_rounded, title: 'Tidak ada permintaan reset password.', description: 'Permintaan dari layar Lupa Password akan muncul di sini.')
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-                      for (final item in requests)
-                        Builder(builder: (_) {
+        ? ErrorState(message: error!, onRetry: _load)
+        : requests.isEmpty
+        ? const EmptyState(icon: Icons.lock_open_rounded, title: 'Tidak ada permintaan reset password.', description: 'Permintaan dari layar Lupa Password akan muncul di sini.')
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
+              children: [
+                ListGroup(
+                  children: [
+                    for (final item in requests)
+                      Builder(
+                        builder: (_) {
                           final request = Map<String, dynamic>.from(item);
                           final role = request['role'] == 'lecturer' ? 'Dosen' : 'Mahasiswa';
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: AppCard(
-                              onTap: () => _open(request),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(request['name']?.toString() ?? '-', style: AppText.cardHeading),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text('${request['identifier']} · $role · ${formatDateTime(parseDeadline(request['requestedAt']))}', style: AppText.support),
-                              ]),
+                          return ListRow(
+                            onTap: () => _open(request),
+                            title: Text(request['name']?.toString() ?? '-'),
+                            subtitle: Text(
+                              '${request['identifier']} · $role · ${formatDateTime(parseDeadline(request['requestedAt']))}',
+                              style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                             ),
                           );
-                        }),
-                    ]),
-                  ),
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
   );
 }
