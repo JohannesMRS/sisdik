@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import 'status_text.dart';
 
 /// Status tugas dari backend ditampilkan dengan ikon + warna + teks (tanpa badge).
+/// Ikon terisi hanya untuk status selesai; sisanya outline.
 class AssignmentStatus extends StatelessWidget {
   final String? status;
 
@@ -13,8 +14,8 @@ class AssignmentStatus extends StatelessWidget {
     final text = status ?? '-';
     return switch (text) {
       'Sudah dikumpulkan' => StatusText(text: text, icon: Icons.check_circle_rounded, color: AppColors.success),
-      'Lewat deadline' => StatusText(text: text, icon: Icons.event_busy_rounded, color: AppColors.error),
-      _ => StatusText(text: text, icon: Icons.pending_actions_rounded, color: AppColors.warning),
+      'Lewat deadline' => StatusText(text: text, icon: Icons.event_busy_outlined, color: AppColors.danger),
+      _ => StatusText(text: text, icon: Icons.pending_actions_outlined, color: AppColors.amber),
     };
   }
 }

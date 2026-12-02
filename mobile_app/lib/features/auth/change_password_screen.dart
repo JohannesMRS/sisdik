@@ -5,7 +5,6 @@ import '../../core/api_client.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_text.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/validators.dart';
@@ -53,17 +52,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Widget _rule(bool met, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
     child: Row(children: [
-      Icon(met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 20, color: met ? AppColors.success : AppColors.textSecondary),
-      const SizedBox(width: AppSpacing.sm),
-      Expanded(child: Text(text, style: AppText.body.copyWith(color: met ? AppColors.textPrimary : AppColors.textSecondary))),
+      Icon(met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, size: 20, color: met ? AppColors.success : AppColors.inkMuted),
+      const SizedBox(width: AppSpacing.s8),
+      Expanded(child: Text(text, style: AppText.label.copyWith(color: met ? AppColors.ink : AppColors.inkMuted, fontWeight: FontWeight.w400))),
     ]),
   );
 
   Widget _visibility(bool visible, VoidCallback onTap) => IconButton(
     tooltip: visible ? 'Sembunyikan password' : 'Tampilkan password',
-    icon: Icon(visible ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: AppColors.textSecondary),
+    icon: Icon(visible ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: AppColors.inkMuted),
     onPressed: onTap,
   );
 
@@ -74,35 +73,37 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       appBar: AppBar(title: const Text('Ganti Password'), automaticallyImplyLeading: Navigator.of(context).canPop()),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.gutter),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            AppCard(
-              color: AppColors.primaryLight,
-              child: Row(children: [
-                const Icon(Icons.shield_rounded, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text('Demi keamanan, ganti password awal sebelum melanjutkan.', style: AppText.body.copyWith(color: AppColors.primaryDark))),
+            // Pemberitahuan sebagai baris berlatar navy muda, tanpa kartu bergaris.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+              decoration: BoxDecoration(color: AppColors.navySoft, borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.shield_outlined, color: AppColors.navy, size: 20),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(child: Text('Demi keamanan, ganti password awal sebelum melanjutkan.', style: AppText.label.copyWith(fontWeight: FontWeight.w400))),
               ]),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.s24),
             AppTextField(label: 'Password lama', controller: currentController, obscureText: !showCurrent, prefixIcon: Icons.lock_outline_rounded, onChanged: (_) => setState(() {}), suffixIcon: _visibility(showCurrent, () => setState(() => showCurrent = !showCurrent))),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.s20),
             AppTextField(label: 'Password baru', controller: newController, obscureText: !showNew, prefixIcon: Icons.lock_rounded, onChanged: (_) => setState(() {}), suffixIcon: _visibility(showNew, () => setState(() => showNew = !showNew))),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.s20),
             AppTextField(label: 'Konfirmasi password baru', controller: confirmController, obscureText: !showConfirm, prefixIcon: Icons.lock_rounded, onChanged: (_) => setState(() {}), suffixIcon: _visibility(showConfirm, () => setState(() => showConfirm = !showConfirm))),
-            const SizedBox(height: AppSpacing.xl),
-            Text('Aturan password', style: AppText.cardHeading),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.s24),
+            Text('Aturan password', style: AppText.bodyStrong),
+            const SizedBox(height: AppSpacing.s12),
             _rule(rules.minLength, 'Min 8 karakter'),
             _rule(rules.hasLetterAndNumber, 'Huruf dan angka'),
             _rule(rules.differsFromCurrent, 'Tidak boleh sama dengan password lama'),
             _rule(rules.differsFromIdentifier, 'Tidak boleh sama dengan NIM/NIP'),
             _rule(rules.maxLength, 'Maksimal 72 karakter'),
             if (errorText != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              StatusText(text: errorText!, icon: Icons.error_outline_rounded, color: AppColors.error),
+              const SizedBox(height: AppSpacing.s8),
+              StatusText(text: errorText!, icon: Icons.error_outline_rounded, color: AppColors.danger),
             ],
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.s24),
             PrimaryButton(label: 'Simpan Password', loading: loading, onPressed: submit),
           ]),
         ),

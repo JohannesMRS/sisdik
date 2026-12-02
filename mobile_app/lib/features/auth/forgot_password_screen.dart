@@ -44,34 +44,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     appBar: AppBar(title: const Text('Lupa Password')),
     body: SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsets.all(AppSpacing.gutter),
         child: success
             ? FadeSlideIn(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const SizedBox(height: AppSpacing.xxl),
+                  const SizedBox(height: AppSpacing.s32),
                   const EmptyState(
                     icon: Icons.mark_email_read_rounded,
                     title: 'Permintaan tercatat',
                     description: 'Jika NIM/NIP terdaftar, permintaan reset sudah dicatat. Hubungi pengelola untuk menerima password sementara.',
                   ),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.s24),
                   PrimaryButton(label: 'Kembali ke Login', onPressed: () => context.go('/login')),
                 ]),
               )
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(AppRadius.card)),
-                  child: const Icon(Icons.key_rounded, color: AppColors.primary, size: 28),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text('Reset password', style: AppText.pageHeading),
-                const SizedBox(height: AppSpacing.sm),
-                Text('Masukkan NIM/NIP. Permintaan akan diteruskan, lalu kamu akan menerima password sementara.', style: AppText.body.copyWith(color: AppColors.textSecondary)),
-                const SizedBox(height: AppSpacing.xl),
-                AppTextField(label: 'NIM / NIP', controller: identifierController, errorText: errorText, prefixIcon: Icons.badge_rounded),
-                const SizedBox(height: AppSpacing.xl),
+                // AppBar sudah memakai judul serif; judul isi cukup heading sans agar tidak ada dua judul setara.
+                Text('Reset password', style: AppText.heading),
+                const SizedBox(height: AppSpacing.s8),
+                Text('Masukkan NIM/NIP. Permintaan akan diteruskan, lalu kamu akan menerima password sementara.', style: AppText.body.copyWith(color: AppColors.inkMuted)),
+                const SizedBox(height: AppSpacing.s24),
+                AppTextField(label: 'NIM / NIP', controller: identifierController, errorText: errorText, prefixIcon: Icons.badge_rounded, monospace: true),
+                const SizedBox(height: AppSpacing.s24),
                 PrimaryButton(label: 'Kirim Permintaan', loading: loading, onPressed: submit),
               ]),
       ),

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../providers/auth_provider.dart';
 import 'profile_photo_sheet.dart';
 
-/// Kepala Profil: foto 96 + tombol ganti foto + nama + peran.
+/// Kepala Profil rata kiri: foto 80 (ketuk untuk mengganti) + nama + peran + tombol "Ganti foto".
 class ProfileHeader extends StatelessWidget {
   final String? name;
   final String roleLabel;
@@ -17,36 +17,38 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = context.watch<AuthProvider>().photoBytes;
-    return Column(children: [
-      Stack(clipBehavior: Clip.none, children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface, boxShadow: subtleShadow),
-          child: ProfileAvatar(name: name, photo: photo, size: 96),
-        ),
-        Positioned(
-          right: -2,
-          bottom: -2,
-          child: Material(
-            color: AppColors.primary,
-            shape: const CircleBorder(side: BorderSide(color: AppColors.surface, width: 3)),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => ProfilePhotoSheet.show(context),
-              child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.photo_camera_rounded, size: 18, color: Colors.white)),
-            ),
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Semantics(
+        button: true,
+        label: 'Ganti foto profil',
+        excludeSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => ProfilePhotoSheet.show(context),
+            child: ProfileAvatar(name: name, photo: photo, size: 80),
           ),
         ),
-      ]),
-      TextButton(onPressed: () => ProfilePhotoSheet.show(context), child: const Text('Ganti foto')),
-      Text(name ?? '-', textAlign: TextAlign.center, style: AppText.pageHeading),
-      const SizedBox(height: AppSpacing.xs),
-      Text(roleLabel, style: AppText.support),
+      ),
+      const SizedBox(width: AppSpacing.s16),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name ?? '-', style: AppText.display, maxLines: 2, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(roleLabel, style: AppText.caption),
+          TextButton(
+            onPressed: () => ProfilePhotoSheet.show(context),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+            child: const Text('Ganti foto'),
+          ),
+        ]),
+      ),
     ]);
   }
 }
 
-/// Baris menu di dalam kartu pengaturan.
+/// Baris menu di dalam grup pengaturan: ikon polos, judul, keterangan, dan chevron/kontrol di kanan.
 class ProfileMenuTile extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -59,46 +61,39 @@ class ProfileMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? AppColors.error : AppColors.textPrimary;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 2),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: destructive ? AppColors.error.withValues(alpha: 0.1) : AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon, size: 20, color: destructive ? AppColors.error : AppColors.primary),
-      ),
+    final color = destructive ? AppColors.danger : AppColors.ink;
+    return ListRow(
+      leading: Icon(icon, color: destructive ? AppColors.danger : AppColors.inkMuted),
       title: Text(title, style: AppText.bodyMedium.copyWith(color: color)),
-      subtitle: subtitle == null ? null : Text(subtitle!, style: AppText.support),
-      trailing: trailing ?? (onTap == null ? null : const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary)),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      trailing: trailing,
       onTap: onTap,
     );
   }
 }
 
-/// Riwayat perubahan password sebagai daftar ringkas.
+/// Riwayat perubahan password sebagai satu grup: jenis perubahan di kiri, waktu (mono) di kanan.
 class PasswordHistoryCard extends StatelessWidget {
   final List<dynamic> histories;
 
   const PasswordHistoryCard({super.key, required this.histories});
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    child: histories.isEmpty
-        ? Text('Belum ada riwayat perubahan password.', style: AppText.body.copyWith(color: AppColors.textSecondary))
-        : Column(children: [
-            for (final (index, item) in histories.indexed) ...[
-              if (index > 0) const Divider(height: AppSpacing.xl),
-              Row(children: [
-                const Icon(Icons.history_rounded, size: 20, color: AppColors.textSecondary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text(passwordChangeLabel(item['type']), style: AppText.bodyMedium)),
-                Text(formatDateTime(parseDeadline(item['changedAt'])), style: AppText.support),
-              ]),
-            ],
-          ]),
-  );
+  Widget build(BuildContext context) => ListGroup(children: [
+    if (histories.isEmpty)
+      Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Text('Belum ada riwayat perubahan password.', style: AppText.body.copyWith(color: AppColors.inkMuted)),
+      )
+    else
+      for (final item in histories)
+        ListRow(
+          leading: const Icon(Icons.history_rounded),
+          title: Text(passwordChangeLabel(item['type']), style: AppText.bodyMedium),
+          trailing: Text(
+            formatDateTime(parseDeadline(item['changedAt'])),
+            style: AppText.dataCaption,
+          ),
+        ),
+  ]);
 }

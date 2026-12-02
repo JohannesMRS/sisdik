@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
@@ -107,36 +107,57 @@ class _SemesterCoursesScreenState extends State<SemesterCoursesScreen> {
     }
   }
 
-  Widget _tag(String text) => Container(
-    margin: const EdgeInsets.only(left: AppSpacing.xs),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-    decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(6)),
-    child: Text(text, style: AppText.support.copyWith(color: AppColors.primary, fontSize: 11)),
+  // Penanda "Umum" / "Prodi lain" sebagai teks biasa di baris meta (tanpa badge).
+  Widget _tag(String text) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(' · ', style: AppText.caption),
+      Text(text, style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+    ],
   );
 
   Widget _option(Map<String, dynamic> option) {
     final id = option['id'].toString();
     final checked = selected.contains(id);
     final locked = option['locked'] == true && checked;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-        onTap: () => _toggle(option),
-        child: Row(children: [
-          Checkbox(value: checked, onChanged: locked ? null : (_) => _toggle(option)),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(option['name']?.toString() ?? '-', style: AppText.bodyMedium),
-            Text('${option['code']} · ${option['credits']} SKS', style: AppText.support),
-          ])),
-          if (option['isGeneral'] == true) _tag('Umum'),
-          if (option['otherProgram'] == true) _tag('Prodi lain'),
-          if (locked)
-            const Padding(
-              padding: EdgeInsets.only(left: AppSpacing.xs),
-              child: Tooltip(message: 'Sudah ada pengumpulan tugas', child: Icon(Icons.lock_rounded, size: 18, color: AppColors.textSecondary)),
-            ),
-        ]),
+    return InkWell(
+      onTap: () => _toggle(option),
+      splashColor: Colors.transparent,
+      highlightColor: AppColors.surfaceSunken,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s4, AppSpacing.s4, AppSpacing.s16, AppSpacing.s4),
+          child: Row(
+            children: [
+              Checkbox(value: checked, onChanged: locked ? null : (_) => _toggle(option)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(option['name']?.toString() ?? '-', style: AppText.bodyMedium),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('${option['code']} · ${option['credits']} SKS', style: AppText.dataCaption),
+                        if (option['isGeneral'] == true) _tag('Umum'),
+                        if (option['otherProgram'] == true) _tag('Prodi lain'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (locked)
+                const Padding(
+                  padding: EdgeInsets.only(left: AppSpacing.s8),
+                  child: Tooltip(
+                    message: 'Sudah ada pengumpulan tugas',
+                    child: Icon(Icons.lock_rounded, size: 18, color: AppColors.inkMuted),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -144,46 +165,61 @@ class _SemesterCoursesScreenState extends State<SemesterCoursesScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Atur Mata Kuliah')),
-    body: ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-      Text('Semester', style: AppText.bodyMedium),
-      const SizedBox(height: AppSpacing.sm),
-      Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-        for (var value = 1; value <= 8; value++)
-          ChoiceChip(
-            label: Text('$value'),
-            selected: semester == value,
-            onSelected: (_) {
-              if (semester == value) return;
-              setState(() => semester = value);
-              _load();
-            },
-          ),
-      ]),
-      const SizedBox(height: AppSpacing.lg),
-      if (loading)
-        const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
-      else if (error != null)
-        ErrorState(message: error!, onRetry: _load)
-      else ...[
-        Text('Tahun akademik', style: AppText.bodyMedium),
-        const SizedBox(height: AppSpacing.sm),
-        DropdownButtonFormField<String>(
-          key: ValueKey('term-$semester'),
-          initialValue: term,
-          items: [for (final choice in academicTermChoices(today, savedTerm)) DropdownMenuItem(value: choice, child: Text(choice))],
-          onChanged: (value) => setState(() => term = value ?? term),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
+      children: [
+        Text('Semester', style: AppText.label),
+        const SizedBox(height: AppSpacing.s8),
+        Wrap(
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s8,
+          children: [
+            for (var value = 1; value <= 8; value++)
+              ChoiceChip(
+                label: Text('$value'),
+                selected: semester == value,
+                onSelected: (_) {
+                  if (semester == value) return;
+                  setState(() => semester = value);
+                  _load();
+                },
+              ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('MK prodi mahasiswa semester $semester + MK umum', style: AppText.support),
-        const SizedBox(height: AppSpacing.sm),
-        if (options.isEmpty)
-          const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum ada mata kuliah untuk semester ini.', description: 'Tambahkan mata kuliah dari menu Kelola › Mata Kuliah.')
-        else
-          for (final option in options) _option(option),
-        const SizedBox(height: AppSpacing.md),
-        FormErrorText(message: serverError),
-        PrimaryButton(label: 'Simpan (${selected.length} MK · $totalCredits SKS)', loading: saving, onPressed: _save),
+        const SizedBox(height: AppSpacing.s20),
+        if (loading)
+          const Column(
+            children: [
+              SkeletonCard(),
+              SizedBox(height: AppSpacing.s12),
+              SkeletonCard(),
+            ],
+          )
+        else if (error != null)
+          ErrorState(message: error!, onRetry: _load)
+        else ...[
+          Text('Tahun akademik', style: AppText.label),
+          const SizedBox(height: AppSpacing.s8),
+          DropdownButtonFormField<String>(
+            style: AppText.body,
+            key: ValueKey('term-$semester'),
+            initialValue: term,
+            items: [for (final choice in academicTermChoices(today, savedTerm)) DropdownMenuItem(value: choice, child: Text(choice))],
+            onChanged: (value) => setState(() => term = value ?? term),
+          ),
+          const SizedBox(height: AppSpacing.s20),
+          Text('MK prodi mahasiswa semester $semester + MK umum', style: AppText.caption),
+          const SizedBox(height: AppSpacing.s8),
+          if (options.isEmpty)
+            const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum ada mata kuliah untuk semester ini.', description: 'Tambahkan mata kuliah dari menu Kelola › Mata Kuliah.')
+          else
+            // Satu grup berisi semua opsi; seluruh baris dapat diketuk.
+            ListGroup(children: [for (final option in options) _option(option)]),
+          const SizedBox(height: AppSpacing.s16),
+          FormErrorText(message: serverError),
+          PrimaryButton(label: 'Simpan (${selected.length} MK · $totalCredits SKS)', loading: saving, onPressed: _save),
+        ],
       ],
-    ]),
+    ),
   );
 }

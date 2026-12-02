@@ -5,8 +5,8 @@ import '../../core/api_client.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/status_text.dart';
-import '../../core/widgets/app_card.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/skeleton_box.dart';
 import '../../services/lecturer_service.dart';
 import '../../core/validators.dart';
 import '../../core/formatters.dart';
@@ -81,29 +81,42 @@ class _LecturerAssignmentFormScreenState extends State<LecturerAssignmentFormScr
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(widget.assignmentId == null ? 'Buat Tugas' : 'Ubah Tugas')),
     body: loading && widget.assignmentId != null
-      ? const Center(child: CircularProgressIndicator())
+      // Skeleton berbentuk form saat data tugas dimuat (mode ubah).
+      ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [
+          SkeletonBox(width: 60, height: 14), SizedBox(height: AppSpacing.s8), SkeletonBox(width: double.infinity, height: 52),
+          SizedBox(height: AppSpacing.s20),
+          SkeletonBox(width: 90, height: 14), SizedBox(height: AppSpacing.s8), SkeletonBox(width: double.infinity, height: 52),
+          SizedBox(height: AppSpacing.s20),
+          SkeletonBox(width: 80, height: 14), SizedBox(height: AppSpacing.s8), SkeletonBox(width: double.infinity, height: 52),
+        ])
       : SafeArea(
-          child: ListView(padding: const EdgeInsets.all(AppSpacing.xl), children: [
+          child: ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: [
             AppTextField(label: 'Judul', controller: titleController, prefixIcon: Icons.title_rounded, hintText: 'Mis. Tugas 1: Layout Mobile'),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.s20),
             AppTextField(label: 'Deskripsi', controller: descriptionController, prefixIcon: Icons.notes_rounded, hintText: 'Petunjuk pengerjaan (opsional)'),
-            const SizedBox(height: AppSpacing.lg),
-            Text('Deadline', style: AppText.bodyMedium),
-            const SizedBox(height: AppSpacing.sm),
-            AppCard(
-              onTap: _pickDeadline,
-              child: Row(children: [
-                const Icon(Icons.event_rounded, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: Text(deadline == null ? 'Pilih Deadline' : formatDateTime(deadline), style: AppText.bodyMedium.copyWith(color: deadline == null ? AppColors.textSecondary : AppColors.textPrimary))),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-              ]),
+            const SizedBox(height: AppSpacing.s20),
+            Text('Deadline', style: AppText.label),
+            const SizedBox(height: AppSpacing.s8),
+            // Field baca-saja bergaya input; ketuk untuk memilih tanggal lalu jam.
+            Semantics(
+              button: true,
+              child: InkWell(
+                onTap: _pickDeadline,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: InputDecorator(
+                  decoration: const InputDecoration(suffixIcon: Icon(Icons.event_outlined)),
+                  child: Text(
+                    deadline == null ? 'Pilih Deadline' : formatDateTime(deadline),
+                    style: deadline == null ? AppText.body.copyWith(color: AppColors.inkMuted) : AppText.data.copyWith(fontSize: 16, height: 24 / 16),
+                  ),
+                ),
+              ),
             ),
             if (error != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.error),
+              const SizedBox(height: AppSpacing.s12),
+              StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.danger),
             ],
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.s24),
             PrimaryButton(label: 'Simpan', icon: Icons.check_rounded, loading: loading, onPressed: loading ? null : _save),
           ]),
         ),

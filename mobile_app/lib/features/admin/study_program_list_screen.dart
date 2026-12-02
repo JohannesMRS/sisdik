@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
@@ -60,44 +60,53 @@ class _StudyProgramListScreenState extends State<StudyProgramListScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Program Studi')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => _open('/admin/study-programs/new'),
-      icon: const Icon(Icons.add_rounded),
-      label: const Text('Tambah'),
-    ),
+    floatingActionButton: FloatingActionButton.extended(onPressed: () => _open('/admin/study-programs/new'), icon: const Icon(Icons.add_rounded), label: const Text('Tambah')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+        ? ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: const [
+              SkeletonCard(),
+              SizedBox(height: AppSpacing.s12),
+              SkeletonCard(),
+            ],
+          )
         : error != null
-            ? ErrorState(message: error!, onRetry: _load)
-            : programs.isEmpty
-                ? const EmptyState(icon: Icons.account_balance_rounded, title: 'Belum ada program studi.', description: 'Tekan Tambah untuk membuat prodi.')
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 96), children: [
-                      for (final item in programs)
-                        Builder(builder: (_) {
+        ? ErrorState(message: error!, onRetry: _load)
+        : programs.isEmpty
+        ? const EmptyState(icon: Icons.account_balance_rounded, title: 'Belum ada program studi.', description: 'Tekan Tambah untuk membuat prodi.')
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, 96),
+              children: [
+                ListGroup(
+                  children: [
+                    for (final item in programs)
+                      Builder(
+                        builder: (_) {
                           final program = Map<String, dynamic>.from(item);
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: AppCard(
-                              onTap: () => _open('/admin/study-programs/${program['id']}/edit'),
-                              child: Row(children: [
-                                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(program['code']?.toString() ?? '-', style: AppText.support.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                                  Text(program['name']?.toString() ?? '-', style: AppText.cardHeading),
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text('${program['studentCount'] ?? 0} mahasiswa · ${program['courseCount'] ?? 0} MK', style: AppText.support),
-                                ])),
-                                IconButton(
-                                  tooltip: 'Hapus prodi',
-                                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                                  onPressed: () => _delete(program),
-                                ),
-                              ]),
+                          return ListRow(
+                            onTap: () => _open('/admin/study-programs/${program['id']}/edit'),
+                            title: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(program['code']?.toString() ?? '-', style: AppText.dataCaption),
+                                Text(program['name']?.toString() ?? '-'),
+                              ],
+                            ),
+                            subtitle: Text('${program['studentCount'] ?? 0} mahasiswa · ${program['courseCount'] ?? 0} MK'),
+                            trailing: IconButton(
+                              tooltip: 'Hapus prodi',
+                              icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                              onPressed: () => _delete(program),
                             ),
                           );
-                        }),
-                    ]),
-                  ),
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
   );
 }

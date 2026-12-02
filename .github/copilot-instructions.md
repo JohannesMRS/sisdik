@@ -62,10 +62,10 @@ Urutan prioritas jika ada konflik: `docs/prd-addendum.md` > `docs/requirements.m
 - State management: `provider`. Routing: `go_router`. HTTP: `dio` (satu instance di `core/`).
 - Token disimpan di `flutter_secure_storage`, bukan SharedPreferences.
 - Base URL dari `--dart-define=API_URL=...`, jangan hardcode.
-- UI: identitas **Academic Blue** (Modern Minimalism + Swiss) sesuai `docs/phases/design.md`, Light Mode saja; token warna/teks/spasi/radius di `lib/core/theme/app_theme.dart` (`AppColors`, `AppText`, `AppSpacing`, `AppRadius`) — jangan menulis literal warna di layar. Ikon `Icons.*_rounded`.
+- UI: **Design System v2** sesuai `docs/DESIGN_SYSTEM.md` (kertas hangat, tinta navy, aksen amber; Crimson Pro + Atkinson Hyperlegible Next/Mono), Light Mode saja; token warna/teks/spasi/radius di `lib/core/theme/app_theme.dart` (`AppColors`, `AppText`, `AppSpacing`, `AppRadius`) — jangan menulis literal warna di layar. Navy hanya untuk elemen yang bisa ditekan, amber hanya untuk hal yang perlu ditindaklanjuti. Item sejenis dalam satu `ListGroup` (bukan satu kartu per item); tanpa shadow kartu, tanpa gradasi, tanpa ikon dalam kotak/lingkaran berwarna. Ikon Material rounded: outline untuk umum, terisi untuk tab aktif/status selesai.
 - Layar **harus mengikuti `docs/ui-screens.md`** (ID layar, urutan komponen, state, teks). Pakai widget bersama di `lib/core/widgets/`, jangan membuat ulang. Jika perlu menyimpang, tanyakan dan perbarui dokumen itu.
-- Tanpa badge. Wajib ada skeleton loading, error state, dan empty state untuk setiap data dari API.
-- Animasi yang sudah disetujui: ilustrasi login beranimasi (`LoginIllustration`), transisi halaman fade+geser ±200 ms, `FadeSlideIn`, tombol mengecil saat ditekan. Animasi lain di luar ini tetap perlu persetujuan.
+- Tanpa badge; status = ikon + teks. Wajib ada skeleton loading, error state, dan empty state untuk setiap data dari API.
+- Animasi yang sudah disetujui: ilustrasi login beranimasi (`LoginIllustration`), transisi halaman fade+geser ±200 ms, `FadeSlideIn`, tombol mengecil saat ditekan. Semua animasi wajib mati saat *reduce motion* (`MediaQuery.disableAnimations`). Animasi lain di luar ini tetap perlu persetujuan.
 - Jangan menaruh logika keamanan/otorisasi di Flutter sebagai satu-satunya lapisan.
 - Komentar kode dalam Bahasa Indonesia.
 

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -36,53 +36,34 @@ class _LecturerCoursesScreenState extends State<LecturerCoursesScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Mata Kuliah Diampu')),
     body: loading
-      ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+      ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()])
       : error != null
         ? ErrorState(message: error!, onRetry: _load)
         : courses.isEmpty
           ? const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum ada mata kuliah yang diampu.', description: '')
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
-                for (final item in courses)
-                  Builder(builder: (_) {
-                    final course = Map<String, dynamic>.from(item);
-                    final schedules = List<dynamic>.from(course['schedules'] as List? ?? []);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                      child: AppCard(
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
+                ListGroup(children: [
+                  for (final item in courses)
+                    Builder(builder: (_) {
+                      final course = Map<String, dynamic>.from(item);
+                      final schedules = List<dynamic>.from(course['schedules'] as List? ?? []);
+                      return ListRow(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         onTap: () => context.push('/lecturer/courses/${course['id']}'),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
-                            child: const Icon(Icons.auto_stories_rounded, color: AppColors.primary),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(course['name']?.toString() ?? '', style: AppText.cardHeading),
-                            const SizedBox(height: 2),
-                            Text('${course['code'] ?? ''} · ${course['credits']} SKS · Semester ${course['semester']}', style: AppText.support),
-                            const SizedBox(height: AppSpacing.sm),
-                            if (schedules.isEmpty)
-                              Text('Belum ada jadwal.', style: AppText.support)
-                            else
-                              for (final scheduleItem in schedules)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Row(children: [
-                                    const Icon(Icons.event_rounded, size: 14, color: AppColors.textSecondary),
-                                    const SizedBox(width: AppSpacing.xs),
-                                    Expanded(child: Text(formatSchedule(Map<String, dynamic>.from(scheduleItem)), style: AppText.support)),
-                                  ]),
-                                ),
-                          ])),
-                          const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                        title: Text(course['name']?.toString() ?? ''),
+                        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${course['code'] ?? ''} · ${course['credits']} SKS · Semester ${course['semester']}', style: AppText.dataCaption),
+                          const SizedBox(height: AppSpacing.s4),
+                          if (schedules.isEmpty)
+                            const Text('Belum ada jadwal.')
+                          else
+                            for (final scheduleItem in schedules) Text(formatSchedule(Map<String, dynamic>.from(scheduleItem))),
                         ]),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                ]),
               ]),
             ),
   );

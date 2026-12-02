@@ -10,8 +10,8 @@ import '../../core/widgets/skeleton_box.dart';
 import '../profile/profile_widgets.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/info_tile.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/key_value.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
@@ -97,46 +97,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profil')),
     body: loading
-      ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+      ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()])
       : error != null
         ? ErrorState(message: error!, onRetry: _load)
         : profile == null
           ? const EmptyState(title: 'Profil tidak tersedia.', description: '')
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
                 ProfileHeader(name: profile!['name']?.toString(), roleLabel: 'Mahasiswa'),
-                const SizedBox(height: AppSpacing.xl),
-                AppCard(child: Column(children: [
-                  InfoTile(label: 'NIM', value: (profile!['nim'] ?? profile!['identifier'] ?? '-').toString(), icon: Icons.badge_rounded),
-                  const Divider(height: AppSpacing.xl),
-                  InfoTile(label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-', icon: Icons.school_rounded),
-                  const Divider(height: AppSpacing.xl),
-                  InfoTile(label: 'IPK', value: formatGpa(profile!['gpa']), icon: Icons.insights_rounded),
-                ])),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.s24),
+                KeyValueRow(flex: const [3, 4, 2], children: [
+                  KeyValue(label: 'NIM', value: (profile!['nim'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
+                  KeyValue(label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-'),
+                  KeyValue(label: 'IPK', value: formatGpa(profile!['gpa']), isData: true),
+                ]),
+                const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Keamanan'),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(children: [
-                    ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
-                    const Divider(indent: AppSpacing.lg, endIndent: AppSpacing.lg),
-                    ProfileMenuTile(
-                      icon: Icons.fingerprint_rounded,
-                      title: 'Biometric',
-                      subtitle: biometricSupported ? 'Masuk dengan Face Recognition perangkat' : 'Face Recognition tidak tersedia pada perangkat ini.',
-                      trailing: biometricSupported
-                          ? Switch(value: profile!['biometricEnabled'] == true, onChanged: biometricBusy ? null : (value) => _toggleBiometric())
-                          : const SizedBox.shrink(),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppCard(child: FaceEnrollmentSection(enrolled: profile!['faceEnrolled'] == true, onChanged: _load)),
-                const SizedBox(height: AppSpacing.xl),
+                // Satu grup: password, biometric, dan wajah.
+                ListGroup(children: [
+                  ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
+                  ProfileMenuTile(
+                    icon: Icons.fingerprint_rounded,
+                    title: 'Biometric',
+                    subtitle: biometricSupported ? 'Masuk dengan Face Recognition perangkat' : 'Face Recognition tidak tersedia pada perangkat ini.',
+                    trailing: biometricSupported
+                        ? Switch(value: profile!['biometricEnabled'] == true, onChanged: biometricBusy ? null : (value) => _toggleBiometric())
+                        : const SizedBox.shrink(),
+                  ),
+                  FaceEnrollmentSection(enrolled: profile!['faceEnrolled'] == true, onChanged: _load),
+                ]),
+                const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Riwayat Perubahan Password'),
                 PasswordHistoryCard(histories: histories),
-                const SizedBox(height: AppSpacing.xl),
+                const SizedBox(height: AppSpacing.section),
                 SecondaryButton(label: 'Keluar', icon: Icons.logout_rounded, destructive: true, onPressed: _logout),
               ]),
             ),

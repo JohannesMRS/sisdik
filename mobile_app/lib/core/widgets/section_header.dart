@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Judul bagian dengan aksi opsional di kanan (mis. "Lihat semua").
+/// Judul bagian dengan aksi opsional di kanan (mis. "Lihat semua"); target sentuh aksi ≥ 48.
 class SectionHeader extends StatelessWidget {
   final String title;
   final String? actionLabel;
@@ -11,14 +11,14 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    padding: const EdgeInsets.only(bottom: AppSpacing.s12),
     child: Row(
       children: [
-        Expanded(child: Text(title, style: AppText.sectionHeading)),
+        Expanded(child: Semantics(header: true, child: Text(title, style: AppText.heading))),
         if (actionLabel != null)
           TextButton(
             onPressed: onAction,
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm), minimumSize: const Size(48, 40)),
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12), minimumSize: const Size(48, 48)),
             child: Text(actionLabel!),
           ),
       ],

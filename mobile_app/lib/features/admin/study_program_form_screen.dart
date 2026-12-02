@@ -82,16 +82,19 @@ class _StudyProgramFormScreenState extends State<StudyProgramFormScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isEdit ? 'Edit Prodi' : 'Tambah Prodi')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard()])
+        ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard()])
         : loadError != null
-            ? ErrorState(message: loadError!, onRetry: _load)
-            : ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-                AppTextField(label: 'Kode', controller: code, errorText: errors['code'], hintText: 'mis. TRPL'),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(label: 'Nama program studi', controller: name, errorText: errors['name']),
-                const SizedBox(height: AppSpacing.lg),
-                FormErrorText(message: serverError),
-                PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
-              ]),
+        ? ErrorState(message: loadError!, onRetry: _load)
+        : ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: [
+              AppTextField(label: 'Kode', controller: code, errorText: errors['code'], hintText: 'mis. TRPL', monospace: true),
+              const SizedBox(height: AppSpacing.s20),
+              AppTextField(label: 'Nama program studi', controller: name, errorText: errors['name']),
+              const SizedBox(height: AppSpacing.s20),
+              FormErrorText(message: serverError),
+              PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
+            ],
+          ),
   );
 }

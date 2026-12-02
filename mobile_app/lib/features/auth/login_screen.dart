@@ -118,39 +118,41 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xl, AppSpacing.xl, AppSpacing.xl),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: LoginIllustration(height: 132)),
-              const SizedBox(height: AppSpacing.lg),
+              const Center(child: LoginIllustration(height: 120)),
+              const SizedBox(height: AppSpacing.s16),
               FadeSlideIn(
                 child: Column(
                   children: [
-                    Text('SISDIK', textAlign: TextAlign.center, style: AppText.pageHeading.copyWith(fontSize: 28, color: AppColors.primary, letterSpacing: 1)),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text('Sistem Informasi Akademik', textAlign: TextAlign.center, style: AppText.body.copyWith(color: AppColors.textSecondary)),
+                    // Wordmark serif: identitas tanpa warna merek berlebihan.
+                    Text('SISDIK', textAlign: TextAlign.center, style: AppText.display.copyWith(letterSpacing: 0.5)),
+                    const SizedBox(height: AppSpacing.s4),
+                    Text('Sistem Informasi Akademik', textAlign: TextAlign.center, style: AppText.caption),
                   ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.s32),
               FadeSlideIn(
                 delay: 0.25,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Masuk ke akun Anda', style: AppText.sectionHeading),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text('Gunakan NIM (mahasiswa) atau NIP (dosen).', style: AppText.support),
-                    const SizedBox(height: AppSpacing.lg),
+                    Text('Masuk ke akun Anda', style: AppText.heading),
+                    const SizedBox(height: AppSpacing.s4),
+                    Text('Gunakan NIM (mahasiswa) atau NIP (dosen).', style: AppText.caption),
+                    const SizedBox(height: AppSpacing.s20),
                     AppTextField(
                       label: 'NIM / NIP',
                       controller: identifierController,
                       prefixIcon: Icons.badge_rounded,
                       keyboardType: TextInputType.text,
+                      monospace: true,
                       onChanged: (_) => setState(() {}),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                    const SizedBox(height: AppSpacing.s20),
                     AppTextField(
                       label: 'Password',
                       controller: passwordController,
@@ -158,7 +160,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: Icons.lock_rounded,
                       suffixIcon: IconButton(
                         tooltip: obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
-                        icon: Icon(obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: AppColors.textSecondary),
+                        icon: Icon(obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: AppColors.inkMuted),
                         onPressed: () => setState(() => obscurePassword = !obscurePassword),
                       ),
                     ),
@@ -167,26 +169,26 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: TextButton(onPressed: () => context.push('/forgot-password'), child: const Text('Lupa password?')),
                     ),
                     if (errorText != null) ...[
-                      StatusText(text: errorText!, icon: Icons.error_outline_rounded, color: AppColors.error),
-                      const SizedBox(height: AppSpacing.md),
+                      StatusText(text: errorText!, icon: Icons.error_outline_rounded, color: AppColors.danger),
+                      const SizedBox(height: AppSpacing.s12),
                     ],
                     PrimaryButton(label: 'Masuk', loading: loading, onPressed: login),
                     if (biometricSupported || showFaceCamera) ...[
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.s20),
                       Row(children: [
                         const Expanded(child: Divider()),
-                        Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md), child: Text('atau', style: AppText.support)),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12), child: Text('atau', style: AppText.caption)),
                         const Expanded(child: Divider()),
                       ]),
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: AppSpacing.s20),
                     ],
                     if (biometricSupported) ...[
                       SecondaryButton(label: 'Masuk dengan Wajah', icon: Icons.face_rounded, onPressed: loading ? null : loginWithFace),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.s8),
                     ],
                     if (showFaceCamera)
                       SecondaryButton(
-                        label: 'Masuk dengan Wajah (Tanpa Password — Demo Lokal)',
+                        label: 'Masuk dengan Wajah',
                         icon: Icons.face_retouching_natural_rounded,
                         onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),
                       ),

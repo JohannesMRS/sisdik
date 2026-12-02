@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/status_text.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/error_state.dart';
@@ -95,58 +96,67 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
   }
 
   Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-    child: Text(text, style: AppText.bodyMedium),
+    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+    child: Text(text, style: AppText.label),
   );
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isEdit ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard()])
+        ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard()])
         : loadError != null
-            ? ErrorState(message: loadError!, onRetry: _load)
-            : ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-                AppTextField(label: 'Kode', controller: code, errorText: errors['code'], hintText: 'mis. IF301'),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(label: 'Nama', controller: name, errorText: errors['name']),
-                const SizedBox(height: AppSpacing.lg),
-                _label('SKS'),
-                DropdownButtonFormField<int>(
-                  initialValue: credits,
-                  items: [for (var value = 1; value <= 6; value++) DropdownMenuItem(value: value, child: Text('$value SKS'))],
-                  onChanged: (value) => setState(() => credits = value ?? credits),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                _label('Semester'),
-                DropdownButtonFormField<int>(
-                  key: const Key('semesterField'),
-                  initialValue: semester,
-                  items: [for (var value = 1; value <= 8; value++) DropdownMenuItem(value: value, child: Text('Semester $value'))],
-                  // Terkunci bila MK sudah diambil mahasiswa atau punya tugas.
-                  onChanged: locked ? null : (value) => setState(() => semester = value ?? semester),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                _label('Program studi'),
-                DropdownButtonFormField<String>(
-                  key: const Key('courseProgramField'),
-                  initialValue: programValue,
-                  isExpanded: true,
-                  items: [
-                    const DropdownMenuItem(value: generalProgramValue, child: Text('Umum (semua prodi)')),
-                    for (final program in programs)
-                      DropdownMenuItem(value: program['id'].toString(), child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis)),
-                  ],
-                  onChanged: locked ? null : (value) => setState(() => programValue = value ?? programValue),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  locked ? 'Semester dan prodi terkunci karena MK sudah dipakai.' : 'Pilih "Umum (semua prodi)" untuk MK seperti Pancasila.',
-                  style: AppText.support,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                FormErrorText(message: serverError),
-                PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
-              ]),
+        ? ErrorState(message: loadError!, onRetry: _load)
+        : ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: [
+              AppTextField(label: 'Kode', controller: code, errorText: errors['code'], hintText: 'mis. IF301', monospace: true),
+              const SizedBox(height: AppSpacing.s20),
+              AppTextField(label: 'Nama', controller: name, errorText: errors['name']),
+              const SizedBox(height: AppSpacing.s20),
+              _label('SKS'),
+              DropdownButtonFormField<int>(
+                style: AppText.body,
+                initialValue: credits,
+                items: [for (var value = 1; value <= 6; value++) DropdownMenuItem(value: value, child: Text('$value SKS'))],
+                onChanged: (value) => setState(() => credits = value ?? credits),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              _label('Semester'),
+              DropdownButtonFormField<int>(
+                style: AppText.body,
+                key: const Key('semesterField'),
+                initialValue: semester,
+                items: [for (var value = 1; value <= 8; value++) DropdownMenuItem(value: value, child: Text('Semester $value'))],
+                // Terkunci bila MK sudah diambil mahasiswa atau punya tugas.
+                onChanged: locked ? null : (value) => setState(() => semester = value ?? semester),
+              ),
+              const SizedBox(height: AppSpacing.s20),
+              _label('Program studi'),
+              DropdownButtonFormField<String>(
+                style: AppText.body,
+                key: const Key('courseProgramField'),
+                initialValue: programValue,
+                isExpanded: true,
+                items: [
+                  const DropdownMenuItem(value: generalProgramValue, child: Text('Umum (semua prodi)')),
+                  for (final program in programs)
+                    DropdownMenuItem(
+                      value: program['id'].toString(),
+                      child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: locked ? null : (value) => setState(() => programValue = value ?? programValue),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              // Keterangan tepat di bawah field terkait; ikon gembok bila terkunci.
+              locked
+                  ? const StatusText(text: 'Semester dan prodi terkunci karena MK sudah dipakai.', icon: Icons.lock_outline_rounded, color: AppColors.inkMuted)
+                  : Text('Pilih "Umum (semua prodi)" untuk MK seperti Pancasila.', style: AppText.caption),
+              const SizedBox(height: AppSpacing.s24),
+              FormErrorText(message: serverError),
+              PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
+            ],
+          ),
   );
 }

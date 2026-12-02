@@ -10,18 +10,15 @@ class SplashScreen extends StatelessWidget {
     body: Center(
       child: FadeSlideIn(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-            child: const Icon(Icons.school_rounded, color: Colors.white, size: 40),
+          // Wordmark saja, tanpa kotak ikon bergaya template.
+          Text('SISDIK', style: AppText.display.copyWith(fontSize: 34, height: 40 / 34, letterSpacing: 0.5)),
+          const SizedBox(height: AppSpacing.s4),
+          Text('Sistem Informasi Akademik', style: AppText.caption),
+          const SizedBox(height: AppSpacing.s24),
+          SizedBox(
+            width: 96,
+            child: ClipRRect(borderRadius: BorderRadius.circular(1), child: const LinearProgressIndicator(minHeight: 2)),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text('SISDIK', style: AppText.pageHeading.copyWith(color: AppColors.primary, fontSize: 28, letterSpacing: 1)),
-          const SizedBox(height: AppSpacing.xs),
-          Text('Sistem Informasi Akademik', style: AppText.support),
-          const SizedBox(height: AppSpacing.xl),
-          const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
         ]),
       ),
     ),

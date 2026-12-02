@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
@@ -70,24 +71,35 @@ class AccountActions extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const SectionHeader(title: 'Akun'),
-    SecondaryButton(
-      label: 'Edit data',
-      icon: Icons.edit_rounded,
-      onPressed: () async {
-        await context.push(editLocation);
-        await onChanged();
-      },
-    ),
-    const SizedBox(height: AppSpacing.sm),
-    SecondaryButton(label: 'Reset password', icon: Icons.lock_reset_rounded, onPressed: () => _resetPassword(context)),
-    const SizedBox(height: AppSpacing.sm),
-    SecondaryButton(
-      label: isActive ? 'Nonaktifkan akun' : 'Aktifkan akun',
-      icon: isActive ? Icons.block_rounded : Icons.check_circle_rounded,
-      destructive: isActive,
-      onPressed: () => _toggleActive(context),
-    ),
-  ]);
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SectionHeader(title: 'Akun'),
+      // Aksi biasa sebagai baris menu; aksi destruktif dipisah di bawahnya.
+      ListGroup(
+        children: [
+          ListRow(
+            leading: const Icon(Icons.edit_outlined),
+            title: Text('Edit data', style: AppText.bodyMedium),
+            onTap: () async {
+              await context.push(editLocation);
+              await onChanged();
+            },
+          ),
+          ListRow(
+            leading: const Icon(Icons.lock_reset_rounded),
+            title: Text('Reset password', style: AppText.bodyMedium),
+            onTap: () => _resetPassword(context),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.s24),
+      SecondaryButton(
+        label: isActive ? 'Nonaktifkan akun' : 'Aktifkan akun',
+        icon: isActive ? Icons.block_rounded : Icons.check_circle_rounded,
+        destructive: isActive,
+        onPressed: () => _toggleActive(context),
+      ),
+    ],
+  );
 }

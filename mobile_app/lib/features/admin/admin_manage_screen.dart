@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_card.dart';
+import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
-import 'admin_widgets.dart';
 
 /// Tab Kelola: empat kotak menu (Mahasiswa, Dosen, Prodi, Mata Kuliah) beserta jumlahnya.
 class AdminManageScreen extends StatefulWidget {
@@ -38,38 +37,50 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
     if (mounted) await _load();
   }
 
-  Widget _tile(IconData icon, String label, String count, String location) => AppCard(
+  Widget _tile(IconData icon, String label, String count, String location) => ListRow(
+    leading: Icon(icon),
+    title: Text(label, style: AppText.bodyMedium),
+    // Jumlah (mono) di kanan, lalu chevron.
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(count, style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+        const SizedBox(width: AppSpacing.s8),
+        const Icon(Icons.chevron_right_rounded, color: AppColors.inkMuted, size: 20),
+      ],
+    ),
     onTap: () => _open(location),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-      AdminIconBox(icon: icon),
-      const SizedBox(height: AppSpacing.md),
-      Text(label, style: AppText.cardHeading),
-      Text(count, style: AppText.support),
-    ]),
   );
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Kelola')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+        ? ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: const [
+              SkeletonCard(),
+              SizedBox(height: AppSpacing.s12),
+              SkeletonCard(),
+            ],
+          )
         : error != null
-            ? ErrorState(message: error!, onRetry: _load)
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: GridView.count(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  crossAxisCount: 2,
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  childAspectRatio: 1.1,
+        ? ErrorState(message: error!, onRetry: _load)
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
+              children: [
+                ListGroup(
                   children: [
-                    _tile(Icons.school_rounded, 'Mahasiswa', '${summary['students'] ?? 0} aktif', '/admin/students'),
-                    _tile(Icons.person_rounded, 'Dosen', '${summary['lecturers'] ?? 0} aktif', '/admin/lecturers'),
-                    _tile(Icons.account_balance_rounded, 'Prodi', '${summary['studyPrograms'] ?? 0} prodi', '/admin/study-programs'),
-                    _tile(Icons.menu_book_rounded, 'Mata Kuliah', '${summary['courses'] ?? 0} MK', '/admin/courses'),
+                    _tile(Icons.school_outlined, 'Mahasiswa', '${summary['students'] ?? 0} aktif', '/admin/students'),
+                    _tile(Icons.person_outline_rounded, 'Dosen', '${summary['lecturers'] ?? 0} aktif', '/admin/lecturers'),
+                    _tile(Icons.account_balance_outlined, 'Prodi', '${summary['studyPrograms'] ?? 0} prodi', '/admin/study-programs'),
+                    _tile(Icons.menu_book_outlined, 'Mata Kuliah', '${summary['courses'] ?? 0} MK', '/admin/courses'),
                   ],
                 ),
-              ),
+              ],
+            ),
+          ),
   );
 }

@@ -89,21 +89,24 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isEdit ? 'Edit Dosen' : 'Tambah Dosen')),
     body: loading
-        ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard()])
+        ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard()])
         : loadError != null
-            ? ErrorState(message: loadError!, onRetry: _load)
-            : ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
-                AppTextField(label: 'Nama lengkap', controller: name, errorText: errors['name']),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(label: 'NIP', controller: nip, errorText: errors['nip']),
-                const SizedBox(height: AppSpacing.md),
-                if (!isEdit)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text('Password awal = NIP. Dosen wajib menggantinya saat login pertama.', style: AppText.support),
-                  ),
-                FormErrorText(message: serverError),
-                PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
-              ]),
+        ? ErrorState(message: loadError!, onRetry: _load)
+        : ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: [
+              AppTextField(label: 'Nama lengkap', controller: name, errorText: errors['name']),
+              const SizedBox(height: AppSpacing.s20),
+              AppTextField(label: 'NIP', controller: nip, errorText: errors['nip'], monospace: true),
+              const SizedBox(height: AppSpacing.s12),
+              if (!isEdit)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+                  child: Text('Password awal = NIP. Dosen wajib menggantinya saat login pertama.', style: AppText.caption),
+                ),
+              FormErrorText(message: serverError),
+              PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),
+            ],
+          ),
   );
 }
