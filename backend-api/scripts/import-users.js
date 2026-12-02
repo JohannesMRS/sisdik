@@ -2,7 +2,7 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') }
 const fs = require('fs');
 const argon2 = require('argon2');
 const { Pool } = require('pg');
-const { isValidStudyProgram, studyProgramError } = require('../src/utils/studyProgram');
+const { findStudyProgramId, studyProgramNotFound } = require('./lib/studyProgramLookup');
 
 async function main() {
   const filePath = process.argv[2];
@@ -13,8 +13,8 @@ async function main() {
   for (const line of lines) {
     const values = line.split(',').map((value) => value.trim());
     const row = Object.fromEntries(headers.map((header, index) => [header, values[index]]));
-    if (row.program && (row.role !== 'student' || !isValidStudyProgram(row.program))) {
-      throw new Error(row.role !== 'student' ? `Kolom program hanya untuk mahasiswa: ${line}` : studyProgramError(row.program));
+    if (row.program && row.role !== 'student') {
+      throw new Error(`Kolom program hanya untuk mahasiswa: ${line}`);
     }
   }
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -40,7 +40,13 @@ async function main() {
         [row.identifier, row.role, passwordHash],
       );
       if (row.role === 'student') {
-        await client.query('INSERT INTO students (user_id, full_name, study_program) VALUES ($1, $2, $3)', [result.rows[0].id, row.name, row.program || null]);
+        // Prodi (kode atau nama) dicari di tabel; tidak ditemukan → seluruh impor dibatalkan.
+        let studyProgramId = null;
+        if (row.program) {
+          studyProgramId = await findStudyProgramId(client, row.program);
+          if (!studyProgramId) throw new Error(studyProgramNotFound(row.program));
+        }
+        await client.query('INSERT INTO students (user_id, full_name, study_program_id) VALUES ($1, $2, $3)', [result.rows[0].id, row.name, studyProgramId]);
       } else {
         await client.query('INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2)', [result.rows[0].id, row.name]);
       }

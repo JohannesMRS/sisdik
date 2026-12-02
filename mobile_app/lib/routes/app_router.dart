@@ -13,6 +13,18 @@ import '../features/lecturer/lecturer_course_detail_screen.dart';
 import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
+import '../features/admin/user_list_screen.dart';
+import '../features/admin/student_form_screen.dart';
+import '../features/admin/lecturer_form_screen.dart';
+import '../features/admin/student_detail_screen.dart';
+import '../features/admin/lecturer_detail_screen.dart';
+import '../features/admin/reset_requests_screen.dart';
+import '../features/admin/semester_courses_screen.dart';
+import '../features/admin/study_program_list_screen.dart';
+import '../features/admin/study_program_form_screen.dart';
+import '../features/admin/course_list_screen.dart';
+import '../features/admin/course_form_screen.dart';
+import '../features/admin/course_detail_screen.dart';
 
 String? authenticatedRedirect(String location, String? faceMode) {
   // `/change-password` sengaja tidak dialihkan: pengguna login boleh ganti password dari Profil.
@@ -21,6 +33,16 @@ String? authenticatedRedirect(String location, String? faceMode) {
   }
   if (location == '/face' && faceMode != 'enroll') return '/home';
   return null;
+}
+
+/// Rute admin hanya untuk admin; admin tidak membuka rute mahasiswa/dosen.
+String? roleRedirect(String location, String? role) {
+  final isAdminRoute = location.startsWith('/admin/');
+  if (role == 'admin') {
+    const otherRoles = ['/courses/', '/assignments/', '/lecturer/'];
+    return otherRoles.any(location.startsWith) ? '/home' : null;
+  }
+  return isAdminRoute ? '/home' : null;
 }
 
 /// Transisi halus antarhalaman: fade + geser kecil ke atas, ±200 ms (design.md §7).
@@ -58,7 +80,8 @@ GoRouter createAppRouter(AuthProvider auth) {
         return location == '/change-password' ? null : '/change-password';
       }
       if (status == AuthStatus.authenticated) {
-        return authenticatedRedirect(location, state.uri.queryParameters['mode']);
+        return authenticatedRedirect(location, state.uri.queryParameters['mode'])
+            ?? roleRedirect(location, auth.user?['role']?.toString());
       }
       return null;
     },
@@ -75,6 +98,27 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/lecturer/courses/:courseId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!))),
       GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId']))),
       GoRoute(path: '/lecturer/submissions/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!))),
+      // Rute admin (dijaga roleRedirect). `/new` didaftarkan sebelum `/:id`.
+      GoRoute(path: '/admin/students', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'student'))),
+      GoRoute(path: '/admin/students/new', pageBuilder: (context, state) => fadeSlidePage(state, const StudentFormScreen())),
+      GoRoute(path: '/admin/students/:id', pageBuilder: (context, state) => fadeSlidePage(state, StudentDetailScreen(studentId: state.pathParameters['id']!))),
+      GoRoute(path: '/admin/students/:id/semesters/:semester', pageBuilder: (context, state) => fadeSlidePage(state, SemesterCoursesScreen(
+        studentId: state.pathParameters['id']!,
+        semester: (int.tryParse(state.pathParameters['semester'] ?? '') ?? 1).clamp(1, 8),
+      ))),
+      GoRoute(path: '/admin/students/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, StudentFormScreen(studentId: state.pathParameters['id']))),
+      GoRoute(path: '/admin/lecturers', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'lecturer'))),
+      GoRoute(path: '/admin/lecturers/new', pageBuilder: (context, state) => fadeSlidePage(state, const LecturerFormScreen())),
+      GoRoute(path: '/admin/lecturers/:id', pageBuilder: (context, state) => fadeSlidePage(state, LecturerDetailScreen(lecturerId: state.pathParameters['id']!))),
+      GoRoute(path: '/admin/lecturers/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerFormScreen(lecturerId: state.pathParameters['id']))),
+      GoRoute(path: '/admin/study-programs', pageBuilder: (context, state) => fadeSlidePage(state, const StudyProgramListScreen())),
+      GoRoute(path: '/admin/study-programs/new', pageBuilder: (context, state) => fadeSlidePage(state, const StudyProgramFormScreen())),
+      GoRoute(path: '/admin/study-programs/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, StudyProgramFormScreen(programId: state.pathParameters['id']))),
+      GoRoute(path: '/admin/courses', pageBuilder: (context, state) => fadeSlidePage(state, const CourseListScreen())),
+      GoRoute(path: '/admin/courses/new', pageBuilder: (context, state) => fadeSlidePage(state, const CourseFormScreen())),
+      GoRoute(path: '/admin/courses/:id', pageBuilder: (context, state) => fadeSlidePage(state, AdminCourseDetailScreen(courseId: state.pathParameters['id']!))),
+      GoRoute(path: '/admin/courses/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, CourseFormScreen(courseId: state.pathParameters['id']))),
+      GoRoute(path: '/admin/reset-requests', pageBuilder: (context, state) => fadeSlidePage(state, const ResetRequestsScreen())),
       GoRoute(path: '/face', pageBuilder: (context, state) {
         final mode = state.uri.queryParameters['mode'] ?? 'login';
         final identifier = state.uri.queryParameters['identifier'];

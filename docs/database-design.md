@@ -23,7 +23,7 @@ CREATE TABLE users (
 CREATE TABLE students (
   user_id        UUID PRIMARY KEY REFERENCES users(id),
   full_name      VARCHAR(150) NOT NULL,
-  study_program  VARCHAR(100),   -- migrasi 6: CHECK 4 prodi sah atau NULL
+  study_program_id UUID REFERENCES study_programs(id) ON DELETE RESTRICT, -- migrasi 7 (menggantikan kolom teks migrasi 6)
   gpa            NUMERIC(3,2) NOT NULL DEFAULT 0 CHECK (gpa >= 0 AND gpa <= 4)
 );
 
@@ -155,7 +155,14 @@ Kolom `face_credentials.embedding` pada MVP Phase 5B menyimpan arsip NPZ berisi 
 
 Migrasi 6 (`6_profile_photos.sql`):
 - `users.photo_filename` dan `users.photo_updated_at` menyimpan nama file acak foto profil di `backend-api/uploads/profile-photos/` (JPEG 512×512 tanpa metadata), bukan isi foto. Foto hanya bisa diakses pemiliknya lewat `GET /me/photo`; ikut ter-backup karena `backup.sh` mengarsip `uploads/`.
-- `students_study_program_check` membatasi `study_program` ke `Manajemen Informatika`, `Teknik Komputer`, `Teknologi Rekayasa Perangkat Lunak`, `Teknologi Rekayasa Multimedia Grafis`, atau `NULL`. Prodi diisi admin lewat script, tidak lewat API.
+- `students_study_program_check` membatasi `study_program` ke 4 prodi. **Digantikan migrasi 7.**
+
+Migrasi 7 (`7_admin_role.sql`):
+- Enum `user_role` + `'admin'`; tabel `admins (user_id PK → users ON DELETE CASCADE, full_name VARCHAR(150))`.
+- Tabel `study_programs (id UUID, code VARCHAR(10) UNIQUE, name VARCHAR(100) UNIQUE, created_at, updated_at)`, diisi `MI`, `TK`, `TRPL`, `TRMG`.
+- `students.study_program` (teks + CHECK) diganti `students.study_program_id` (FK `ON DELETE RESTRICT`, boleh NULL); data lama dipindah berdasarkan nama.
+- `courses.study_program_id` (FK `ON DELETE RESTRICT`, NULL = MK Umum untuk semua prodi).
+- Down: kolom teks + CHECK dikembalikan (prodi di luar 4 asli → NULL); nilai enum `admin` tidak bisa dihapus PostgreSQL.
 
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.

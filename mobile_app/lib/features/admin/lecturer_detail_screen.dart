@@ -1,0 +1,83 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_state.dart';
+import '../../core/widgets/section_header.dart';
+import '../../core/widgets/skeleton_box.dart';
+import '../../services/admin_service.dart';
+import 'account_actions.dart';
+
+/// Detail dosen: data akun, MK yang diampu, dan aksi akun.
+class LecturerDetailScreen extends StatefulWidget {
+  final String lecturerId;
+  final AdminService? service;
+  const LecturerDetailScreen({super.key, required this.lecturerId, this.service});
+  @override
+  State<LecturerDetailScreen> createState() => _LecturerDetailScreenState();
+}
+
+class _LecturerDetailScreenState extends State<LecturerDetailScreen> {
+  late final service = widget.service ?? AdminService();
+  bool loading = true;
+  String? error;
+  Map<String, dynamic>? lecturer;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { loading = true; error = null; });
+    try { lecturer = await service.getLecturer(widget.lecturerId); }
+    on DioException catch (e) { error = ApiClient.mapError(e); }
+    finally { if (mounted) setState(() => loading = false); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = lecturer;
+    final courses = List<dynamic>.from(data?['courses'] ?? const []);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail Dosen')),
+      body: loading
+          ? ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: const [SkeletonCard(), SizedBox(height: AppSpacing.md), SkeletonCard()])
+          : error != null || data == null
+              ? ErrorState(message: error ?? 'Data tidak ditemukan.', onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
+                    AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(data['name']?.toString() ?? '-', style: AppText.cardHeading),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('NIP ${data['nip']} · ${data['isActive'] == false ? 'Nonaktif' : 'Aktif'}', style: AppText.support),
+                    ])),
+                    const SizedBox(height: AppSpacing.xl),
+                    const SectionHeader(title: 'Mata kuliah diampu'),
+                    if (courses.isEmpty)
+                      const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum mengampu mata kuliah.', description: 'Tambahkan dosen dari detail mata kuliah.')
+                    else
+                      for (final course in courses)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                          child: AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(course['name']?.toString() ?? '-', style: AppText.cardHeading),
+                            Text('${course['code']} · Semester ${course['semester']}', style: AppText.support),
+                          ])),
+                        ),
+                    const SizedBox(height: AppSpacing.xl),
+                    AccountActions(
+                      userId: widget.lecturerId,
+                      name: data['name']?.toString() ?? '',
+                      identifierLabel: 'NIP',
+                      isActive: data['isActive'] != false,
+                      editLocation: '/admin/lecturers/${widget.lecturerId}/edit',
+                      service: service,
+                      onChanged: _load,
+                    ),
+                  ]),
+                ),
+    );
+  }
+}

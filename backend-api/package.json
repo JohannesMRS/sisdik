@@ -13,7 +13,6 @@
     "migrate:down": "npm run migrate -- down",
     "migrate:create": "npm run migrate -- create",
     "create-user": "node scripts/create-user.js",
-    "set-program": "node scripts/set-program.js",
     "import-users": "node scripts/import-users.js",
     "reset-password": "node scripts/reset-password.js",
     "seed": "node scripts/seed.js"

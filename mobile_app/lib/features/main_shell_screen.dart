@@ -8,9 +8,23 @@ import 'student/profile_screen.dart';
 import 'lecturer/lecturer_home_screen.dart';
 import 'lecturer/lecturer_courses_screen.dart';
 import 'lecturer/lecturer_profile_screen.dart';
+import 'admin/admin_home_screen.dart';
+import 'admin/admin_manage_screen.dart';
+import '../services/admin_service.dart';
+import '../services/student_service.dart';
+
+/// Tab admin: Home · Kelola · Profil.
+const adminNavDestinations = [
+  NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Home'),
+  NavigationDestination(icon: Icon(Icons.dashboard_rounded), label: 'Kelola'),
+  NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Profil'),
+];
 
 class MainShellScreen extends StatefulWidget {
-  const MainShellScreen({super.key});
+  // Dapat diganti saat pengujian (hanya dipakai tab admin).
+  final AdminService? adminService;
+  final StudentService? profileService;
+  const MainShellScreen({super.key, this.adminService, this.profileService});
 
   @override
   State<MainShellScreen> createState() => _MainShellScreenState();
@@ -33,15 +47,22 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = role == 'lecturer'
-        ? const [LecturerHomeScreen(), LecturerCoursesScreen(), LecturerProfileScreen()]
-        : const [HomeScreen(), CoursesScreen(), ProfileScreen()];
+    final List<Widget> pages = switch (role) {
+      'admin' => [
+          AdminHomeScreen(service: widget.adminService, profileService: widget.profileService),
+          AdminManageScreen(service: widget.adminService),
+          LecturerProfileScreen(service: widget.profileService, roleLabel: 'Admin', identifierLabel: 'ID Admin'),
+        ],
+      'lecturer' => const [LecturerHomeScreen(), LecturerCoursesScreen(), LecturerProfileScreen()],
+      _ => const [HomeScreen(), CoursesScreen(), ProfileScreen()],
+    };
 
     return Scaffold(
       body: pages[index],
       bottomNavigationBar: AppBottomNav(
         currentIndex: index,
         onTap: (value) => setState(() => index = value),
+        destinations: role == 'admin' ? adminNavDestinations : defaultNavDestinations,
       ),
     );
   }

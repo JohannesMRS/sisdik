@@ -74,6 +74,8 @@ Password awal di-hash Argon2id dan akun dibuat dengan `must_change_password=true
 # Argumen dipisah spasi (--role student), bukan --role=student
 npm run create-user -- --role student --identifier 2301001 --name "Budi Mahasiswa" --password Awal12345 --program "Teknik Komputer"
 npm run create-user -- --role lecturer --identifier 19800101 --name "Dosen Demo" --password Awal12345
+# Admin pertama (akun mahasiswa/dosen berikutnya bisa dibuat admin dari aplikasi; password awal = NIM/NIP)
+npm run create-user -- --role admin --identifier admin01 --name "Admin Akademik" --password Awal12345
 ```
 
 Import CSV:
@@ -90,11 +92,7 @@ student,2301002,Siti Mahasiswa,Awal12345,Manajemen Informatika
 lecturer,19800102,Dosen Dua,Awal12345,
 ```
 
-Program studi yang sah: `Manajemen Informatika`, `Teknik Komputer`, `Teknologi Rekayasa Perangkat Lunak`, `Teknologi Rekayasa Multimedia Grafis`. Mahasiswa tidak dapat mengubahnya sendiri; admin mengisi atau mengubahnya:
-
-```bash
-npm run set-program -- --identifier 2301001 --program "Teknik Komputer"
-```
+`--program` / kolom `program` menerima kode atau nama prodi di tabel `study_programs` (awal: `MI`, `TK`, `TRPL`, `TRMG`). Mahasiswa tidak dapat mengubah prodi, MK, atau IPK; admin mengaturnya dari aplikasi (menu Kelola).
 
 ## 4. Flutter
 
@@ -184,6 +182,7 @@ Cek: `curl localhost:3000/api/v1/health` → `ok/db up`, `curl localhost:8001/he
 | `2301001` | Mahasiswa A | Mengambil IF101, IF201, IF301 |
 | `2405102085` | Mahasiswa B | Mengambil IF101, IF201, IF301 |
 | `19800202` | Dosen | Mengampu IF101, IF201, IF301 (seed `demo.sql`) |
+| `admin01` | Admin | Dibuat dengan `create-user --role admin` (bagian 3) |
 
 Password tidak ditulis di repo. Akun baru dibuat dengan `create-user` (bagian 3) dan wajib ganti password saat login pertama; lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
 
@@ -199,4 +198,5 @@ Password tidak ditulis di repo. Akun baru dibuat dengan `create-user` (bagian 3)
 7. **Revokasi** — Ganti password dari Profil → keluar ke login; login wajah ditolak (data wajah dicabut) sampai daftar ulang. Profil → *Hapus Data Wajah* juga mencabut login wajah.
 8. **Availability** — Matikan face service → tombol wajah hilang, login password tetap jalan. `sudo systemctl stop postgresql` → aplikasi menampilkan error state *"Terjadi gangguan pada server…"* tanpa crash; `sudo systemctl start postgresql` → normal kembali tanpa me-restart Express. Tunjukkan backup terjadwal (`crontab -l`) dan hasil uji restore di `docs/security-design.md`.
 9. **Audit** — Tunjukkan `SELECT action, created_at FROM audit_logs ORDER BY id DESC LIMIT 20;` berisi `LOGIN_SUCCESS`, `LOGIN_FAILED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`, dll., tanpa password atau token.
-10. **Bukti otomatis** — `cd backend-api && npm test` (117 test) dan `cd mobile_app && flutter test` (45 test).
+10. **Admin** — Login `admin01` → Kelola › Prodi: tambah prodi → Kelola › Mata Kuliah: tambah MK prodi itu (semester 1) dan MK `Umum`, tambahkan dosen pengampu → Kelola › Mahasiswa: tambah mahasiswa baru (prodi, IPK) → detail › `Atur semester` (semester 1, tahun akademik) → Simpan. Logout, login mahasiswa baru dengan **password = NIM** → wajib ganti password → Mata Kuliah menampilkan MK yang diatur admin. Coba lepas MK yang sudah ada pengumpulan → ditolak; nonaktifkan akun → sesi mahasiswa langsung berakhir.
+11. **Bukti otomatis** — `cd backend-api && npm test` (167 test) dan `cd mobile_app && flutter test` (74 test).

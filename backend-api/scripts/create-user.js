@@ -1,7 +1,7 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
 const argon2 = require('argon2');
 const { Pool } = require('pg');
-const { isValidStudyProgram, studyProgramError } = require('../src/utils/studyProgram');
+const { findStudyProgramId, studyProgramNotFound } = require('./lib/studyProgramLookup');
 
 function parseArgs(argv) {
   const args = {};
@@ -15,18 +15,23 @@ function parseArgs(argv) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  if (!['student', 'lecturer'].includes(args.role) || !args.identifier || !args.name || !args.password) {
-    throw new Error('Gunakan --role student|lecturer --identifier ID --name Nama --password Password [--program "Nama Prodi"]');
+  if (!['student', 'lecturer', 'admin'].includes(args.role) || !args.identifier || !args.name || !args.password) {
+    throw new Error('Gunakan --role student|lecturer|admin --identifier ID --name Nama --password Password [--program "Kode/Nama Prodi"]');
   }
-  // Prodi opsional, hanya untuk mahasiswa; divalidasi sebelum menyentuh database.
-  if (args.program !== undefined && (args.role !== 'student' || !isValidStudyProgram(args.program))) {
-    throw new Error(args.role !== 'student' ? '--program hanya untuk mahasiswa.' : studyProgramError(args.program));
+  // Prodi opsional, hanya untuk mahasiswa; dicari di tabel study_programs.
+  if (args.program !== undefined && args.role !== 'student') {
+    throw new Error('--program hanya untuk mahasiswa.');
   }
 
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    let studyProgramId = null;
+    if (args.program !== undefined) {
+      studyProgramId = await findStudyProgramId(client, args.program);
+      if (!studyProgramId) throw new Error(studyProgramNotFound(args.program));
+    }
     const passwordHash = await argon2.hash(args.password, {
       type: argon2.argon2id,
       memoryCost: 19456,
@@ -41,9 +46,11 @@ async function main() {
     const user = userResult.rows[0];
     if (args.role === 'student') {
       await client.query(
-        'INSERT INTO students (user_id, full_name, study_program) VALUES ($1, $2, $3)',
-        [user.id, args.name, args.program ?? null],
+        'INSERT INTO students (user_id, full_name, study_program_id) VALUES ($1, $2, $3)',
+        [user.id, args.name, studyProgramId],
       );
+    } else if (args.role === 'admin') {
+      await client.query('INSERT INTO admins (user_id, full_name) VALUES ($1, $2)', [user.id, args.name]);
     } else {
       await client.query(
         'INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2)',

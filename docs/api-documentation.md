@@ -26,7 +26,7 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 ### Kontrak Auth
 - `expiresAt` berupa string ISO 8601 UTC, misalnya `2026-11-25T16:59:00Z`.
 - `user` pada login dan `/me` menggunakan `role: "student" | "lecturer"` dan `identifier` sebagai NIM/NIP.
-- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, gpa, studyProgram, mustChangePassword}`; `studyProgram` salah satu dari 4 prodi atau `null`, diatur admin lewat script `set-program` dan tidak dapat diubah lewat endpoint mana pun. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`. (Koreksi 2026-12-02: kode memang mengirim `gpa` pada login mahasiswa; IPK hanya untuk ditampilkan dan tidak dapat diubah lewat endpoint mana pun.)
+- Login pada mahasiswa mengembalikan profil: `{id, identifier, role, name, nim, gpa, studyProgram, mustChangePassword}`; `studyProgram` = nama prodi dari tabel `study_programs` atau `null`, diatur admin lewat `/admin/*` dan tidak dapat diubah mahasiswa. Login pada dosen mengembalikan: `{id, identifier, role, name, nip, mustChangePassword}`; pada admin: `{id, identifier, role: 'admin', name, mustChangePassword}`. (Koreksi 2026-12-02: kode memang mengirim `gpa` pada login mahasiswa; IPK hanya untuk ditampilkan dan tidak dapat diubah lewat endpoint mana pun.)
 - `/me` mengembalikan profil berdasarkan role:
   - mahasiswa: `{id, identifier, role, name, nim, gpa, studyProgram, mustChangePassword, biometricEnabled, faceEnrolled}`;
   - dosen: `{id, identifier, role, name, nip, mustChangePassword, biometricEnabled, faceEnrolled}`.
@@ -86,6 +86,49 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 - `POST /auth/change-password` juga mencabut data wajah aktif; pengguna harus mendaftar ulang wajah.
 - Liveness: challenge disimpan di memori Express, hangus setelah 60 detik dan langsung dihapus saat dipakai (berhasil atau gagal). Error: `401 FACE_CHALLENGE_INVALID` (tidak dikenal/kedaluwarsa/sudah dipakai), `401 FACE_INVALID` (salah satu foto tidak cocok dengan template), `401 FACE_LIVENESS_FAILED` (arah toleh tidak sesuai). Klien meminta challenge baru untuk mencoba lagi.
 - Jika layanan Face lokal offline, endpoint enroll/verify mengembalikan `503 FACE_SERVICE_UNAVAILABLE`; gunakan login password.
+
+## Admin / Staf Akademik
+Semua rute: JWT + role `admin` + sudah mengganti password awal (`requirePasswordChanged`). Mahasiswa/dosen → `403 FORBIDDEN`. ID path bukan UUID atau tidak dikenal → `404 NOT_FOUND`. Semua perubahan dicatat `audit_logs` (`ADMIN_*`, tanpa password/hash); edit akun mencatat hanya field yang berubah, dan perubahan NIM/NIP sebagai `{from, to}`.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /admin/summary | `{students, lecturers, studyPrograms, courses, pendingResetRequests}` (mahasiswa/dosen aktif) |
+| GET | /admin/password-reset-requests | Permintaan Lupa Password `pending` (bukan admin), satu baris per akun (permintaan paling awal): `[{id, userId, name, identifier, role, requestedAt}]`; `pendingResetRequests` di summary menghitung akun |
+| GET | /admin/students?q= | `[{id, name, nim, studyProgram: {id, code, name}\|null, gpa, isActive}]`; `q` cari nama/NIM (maks 200 baris) |
+| POST | /admin/students | `{fullName, nim, studyProgramId, gpa?}` → 201; password awal = NIM, wajib ganti |
+| GET | /admin/students/:id | Detail + `mustChangePassword` + `semesters: [{semester, academicTerm, courseCount, credits, courses}]` |
+| PUT | /admin/students/:id | `{fullName?, nim?, studyProgramId?, gpa?}` (minimal satu) |
+| GET | /admin/students/:id/semesters/:semester/course-options | `{semester, academicTerm, configured, options: [{id, code, name, credits, isGeneral, otherProgram, selected, locked}]}` |
+| PUT | /admin/students/:id/semesters/:semester/courses | `{academicTerm: "YYYY/YYYY Ganjil\|Genap", courseIds: uuid[]}` → isi semester terbaru |
+| GET | /admin/lecturers?q= | `[{id, name, nip, isActive, courseCount}]` |
+| POST | /admin/lecturers | `{fullName, nip}` → 201; password awal = NIP |
+| GET | /admin/lecturers/:id | Detail + `courses: [{id, code, name, semester}]` |
+| PUT | /admin/lecturers/:id | `{fullName?, nip?}` |
+| POST | /admin/users/:id/deactivate | Nonaktifkan; cabut sesi, biometric, data wajah → `{id, isActive: false}` |
+| POST | /admin/users/:id/activate | Aktifkan kembali (biometric/wajah tidak dipulihkan) |
+| POST | /admin/users/:id/reset-password | Password = NIM/NIP, wajib ganti, cabut sesi/biometric/wajah, riwayat `admin_reset`, permintaan reset → `done` |
+| GET / POST | /admin/study-programs | `[{id, code, name, studentCount, courseCount}]` / `{code, name}` → 201 (kode di-uppercase) |
+| PUT / DELETE | /admin/study-programs/:id | Ubah `{code, name}` / hapus |
+| GET / POST | /admin/courses?semester=&studyProgramId= | `[{id, code, name, credits, semester, studyProgram\|null, lecturerCount, studentCount}]` / `{code, name, credits, semester, studyProgramId\|null}` → 201 (`null` = MK Umum) |
+| GET / PUT / DELETE | /admin/courses/:id | Detail (+ `locked`, `lecturers: [{id, name, nip, isActive}]`) / ubah / hapus |
+| POST | /admin/courses/:id/lecturers | `{lecturerId}` → 201 |
+| DELETE | /admin/courses/:id/lecturers/:lecturerId | Lepas dosen |
+
+Rute `/admin/users/:id/*` hanya untuk mahasiswa/dosen; akun admin → 404.
+
+Kode error admin:
+| Status | Kode | Kapan |
+|---|---|---|
+| 409 | `IDENTIFIER_TAKEN` | NIM/NIP sudah dipakai akun lain |
+| 409 | `STUDY_PROGRAM_TAKEN` / `COURSE_CODE_TAKEN` | Kode/nama prodi atau kode MK sudah dipakai |
+| 409 | `STUDY_PROGRAM_IN_USE` | Hapus prodi yang masih dipakai mahasiswa/MK |
+| 409 | `COURSE_IN_USE` | Ubah semester/prodi MK yang sudah diambil mahasiswa atau punya tugas |
+| 409 | `COURSE_HAS_ASSIGNMENTS` | Hapus MK yang sudah punya tugas |
+| 409 | `LECTURER_ALREADY_ASSIGNED` / `LECTURER_HAS_ASSIGNMENTS` | Dosen sudah mengampu / masih punya tugas di MK (tidak bisa dilepas) |
+| 409 | `COURSE_HAS_SUBMISSIONS` | Melepas MK yang sudah ada pengumpulan tugas mahasiswa itu |
+| 400 | `LECTURER_INACTIVE` | Menambahkan dosen nonaktif ke MK |
+| 400 | `STUDENT_NO_PROGRAM` | Mengatur MK mahasiswa yang belum punya prodi |
+| 400 | `INVALID_COURSE_SELECTION` | MK bukan semester itu, atau prodi lain yang belum pernah diambil |
 
 ## Contoh Request/Response
 Contoh memakai `curl` ke `http://localhost:3000/api/v1`. UUID, token, dan waktu hanya ilustrasi. Semua sukses berbentuk `{"data": ...}`, semua gagal berbentuk `{"error": {"code", "message", "details"}}`.

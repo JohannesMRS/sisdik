@@ -22,7 +22,16 @@ class LecturerProfileScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final StudentService? service;
   final BiometricService? biometric;
-  const LecturerProfileScreen({super.key, this.service, this.biometric});
+  // Admin memakai layar yang sama dengan label berbeda.
+  final String roleLabel;
+  final String identifierLabel;
+  const LecturerProfileScreen({
+    super.key,
+    this.service,
+    this.biometric,
+    this.roleLabel = 'Dosen',
+    this.identifierLabel = 'NIP',
+  });
   @override
   State<LecturerProfileScreen> createState() => _LecturerProfileScreenState();
 }
@@ -100,9 +109,9 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.xxl), children: [
-                ProfileHeader(name: profile!['name']?.toString(), roleLabel: 'Dosen'),
+                ProfileHeader(name: profile!['name']?.toString(), roleLabel: widget.roleLabel),
                 const SizedBox(height: AppSpacing.xl),
-                AppCard(child: InfoTile(label: 'NIP', value: (profile!['nip'] ?? profile!['identifier'] ?? '-').toString(), icon: Icons.badge_rounded)),
+                AppCard(child: InfoTile(label: widget.identifierLabel, value: (profile!['nip'] ?? profile!['identifier'] ?? '-').toString(), icon: Icons.badge_rounded)),
                 const SizedBox(height: AppSpacing.xl),
                 const SectionHeader(title: 'Keamanan'),
                 AppCard(

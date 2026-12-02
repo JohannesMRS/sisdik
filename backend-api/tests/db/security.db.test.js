@@ -312,7 +312,7 @@ describe('Integrity', () => {
 
 describe('Program studi', () => {
   it('login dan GET /me mengirim studyProgram mahasiswa', async () => {
-    await db("UPDATE students SET study_program = 'Teknik Komputer' WHERE user_id = $1", [ids.studentA]);
+    await db("UPDATE students SET study_program_id = (SELECT id FROM study_programs WHERE code = 'TK') WHERE user_id = $1", [ids.studentA]);
     const loggedIn = await login(`T${suffix}SA`);
     expect(loggedIn.body.data.user.studyProgram).toBe('Teknik Komputer');
     const me = await request(app).get(`${API}/me`).set(auth(loggedIn.body.data.token));
@@ -333,8 +333,8 @@ describe('Program studi', () => {
       .attach('file', pdfBuffer, { filename: 'prodi.pdf', contentType: 'application/pdf' });
     await request(app).post(`${API}/auth/change-password`).set(auth(tokenB))
       .send({ currentPassword: 'salah', newPassword: 'x', confirmPassword: 'x', studyProgram: 'Teknik Komputer' });
-    const row = (await db('SELECT study_program FROM students WHERE user_id = $1', [ids.studentB])).rows[0];
-    expect(row.study_program).toBeNull();
+    const row = (await db('SELECT study_program_id FROM students WHERE user_id = $1', [ids.studentB])).rows[0];
+    expect(row.study_program_id).toBeNull();
   });
 });
 
