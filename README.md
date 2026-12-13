@@ -185,8 +185,9 @@ Dibuat oleh `npm run migrate:up && npm run seed` (`scripts/seed.js` + `db/seeds/
 | `ADMKI` | Admin jurusan | Semua prodi, periode, admin prodi, jabatan dosen |
 | `ADMTRPL` / `ADMMI` | Admin prodi | Hanya data prodi TRPL / MI |
 | `198001012005011001` | Dosen | Kajur |
-| `198502022010012002` | Dosen | Kaprodi TRPL, dosen wali TRPL 3A, mengampu TRPL301/302/UMM301 |
-| `199003032015041003` | Dosen | Mengampu MI301/302 |
+| `198502022010012002` | Dosen | Kaprodi TRPL, dosen wali TRPL 3A; koordinator kelas TRPL301 (3A, 3B) dan TRPL302 (3A) |
+| `199003032015041003` | Dosen | Tim pengampu TRPL301 TRPL 3A; koordinator MI301/MI302 MI 3A |
+| `199204042018032004` | Dosen | Koordinator UMM301 TRPL 3A |
 | `2505101001`–`003` | Mahasiswa | TRPL 3A |
 | `2505101004`–`005` | Mahasiswa | TRPL 3B |
 | `2405101001`–`002` | Mahasiswa | TRPL 5A |
@@ -197,8 +198,8 @@ Lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
 ### Alur demo
 
 1. **Login & kriptografi** — Login salah → pesan seragam *"NIM/NIP atau password salah."* Login benar sebagai `2505101001` (password awal = NIM, lalu ganti). Tunjukkan di database bahwa password tersimpan sebagai `$argon2id$…`.
-2. **Confidentiality (mahasiswa)** — Home menampilkan tugas MK yang diambil; Courses menampilkan jadwal `Senin · 08:00–09:40 · A101`. Data mahasiswa lain tidak bisa dibuka (dibuktikan otomatis di `tests/db/security.db.test.js`).
-3. **Integrity upload** — Buka tugas, upload file `.exe` atau PDF palsu → ditolak; upload PDF asli (mis. `Laporan—final.pdf`) → berhasil, riwayat bertambah.
+2. **Confidentiality (mahasiswa)** — Home menampilkan tugas kelas yang diikuti; Mata Kuliah menampilkan kelas semester ini (dosen + koordinator) dan Riwayat, dengan jadwal `Senin · 08:00–09:40 · A101`. Data mahasiswa lain tidak bisa dibuka (dibuktikan otomatis di `tests/db/security.db.test.js`).
+3. **Integrity upload** — Buka tugas, upload file `.exe` atau PDF palsu → ditolak; upload PDF/DOCX/PPTX asli (mis. `Laporan—final.pdf`) → berhasil, riwayat bertambah.
 4. **Dosen** — Logout, login `198502022010012002`. Buat tugas baru (deadline masa depan) → muncul di Home `2505101001`. Buka daftar pengumpulan → buka file mahasiswa (nama utuh, isi identik, SHA-256 dicek server). Coba hapus tugas yang sudah ada pengumpulan → *"Tugas sudah memiliki pengumpulan dan tidak dapat dihapus."*
 5. **Role** — Mahasiswa tidak punya menu dosen; pemanggilan langsung endpoint dosen → 403 (test otomatis).
 6. **Biometric (Face kamera lokal)** — Login Mahasiswa A → Profil → *Daftarkan Wajah* (5 pose). Logout, isi NIM, *Masuk dengan Wajah*: foto lurus → toleh sesuai arah acak → masuk. Ulangi dengan arah salah → *"Gerakan kepala tidak sesuai instruksi"*; wajah orang lain → *"Wajah tidak dikenali"*. Tunjukkan log FastAPI (`similarity`, `yaw_delta`).
@@ -207,5 +208,6 @@ Lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
 8. **Availability** — Matikan face service → tombol wajah hilang, login password tetap jalan. `sudo systemctl stop postgresql` → aplikasi menampilkan error state *"Terjadi gangguan pada server…"* tanpa crash; `sudo systemctl start postgresql` → normal kembali tanpa me-restart Express. Tunjukkan backup terjadwal (`crontab -l`) dan hasil uji restore di `docs/security-design.md`.
 9. **Audit** — Tunjukkan `SELECT action, created_at FROM audit_logs ORDER BY id DESC LIMIT 20;` berisi `LOGIN_SUCCESS`, `LOGIN_FAILED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`, dll., tanpa password atau token.
 10. **Admin jurusan** — Login `ADMKI` → Kelola › Periode Akademik: tambah 2027/2028 Ganjil (jangan diaktifkan saat demo) → Kelola › Admin Prodi: lihat ADMTRPL/ADMMI → Kelola › Jabatan Dosen: tunjuk Kaprodi MI → coba tunjuk Kaprodi TRPL lagi → *"Jabatan ini masih terisi…"*.
+10b. **Kelas & tugas essay (Fase 1B)** — Login `ADMTRPL` → Kelola › Rombel › TRPL 3A › *Kelas semester ini*: kelas TRPL301/302/UMM301 sudah terbuka; buka kelas MK lain dengan pengampu + koordinator. Login `198502022010012002` → Kelas Saya (badge *Koordinator*, Rombel perwalian) → TRPL301 TRPL 3A → *Buat Tugas*: soal essay panjang + lampiran PPTX → mahasiswa `2505101001` melihat soal utuh, *Unduh lampiran*, kumpulkan PPTX → login `199003032015041003` (tim pengampu) melihat pengumpulan yang sama → `ADMTRPL` keluarkan `2505101001` dari kelas → tugas dan kelas hilang dari akun mahasiswa itu (akses langsung → 404).
 10a. **Admin prodi** — Login `ADMTRPL` → menu Prodi/Periode/Admin Prodi/Jabatan tidak ada → Kelola › Rombel: TRPL 3A/3B/5A dengan semester otomatis, dosen wali → Mahasiswa › ikon *Import CSV*: file dengan NIM ganda → error per baris, Simpan nonaktif; file benar → pratinjau → *Simpan N mahasiswa* → rombel baru terbentuk. Mahasiswa MI tidak terlihat (akses langsung → 404, `ACCESS_DENIED` di audit). Nonaktifkan akun → sesi mahasiswa langsung berakhir.
-11. **Bukti otomatis** — `cd backend-api && npm test` (233 test) dan `cd mobile_app && flutter test` (86 test).
+11. **Bukti otomatis** — `cd backend-api && npm test` (253 test) dan `cd mobile_app && flutter test` (91 test).

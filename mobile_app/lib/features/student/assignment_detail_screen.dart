@@ -1,6 +1,9 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
@@ -19,13 +22,16 @@ import '../../core/formatters.dart';
 
 class AssignmentDetailScreen extends StatefulWidget {
   final String assignmentId;
-  const AssignmentDetailScreen({super.key, required this.assignmentId});
+  // Dapat diganti saat pengujian.
+  final StudentService? service;
+  const AssignmentDetailScreen({super.key, required this.assignmentId, this.service});
   @override
   State<AssignmentDetailScreen> createState() => _AssignmentDetailScreenState();
 }
 
 class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
-  final service = StudentService();
+  late final service = widget.service ?? StudentService();
+  bool downloading = false;
   bool loading = true;
   bool uploading = false;
   double progress = 0;
@@ -47,7 +53,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   }
 
   Future<void> _pickFile() async {
-    final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['pdf', 'docx', 'zip']);
+    final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['pdf', 'docx', 'pptx', 'zip']);
     if (picked == null) return;
     final size = picked.lengthSync() ?? await picked.length();
     if (size == null || size > 10 * 1024 * 1024) {
@@ -55,6 +61,19 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
       return;
     }
     setState(() { file = picked; error = null; });
+  }
+
+  Future<void> _openAttachment() async {
+    setState(() { downloading = true; error = null; });
+    try {
+      final downloaded = await service.downloadAttachment(widget.assignmentId);
+      final directory = await getApplicationDocumentsDirectory();
+      final saved = File('${directory.path}/${downloaded['filename']}');
+      await saved.writeAsBytes(List<int>.from(downloaded['bytes']));
+      await OpenFilex.open(saved.path);
+    } on DioException catch (e) { error = ApiClient.mapError(e); }
+    catch (_) { error = 'File tidak dapat dibuka.'; }
+    finally { if (mounted) setState(() => downloading = false); }
   }
 
   Future<void> _submit() async {
@@ -95,12 +114,25 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             KeyValue(label: 'Deadline', value: formatDateTime(parseDeadline(assignment!['deadline'])), isData: true),
             if ((assignment!['description']?.toString() ?? '').isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s16),
-              Text(assignment!['description'].toString(), style: AppText.body),
+              // Soal utuh, dapat diseleksi/disalin; baris kosong antarparagraf dipertahankan.
+              SelectableText(assignment!['description'].toString(), style: AppText.body),
+            ],
+            if (assignment!['attachment'] is Map) ...[
+              const SizedBox(height: AppSpacing.s16),
+              ListGroup(children: [
+                ListRow(
+                  leading: const Icon(Icons.attach_file_rounded, color: AppColors.inkMuted),
+                  title: Text(assignment!['attachment']['filename']?.toString() ?? '', overflow: TextOverflow.ellipsis),
+                  subtitle: Text(formatFileSize(assignment!['attachment']['sizeBytes']), style: AppText.dataCaption),
+                ),
+              ]),
+              const SizedBox(height: AppSpacing.s8),
+              SecondaryButton(label: 'Unduh lampiran', icon: Icons.download_rounded, onPressed: downloading ? null : _openAttachment),
             ],
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Kumpulkan Tugas'),
             AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('PDF, DOCX, atau ZIP · maksimal 10 MB', style: AppText.caption),
+              Text('PDF, DOCX, PPTX, atau ZIP · maksimal 10 MB', style: AppText.caption),
               const SizedBox(height: AppSpacing.s12),
               if (file != null) ...[
                 Row(children: [

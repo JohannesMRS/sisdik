@@ -12,10 +12,11 @@ const upload = multer({
 const studentGuard = [authenticate, requireRole('student'), requirePasswordChanged];
 
 router.get('/student/home/assignments', ...studentGuard, controller.getHomeAssignments);
-router.get('/student/courses', ...studentGuard, controller.getCourses);
-router.get('/student/courses/:courseId', ...studentGuard, controller.getCourseDetail);
+router.get('/student/classes', ...studentGuard, controller.getClasses);
+router.get('/student/classes/:classId', ...studentGuard, controller.getClassDetail);
 router.get('/student/assignments/:assignmentId', ...studentGuard, controller.getAssignmentDetail);
 router.post('/student/assignments/:assignmentId/submissions', ...studentGuard, upload.single('file'), controller.uploadSubmission);
+router.get('/student/assignments/:assignmentId/attachment', ...studentGuard, controller.downloadAttachment);
 router.get('/student/assignments/:assignmentId/submissions', ...studentGuard, controller.getSubmissionHistory);
 
 module.exports = router;

@@ -1,10 +1,13 @@
 /**
- * Test SQL dosen terhadap PostgreSQL sungguhan (database `*_test`, lihat tests/helpers/test-db.js).
- * Semua data dibuat di dalam satu transaksi lalu di-ROLLBACK.
+ * Modul dosen berbasis kelas (Fase 1B): Kelas Saya, tugas oleh semua pengampu, lampiran, perwalian.
+ * Database uji, di-rollback. File lampiran yang dibuat test dihapus di afterAll.
  */
+const fs = require('fs/promises');
+const path = require('path');
+const crypto = require('crypto');
+const request = require('supertest');
 const { openTestTransaction } = require('../helpers/test-db');
 
-// Semua query service diarahkan ke transaksi milik test.
 let mockDb;
 jest.mock('../../src/config/db', () => ({
   query: (...args) => mockDb.dbModule.query(...args),
@@ -12,107 +15,172 @@ jest.mock('../../src/config/db', () => ({
   testConnection: (...args) => mockDb.dbModule.testConnection(...args),
 }));
 
-const service = require('../../src/modules/lecturers/service');
+const app = require('../../src/app');
+const { API, createUser, createPeriod, createClassGroup, createClass, tokenFor, auth } = require('../helpers/api-fixtures');
 
-let mockClient;
+const ATTACHMENT_DIR = path.resolve(__dirname, '../../uploads/assignment-attachments');
+const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const suffix = Date.now().toString().slice(-6);
+const id = (name) => `D${suffix}${name}`;
+const ids = {};
+const tokens = {};
+const as = (who) => (req) => req.set(auth(tokens[who]));
+const future = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+const storedFiles = new Set();
 
-describe('SQL modul dosen (database uji)', () => {
-  const suffix = Date.now().toString().slice(-8);
-  const ids = {};
-  const futureDeadline = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+const pptx = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), crypto.randomBytes(64)]);
+const pdf = Buffer.from(`%PDF-1.7 soal ${suffix}`);
 
-  async function insertUser(identifier, role) {
-    const result = await mockClient.query(
-      `INSERT INTO users (identifier, role, password_hash, must_change_password)
-       VALUES ($1, $2, 'bukan-hash-asli', false) RETURNING id`,
-      [identifier, role],
+async function storedAttachment(assignmentId) {
+  const row = (await mockDb.client.query('SELECT attachment_stored_filename FROM assignments WHERE id = $1', [assignmentId])).rows[0];
+  if (row.attachment_stored_filename) storedFiles.add(row.attachment_stored_filename);
+  return row.attachment_stored_filename;
+}
+const exists = (name) => fs.access(path.join(ATTACHMENT_DIR, name)).then(() => true, () => false);
+const createAssignment = (who, classId, body = {}) => as(who)(request(app).post(`${API}/lecturer/classes/${classId}/assignments`)
+  .send({ title: 'Tugas', description: 'Jelaskan konsep MVC.', deadline: future(), ...body }));
+
+beforeAll(async () => {
+  mockDb = await openTestTransaction();
+  const period = await createPeriod(mockDb, { startYear: 2092, term: 'ganjil', active: true });
+  ids.l1 = await createUser(mockDb, { identifier: id('L1'), role: 'lecturer', fullName: 'Dosen Koordinator' });
+  ids.l2 = await createUser(mockDb, { identifier: id('L2'), role: 'lecturer', fullName: 'Dosen Tim' });
+  ids.l3 = await createUser(mockDb, { identifier: id('L3'), role: 'lecturer', fullName: 'Dosen Luar' });
+  ids.group = await createClassGroup(mockDb, { studyProgramCode: 'TRPL', cohortYear: 2091, section: 'A', advisorId: ids.l1 });
+  ids.student = await createUser(mockDb, {
+    identifier: id('S1'), role: 'student', fullName: 'Mhs Satu', studyProgramCode: 'TRPL', cohortYear: 2091, classGroupId: ids.group,
+  });
+  const course = (await mockDb.client.query(
+    `INSERT INTO courses (code, name, credits, semester, study_program_id)
+     VALUES ($1, 'Pemrograman Mobile', 3, 3, (SELECT id FROM study_programs WHERE code = 'TRPL')) RETURNING id`, [id('C1')],
+  )).rows[0].id;
+  ids.class = await createClass(mockDb, {
+    courseId: course, classGroupId: ids.group, periodId: period, lecturerIds: [ids.l1, ids.l2], coordinatorId: ids.l1, studentIds: [ids.student],
+  });
+  for (const who of ['L1', 'L2', 'L3']) tokens[who] = await tokenFor(app, id(who));
+});
+afterAll(async () => {
+  for (const name of storedFiles) await fs.rm(path.join(ATTACHMENT_DIR, name), { force: true });
+  if (mockDb) await mockDb.rollback();
+});
+
+describe('Kelas Saya', () => {
+  it('menampilkan kelas periode aktif dengan tanda koordinator', async () => {
+    const coordinator = await as('L1')(request(app).get(`${API}/lecturer/classes`));
+    expect(coordinator.status).toBe(200);
+    expect(coordinator.body.data).toEqual([expect.objectContaining({
+      id: ids.class, isCoordinator: true, classGroupName: 'TRPL 3A', memberCount: 1,
+      course: expect.objectContaining({ name: 'Pemrograman Mobile' }),
+    })]);
+    expect((await as('L2')(request(app).get(`${API}/lecturer/classes`))).body.data[0].isCoordinator).toBe(false);
+    expect((await as('L3')(request(app).get(`${API}/lecturer/classes`))).body.data).toEqual([]);
+  });
+
+  it('dosen bukan pengampu → 404 + ACCESS_DENIED', async () => {
+    expect((await as('L3')(request(app).get(`${API}/lecturer/classes/${ids.class}`))).status).toBe(404);
+    expect((await createAssignment('L3', ids.class)).status).toBe(404);
+    const audit = await mockDb.client.query("SELECT 1 FROM audit_logs WHERE user_id = $1 AND action = 'ACCESS_DENIED'", [ids.l3]);
+    expect(audit.rowCount).toBeGreaterThan(0);
+  });
+});
+
+describe('tugas oleh semua pengampu', () => {
+  it('dosen tim mengubah tugas buatan koordinator dan melihat pengumpulan', async () => {
+    const created = await createAssignment('L1', ids.class, { title: 'Essay MVC' });
+    expect(created.status).toBe(201);
+    ids.assignment = created.body.data.id;
+    const updated = await as('L2')(request(app).put(`${API}/lecturer/assignments/${ids.assignment}`)
+      .send({ title: 'Essay MVC (revisi)', description: 'Soal baru', deadline: future() }));
+    expect(updated.status).toBe(200);
+    expect((await as('L2')(request(app).get(`${API}/lecturer/assignments/${ids.assignment}/submissions`))).status).toBe(200);
+    const detail = await as('L2')(request(app).get(`${API}/lecturer/classes/${ids.class}`));
+    expect(detail.body.data.assignments).toEqual([expect.objectContaining({
+      id: ids.assignment, title: 'Essay MVC (revisi)', attachment: null, createdBy: { name: 'Dosen Koordinator' },
+    })]);
+    expect((await as('L3')(request(app).put(`${API}/lecturer/assignments/${ids.assignment}`)
+      .send({ title: 'x', description: '', deadline: future() }))).status).toBe(404);
+  });
+
+  it('soal maksimal 20.000 karakter', async () => {
+    expect((await createAssignment('L1', ids.class, { description: 'a'.repeat(20000) })).status).toBe(201);
+    const tooLong = await createAssignment('L1', ids.class, { description: 'a'.repeat(20001) });
+    expect(tooLong.status).toBe(400);
+  });
+
+  it('pengumpulan mahasiswa yang sudah dikeluarkan tetap terlihat dosen', async () => {
+    await mockDb.client.query(
+      `INSERT INTO assignment_submissions (assignment_id, student_id, original_filename, stored_filename, mime_type, size_bytes, sha256)
+       VALUES ($1, $2, 'jawaban.pdf', $3, 'application/pdf', 10, $4)`,
+      [ids.assignment, ids.student, `x-${suffix}.pdf`, 'a'.repeat(64)],
     );
-    return result.rows[0].id;
-  }
+    await mockDb.client.query('UPDATE class_members SET removed_at = now() WHERE class_id = $1', [ids.class]);
+    const response = await as('L1')(request(app).get(`${API}/lecturer/assignments/${ids.assignment}/submissions`));
+    expect(response.body.data.submissions).toHaveLength(1);
+    await mockDb.client.query('UPDATE class_members SET removed_at = NULL WHERE class_id = $1', [ids.class]);
+  });
+});
 
-  beforeAll(async () => {
-    mockDb = await openTestTransaction();
-    mockClient = mockDb.client;
+describe('lampiran', () => {
+  const url = () => `${API}/lecturer/assignments/${ids.attachmentTask}/attachment`;
 
-    ids.lecturer = await insertUser(`T${suffix}L1`, 'lecturer');
-    ids.otherLecturer = await insertUser(`T${suffix}L2`, 'lecturer');
-    ids.student = await insertUser(`T${suffix}S1`, 'student');
-    await mockClient.query('INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2), ($3, $4)', [
-      ids.lecturer, 'Dosen Uji', ids.otherLecturer, 'Dosen Lain',
-    ]);
-    await mockClient.query('INSERT INTO students (user_id, full_name) VALUES ($1, $2)', [ids.student, 'Mahasiswa Uji']);
-    ids.course = (await mockClient.query(
-      `INSERT INTO courses (code, name, credits, semester) VALUES ($1, 'MK Uji', 3, 1) RETURNING id`,
-      [`T${suffix}`],
-    )).rows[0].id;
-    await mockClient.query('INSERT INTO lecturer_courses (lecturer_id, course_id) VALUES ($1, $2), ($3, $2)', [
-      ids.lecturer, ids.course, ids.otherLecturer,
-    ]);
-    await mockClient.query(
-      `INSERT INTO student_courses (student_id, course_id, academic_term) VALUES ($1, $2, '2026/2027 Ganjil')`,
-      [ids.student, ids.course],
-    );
-
-    const withSubmission = await service.createAssignment(ids.lecturer, ids.course, {
-      title: 'Tugas Ada Pengumpulan', description: 'Uji', deadline: futureDeadline(),
-    }, '127.0.0.1');
-    ids.assignmentWithSubmission = withSubmission.id;
-    const withoutSubmission = await service.createAssignment(ids.lecturer, ids.course, {
-      title: 'Tugas Kosong', description: 'Uji', deadline: futureDeadline(),
-    }, '127.0.0.1');
-    ids.assignmentEmpty = withoutSubmission.id;
-
-    ids.submission = (await mockClient.query(
-      `INSERT INTO assignment_submissions
-         (assignment_id, student_id, original_filename, stored_filename, mime_type, size_bytes, sha256)
-       VALUES ($1, $2, 'laporan.pdf', $3, 'application/pdf', 1234, $4) RETURNING id`,
-      [ids.assignmentWithSubmission, ids.student, `t-${suffix}.pdf`, 'a'.repeat(64)],
-    )).rows[0].id;
+  it('unggah PPTX lalu unduh → isi identik', async () => {
+    ids.attachmentTask = (await createAssignment('L1', ids.class, { title: 'Dengan lampiran' })).body.data.id;
+    const uploaded = await as('L2')(request(app).put(url()).attach('file', pptx, { filename: 'slide.pptx', contentType: PPTX_MIME }));
+    expect(uploaded.status).toBe(200);
+    expect(uploaded.body.data).toEqual({ filename: 'slide.pptx', sizeBytes: pptx.length });
+    expect(await exists(await storedAttachment(ids.attachmentTask))).toBe(true);
+    const downloaded = await as('L1')(request(app).get(url()).buffer(true).parse((res, cb) => {
+      const chunks = []; res.on('data', (chunk) => chunks.push(chunk)); res.on('end', () => cb(null, Buffer.concat(chunks)));
+    }));
+    expect(downloaded.status).toBe(200);
+    expect(Buffer.compare(downloaded.body, pptx)).toBe(0);
   });
 
-  afterAll(async () => {
-    if (mockDb) await mockDb.rollback();
+  it('ganti lampiran menghapus file lama; ZIP ditolak', async () => {
+    const oldName = await storedAttachment(ids.attachmentTask);
+    const replaced = await as('L1')(request(app).put(url()).attach('file', pdf, { filename: 'soal.pdf', contentType: 'application/pdf' }));
+    expect(replaced.status).toBe(200);
+    expect(await exists(oldName)).toBe(false);
+    expect(await exists(await storedAttachment(ids.attachmentTask))).toBe(true);
+    const zip = await as('L1')(request(app).put(url()).attach('file', pptx, { filename: 'kode.zip', contentType: 'application/zip' }));
+    expect(zip.status).toBe(400);
+    expect(zip.body.error.code).toBe('FILE_TYPE_NOT_ALLOWED');
   });
 
-  it('home dan daftar MK dosen dapat dieksekusi', async () => {
-    const home = await service.getHomeAssignments(ids.lecturer);
-    expect(home.map((item) => item.id)).toEqual(
-      expect.arrayContaining([ids.assignmentWithSubmission, ids.assignmentEmpty]),
-    );
-    const courses = await service.getCourses(ids.lecturer);
-    expect(courses.map((course) => course.id)).toContain(ids.course);
-    const detail = await service.getCourseAssignments(ids.lecturer, ids.course, '127.0.0.1');
-    expect(detail.assignments).toHaveLength(2);
+  it('hapus lampiran → 204, unduh → 404', async () => {
+    const name = await storedAttachment(ids.attachmentTask);
+    expect((await as('L1')(request(app).delete(url()))).status).toBe(204);
+    expect(await exists(name)).toBe(false);
+    expect((await as('L1')(request(app).get(url()))).status).toBe(404);
   });
 
-  it('daftar pengumpulan memuat info MK dan pengumpulan mahasiswa (regresi JOIN courses)', async () => {
-    const result = await service.getSubmissions(ids.lecturer, ids.assignmentWithSubmission, '127.0.0.1');
-    expect(result.assignment.courseCode).toBe(`T${suffix}`);
-    expect(result.assignment.courseName).toBe('MK Uji');
-    expect(result.submissions).toHaveLength(1);
-    expect(result.submissions[0]).toMatchObject({ nim: `T${suffix}S1`, originalFilename: 'laporan.pdf' });
+  it('hapus tugas berlampiran menghapus file', async () => {
+    await as('L1')(request(app).put(url()).attach('file', pdf, { filename: 'soal.pdf', contentType: 'application/pdf' }));
+    const name = await storedAttachment(ids.attachmentTask);
+    expect((await as('L1')(request(app).delete(`${API}/lecturer/assignments/${ids.attachmentTask}`))).status).toBe(200);
+    expect(await exists(name)).toBe(false);
   });
 
-  it('ubah tugas berhasil untuk pemilik', async () => {
-    const updated = await service.updateAssignment(ids.lecturer, ids.assignmentEmpty, {
-      title: 'Tugas Kosong (Revisi)', description: 'Uji', deadline: futureDeadline(),
-    }, '127.0.0.1');
-    expect(updated.title).toBe('Tugas Kosong (Revisi)');
+  it('dosen luar tidak bisa unggah/unduh lampiran', async () => {
+    expect((await as('L3')(request(app).put(`${API}/lecturer/assignments/${ids.assignment}/attachment`)
+      .attach('file', pdf, { filename: 'soal.pdf', contentType: 'application/pdf' }))).status).toBe(404);
+    expect((await as('L3')(request(app).get(`${API}/lecturer/assignments/${ids.assignment}/attachment`))).status).toBe(404);
+  });
+});
+
+describe('beranda dan perwalian', () => {
+  it('beranda dosen tim memuat tugas kelasnya', async () => {
+    const response = await as('L2')(request(app).get(`${API}/lecturer/home/assignments`));
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((row) => row.id)).toContain(ids.assignment);
   });
 
-  it('hapus tugas yang punya pengumpulan ditolak 409, tanpa pengumpulan berhasil', async () => {
-    await expect(service.deleteAssignment(ids.lecturer, ids.assignmentWithSubmission, '127.0.0.1'))
-      .rejects.toMatchObject({ status: 409 });
-    await expect(service.deleteAssignment(ids.lecturer, ids.assignmentEmpty, '127.0.0.1')).resolves.toBeNull();
-  });
-
-  it('dosen lain yang mengampu MK sama tetap tidak bisa mengakses tugas buatan dosen lain (404)', async () => {
-    await expect(service.getSubmissions(ids.otherLecturer, ids.assignmentWithSubmission, '127.0.0.1'))
-      .rejects.toMatchObject({ status: 404 });
-  });
-
-  it('unduh file yang tidak ada di disk memberi 404, bukan 500', async () => {
-    await expect(service.downloadSubmission(ids.lecturer, ids.submission, '127.0.0.1'))
-      .rejects.toMatchObject({ status: 404, code: 'FILE_NOT_FOUND' });
+  it('perwalian hanya rombel yang diwalikan', async () => {
+    const advisor = await as('L1')(request(app).get(`${API}/lecturer/advisees`));
+    expect(advisor.body.data).toEqual([{
+      classGroup: { id: ids.group, name: 'TRPL 3A' },
+      students: [expect.objectContaining({ id: ids.student, nim: id('S1'), status: 'aktif', semester: 3 })],
+    }]);
+    expect((await as('L2')(request(app).get(`${API}/lecturer/advisees`))).body.data).toEqual([]);
   });
 });

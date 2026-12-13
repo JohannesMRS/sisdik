@@ -73,6 +73,24 @@ async function createClassGroup(db, { studyProgramCode, cohortYear, section, adv
   )).rows[0].id;
 }
 
+/** Buat kelas (MK × rombel × periode) dengan dosen, koordinator, dan anggota `source = rombel`. Mengembalikan id. */
+async function createClass(db, { courseId, classGroupId, periodId, lecturerIds = [], coordinatorId = null, studentIds = [] }) {
+  const classId = (await db.client.query(
+    'INSERT INTO classes (course_id, class_group_id, academic_period_id) VALUES ($1, $2, $3) RETURNING id',
+    [courseId, classGroupId, periodId],
+  )).rows[0].id;
+  for (const lecturerId of lecturerIds) {
+    await db.client.query(
+      'INSERT INTO class_lecturers (class_id, lecturer_id, is_coordinator) VALUES ($1, $2, $3)',
+      [classId, lecturerId, lecturerId === coordinatorId],
+    );
+  }
+  for (const studentId of studentIds) {
+    await db.client.query("INSERT INTO class_members (class_id, student_id, source) VALUES ($1, $2, 'rombel')", [classId, studentId]);
+  }
+  return classId;
+}
+
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
-module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, tokenFor, auth };
+module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, tokenFor, auth };

@@ -36,10 +36,6 @@ class AdminService {
   Future<Map<String, dynamic>> updateCourse(String id, Map<String, dynamic> body) =>
       _map(ApiClient.dio.put('/admin/courses/$id', data: body));
   Future<void> deleteCourse(String id) => ApiClient.dio.delete('/admin/courses/$id');
-  Future<void> assignLecturer(String courseId, String lecturerId) =>
-      ApiClient.dio.post('/admin/courses/$courseId/lecturers', data: {'lecturerId': lecturerId});
-  Future<void> unassignLecturer(String courseId, String lecturerId) =>
-      ApiClient.dio.delete('/admin/courses/$courseId/lecturers/$lecturerId');
 
   Future<List<dynamic>> getStudents({String? q, String? studyProgramId}) =>
       _list(ApiClient.dio.get('/admin/students', queryParameters: _query({'q': q, 'studyProgramId': studyProgramId})));
@@ -58,14 +54,6 @@ class AdminService {
   Future<void> setActive(String userId, bool active) =>
       ApiClient.dio.post('/admin/users/$userId/${active ? 'activate' : 'deactivate'}');
   Future<void> resetPassword(String userId) => ApiClient.dio.post('/admin/users/$userId/reset-password');
-
-  Future<Map<String, dynamic>> getCourseOptions(String studentId, int semester) =>
-      _map(ApiClient.dio.get('/admin/students/$studentId/semesters/$semester/course-options'));
-  Future<Map<String, dynamic>> setSemesterCourses(String studentId, int semester, String academicTerm, List<String> courseIds) =>
-      _map(ApiClient.dio.put(
-        '/admin/students/$studentId/semesters/$semester/courses',
-        data: {'academicTerm': academicTerm, 'courseIds': courseIds},
-      ));
 
   // Periode akademik (ubah/aktifkan/hapus: khusus admin jurusan).
   Future<List<dynamic>> getPeriods() => _list(ApiClient.dio.get('/admin/academic-periods'));
@@ -89,6 +77,19 @@ class AdminService {
       _map(ApiClient.dio.post('/admin/class-groups/$id/status', data: {'status': status}));
 
   // Akun admin prodi (khusus admin jurusan).
+  // Kelas rombel (Fase 1B).
+  Future<Map<String, dynamic>> getGroupClasses(String groupId) => _map(ApiClient.dio.get('/admin/class-groups/$groupId/classes'));
+  Future<Map<String, dynamic>> openClasses(String groupId, List<Map<String, dynamic>> courses) =>
+      _map(ApiClient.dio.post('/admin/class-groups/$groupId/classes', data: {'courses': courses}));
+  Future<Map<String, dynamic>> getClass(String id) => _map(ApiClient.dio.get('/admin/classes/$id'));
+  Future<Map<String, dynamic>> setClassLecturers(String id, List<String> lecturerIds, String coordinatorId) =>
+      _map(ApiClient.dio.put('/admin/classes/$id/lecturers', data: {'lecturerIds': lecturerIds, 'coordinatorId': coordinatorId}));
+  Future<Map<String, dynamic>> addClassMember(String id, String studentId) =>
+      _map(ApiClient.dio.post('/admin/classes/$id/members', data: {'studentId': studentId}));
+  Future<Map<String, dynamic>> removeClassMember(String id, String studentId) =>
+      _map(ApiClient.dio.delete('/admin/classes/$id/members/$studentId'));
+  Future<void> deleteClass(String id) => ApiClient.dio.delete('/admin/classes/$id');
+
   Future<List<dynamic>> getAdmins() => _list(ApiClient.dio.get('/admin/admins'));
   Future<Map<String, dynamic>> createAdmin(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/admins', data: body));
   Future<Map<String, dynamic>> updateAdmin(String id, Map<String, dynamic> body) => _map(ApiClient.dio.put('/admin/admins/$id', data: body));

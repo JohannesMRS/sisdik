@@ -61,8 +61,9 @@ class FakeAdminService extends AdminService {
   Future<Map<String, dynamic>> getStudent(String id) async => {
     'id': id, 'name': 'Budi Santoso', 'nim': '2301001', 'gpa': 3.5, 'isActive': active, 'mustChangePassword': false,
     'studyProgram': {'id': 'p1', 'code': 'TRPL', 'name': 'Teknologi Rekayasa Perangkat Lunak'},
-    'semesters': [
-      {'semester': 1, 'academicTerm': '2025/2026 Ganjil', 'courseCount': 7, 'credits': 20, 'courses': []},
+    'classes': [
+      {'id': 'k1', 'course': {'code': 'TRPL301', 'name': 'Algoritma', 'credits': 3}, 'classGroupName': 'TRPL 3A',
+       'period': {'label': '2026/2027 Ganjil', 'isActive': true}, 'lecturers': [], 'memberCount': 3, 'removedAt': null},
     ],
   };
 
@@ -167,13 +168,14 @@ void main() {
     expect(find.text('NIM/NIP sudah dipakai akun lain.'), findsOneWidget);
   });
 
-  testWidgets('Detail mahasiswa: semester, aksi, dan reset password', (tester) async {
+  testWidgets('Detail mahasiswa: kelas, aksi, dan reset password', (tester) async {
     final service = FakeAdminService();
     await tester.pumpWidget(app(StudentDetailScreen(studentId: 's1', service: service)));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Semester 1'), findsOneWidget);
-    expect(find.text('2025/2026 Ganjil · 7 MK · 20 SKS'), findsOneWidget);
-    for (final label in ['Atur semester', 'Edit data', 'Reset password', 'Nonaktifkan akun']) {
+    expect(find.text('TRPL301 · Algoritma'), findsOneWidget);
+    expect(find.text('TRPL 3A · 2026/2027 Ganjil'), findsOneWidget);
+    expect(find.text('Atur semester'), findsNothing);
+    for (final label in ['Edit data', 'Reset password', 'Nonaktifkan akun']) {
       expect(find.text(label), findsOneWidget);
     }
     await tester.ensureVisible(find.text('Reset password'));

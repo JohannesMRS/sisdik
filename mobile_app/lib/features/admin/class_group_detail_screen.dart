@@ -109,6 +109,20 @@ class _ClassGroupDetailScreenState extends State<ClassGroupDetailScreen> {
                   const SizedBox(height: AppSpacing.s4),
                   Text('Dosen wali: ${group['advisor'] is Map ? group['advisor']['name'] : '-'}', style: AppText.caption),
                   const SizedBox(height: AppSpacing.section),
+                  ListGroup(
+                    children: [
+                      ListRow(
+                        onTap: () async {
+                          await context.push('/admin/class-groups/${widget.groupId}/classes', extra: group['name']);
+                          if (mounted) await _load();
+                        },
+                        leading: const Icon(Icons.class_outlined, color: AppColors.navy),
+                        title: const Text('Kelas semester ini'),
+                        subtitle: Text('Buka MK, pilih dosen dan koordinator', style: AppText.caption),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.section),
                   SectionHeader(title: 'Mahasiswa (${(group['students'] as List).length})'),
                   if ((group['students'] as List).isEmpty)
                     const EmptyState(icon: Icons.school_rounded, title: 'Belum ada mahasiswa.', description: 'Pilih rombel ini di form mahasiswa atau import CSV.')

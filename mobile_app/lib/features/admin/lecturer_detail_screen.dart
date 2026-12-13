@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_group.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -39,7 +38,6 @@ class _LecturerDetailScreenState extends State<LecturerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final data = lecturer;
-    final courses = List<dynamic>.from(data?['courses'] ?? const []);
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Dosen')),
       body: loading
@@ -63,19 +61,12 @@ class _LecturerDetailScreenState extends State<LecturerDetailScreen> {
                   const SizedBox(height: AppSpacing.s4),
                   Text('NIP ${data['nip']} · ${data['isActive'] == false ? 'Nonaktif' : 'Aktif'}', style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                   const SizedBox(height: AppSpacing.section),
-                  const SectionHeader(title: 'Mata kuliah diampu'),
-                  if (courses.isEmpty)
-                    const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum mengampu mata kuliah.', description: 'Tambahkan dosen dari detail mata kuliah.')
-                  else
-                    ListGroup(
-                      children: [
-                        for (final course in courses)
-                          ListRow(
-                            title: Text(course['name']?.toString() ?? '-'),
-                            subtitle: Text('${course['code']} · Semester ${course['semester']}', style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                          ),
-                      ],
-                    ),
+                  const SectionHeader(title: 'Kelas diampu'),
+                  ClassSummaryList(
+                    classes: List<dynamic>.from(data['classes'] ?? const []),
+                    emptyTitle: 'Belum mengampu kelas.',
+                    emptyDescription: 'Dosen ditambahkan saat admin prodi membuka kelas rombel.',
+                  ),
                   if ((data['positions'] as List? ?? const []).isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.section),
                     const SectionHeader(title: 'Jabatan'),

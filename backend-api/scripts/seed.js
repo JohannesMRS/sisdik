@@ -1,5 +1,5 @@
 /**
- * Seed demo Fase 1A: akun (password awal = identifier, wajib ganti) lalu struktur akademik di db/seeds/demo.sql.
+ * Seed demo Fase 1A/1B: akun (password awal = identifier, wajib ganti) lalu struktur akademik di db/seeds/demo.sql.
  * Idempoten: akun yang sudah ada tidak diubah. Jalankan setelah `npm run migrate:up` pada database demo.
  */
 require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });

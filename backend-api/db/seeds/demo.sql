@@ -1,4 +1,4 @@
--- Struktur akademik demo Fase 1A. Dijalankan oleh `npm run seed` (scripts/seed.js) setelah akun dibuat.
+-- Struktur akademik demo Fase 1A + kelas & tugas Fase 1B. Dijalankan oleh `npm run seed` (scripts/seed.js) setelah akun dibuat.
 -- Akun demo (password awal = identifier, wajib ganti saat login pertama):
 --   Admin jurusan ADMKI, admin prodi ADMTRPL & ADMMI,
 --   dosen 198001012005011001 (Kajur), 198502022010012002 (Kaprodi TRPL, dosen wali TRPL 2025-A),
@@ -45,30 +45,61 @@ INSERT INTO courses (code, name, credits, semester, study_program_id) VALUES
   ('UMM301', 'Bahasa Inggris Teknik', 2, 3, NULL)
 ON CONFLICT (code) DO NOTHING;
 
--- Hubungan lama mahasiswa/dosen ↔ MK masih dipakai aplikasi sampai Fase 1B (kelas per rombel).
-INSERT INTO lecturer_courses (lecturer_id, course_id)
-SELECT u.id, c.id FROM users u JOIN courses c ON c.code IN ('TRPL301', 'TRPL302', 'UMM301')
-WHERE u.identifier = '198502022010012002'
-ON CONFLICT DO NOTHING;
-INSERT INTO lecturer_courses (lecturer_id, course_id)
-SELECT u.id, c.id FROM users u JOIN courses c ON c.code IN ('MI301', 'MI302')
-WHERE u.identifier = '199003032015041003'
-ON CONFLICT DO NOTHING;
-
-INSERT INTO student_courses (student_id, course_id, academic_term)
-SELECT s.user_id, c.id, '2026/2027 Ganjil'
-FROM students s JOIN study_programs sp ON sp.id = s.study_program_id
-JOIN courses c ON c.semester = 3 AND (c.study_program_id = s.study_program_id OR c.study_program_id IS NULL)
-WHERE s.cohort_year = 2025
-ON CONFLICT DO NOTHING;
-
--- Tugas contoh dengan deadline relatif hari seed dijalankan.
-INSERT INTO assignments (course_id, created_by, title, description, deadline)
-SELECT c.id, u.id, a.title, a.description, now() + a.days * interval '1 day'
+-- Kelas periode aktif (Fase 1B): MK × rombel, dosen pengampu + koordinator, anggota = mahasiswa aktif rombel.
+-- semester rombel 2025 = 3 dan 2024 = 5 pada 2026/2027 Ganjil.
+INSERT INTO classes (course_id, class_group_id, academic_period_id)
+SELECT c.id, cg.id, ap.id
 FROM (VALUES
-  ('TRPL302', 'Tugas 1: Layout Mobile', 'Buat tampilan aplikasi sesuai rancangan UI.', 7),
-  ('TRPL301', 'Tugas 1: Struktur Data', 'Implementasikan stack dan queue.', 10)
+  ('TRPL301', 'TRPL', 2025, 'A'), ('TRPL302', 'TRPL', 2025, 'A'), ('UMM301', 'TRPL', 2025, 'A'),
+  ('TRPL301', 'TRPL', 2025, 'B'),
+  ('MI301', 'MI', 2025, 'A'), ('MI302', 'MI', 2025, 'A')
+) AS k(code, program, cohort, section)
+JOIN courses c ON c.code = k.code
+JOIN study_programs sp ON sp.code = k.program
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = k.cohort AND cg.section = k.section
+JOIN academic_periods ap ON ap.is_active
+ON CONFLICT (course_id, class_group_id, academic_period_id) DO NOTHING;
+
+INSERT INTO class_lecturers (class_id, lecturer_id, is_coordinator)
+SELECT k.id, u.id, t.coordinator
+FROM (VALUES
+  ('TRPL301', 'TRPL', 'A', '198502022010012002', true), ('TRPL301', 'TRPL', 'A', '199003032015041003', false),
+  ('TRPL302', 'TRPL', 'A', '198502022010012002', true),
+  ('UMM301', 'TRPL', 'A', '199204042018032004', true),
+  ('TRPL301', 'TRPL', 'B', '198502022010012002', true),
+  ('MI301', 'MI', 'A', '199003032015041003', true),
+  ('MI302', 'MI', 'A', '199003032015041003', true)
+) AS t(code, program, section, nip, coordinator)
+JOIN courses c ON c.code = t.code
+JOIN study_programs sp ON sp.code = t.program
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = 2025 AND cg.section = t.section
+JOIN academic_periods ap ON ap.is_active
+JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
+JOIN users u ON u.identifier = t.nip
+ON CONFLICT (class_id, lecturer_id) DO NOTHING;
+
+INSERT INTO class_members (class_id, student_id, source)
+SELECT k.id, s.user_id, 'rombel'
+FROM classes k
+JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
+JOIN students s ON s.class_group_id = k.class_group_id AND s.status = 'aktif'
+ON CONFLICT (class_id, student_id) DO NOTHING;
+
+-- Tugas contoh dengan soal essay (deadline relatif hari seed dijalankan). Lampiran tidak di-seed.
+INSERT INTO assignments (class_id, created_by, title, description, deadline)
+SELECT k.id, u.id, a.title, a.description, now() + a.days * interval '1 day'
+FROM (VALUES
+  ('TRPL302', 'Tugas 1: Layout Mobile',
+   E'Rancang dan buat tampilan halaman login dan beranda aplikasi mobile.\n\n1. Gunakan minimal dua jenis layout (Column/Row, Stack, atau ListView).\n2. Jelaskan alasan pemilihan layout tersebut dalam 1–2 paragraf.\n3. Kumpulkan laporan (PDF/DOCX) berisi tangkapan layar dan penjelasan.',
+   7),
+  ('TRPL301', 'Essay: Stack dan Queue',
+   E'Jawab pertanyaan berikut dalam bentuk essay.\n\n1. Jelaskan perbedaan stack dan queue beserta contoh penggunaannya di dunia nyata.\n2. Bagaimana kompleksitas waktu operasi push/pop dan enqueue/dequeue?\n3. Implementasikan stack dengan array dan sertakan potongan kodenya.',
+   14)
 ) AS a(code, title, description, days)
 JOIN courses c ON c.code = a.code
+JOIN study_programs sp ON sp.code = 'TRPL'
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = 2025 AND cg.section = 'A'
+JOIN academic_periods ap ON ap.is_active
+JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
 JOIN users u ON u.identifier = '198502022010012002'
-WHERE NOT EXISTS (SELECT 1 FROM assignments x WHERE x.course_id = c.id AND x.title = a.title);
+WHERE NOT EXISTS (SELECT 1 FROM assignments x WHERE x.class_id = k.id AND x.title = a.title);

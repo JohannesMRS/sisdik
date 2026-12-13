@@ -2,6 +2,7 @@ const { query } = require('../../config/db');
 const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, mapUniqueViolation, adminAudit, notFound } = require('./helpers');
 const { programFilter, isProgramAdmin, deniedNotFound, forbidden } = require('./scope');
+const { classesOfCourse } = require('./classes.service');
 
 /** MK terlihat oleh admin prodi bila milik prodinya atau MK Umum. */
 const VISIBLE = '($2::uuid IS NULL OR c.study_program_id IS NULL OR c.study_program_id = $2)';
@@ -19,8 +20,10 @@ async function assertCourseWritable(scope, programId, courseId = null) {
 const COURSE_COLUMNS = `
   c.id, c.code, c.name, c.credits, c.semester,
   sp.id AS program_id, sp.code AS program_code, sp.name AS program_name,
-  (SELECT COUNT(*) FROM lecturer_courses lc WHERE lc.course_id = c.id) AS lecturer_count,
-  (SELECT COUNT(*) FROM student_courses sc WHERE sc.course_id = c.id) AS student_count`;
+  (SELECT COUNT(*) FROM classes k WHERE k.course_id = c.id) AS class_count,
+  (SELECT COUNT(DISTINCT cl.lecturer_id) FROM class_lecturers cl JOIN classes k ON k.id = cl.class_id WHERE k.course_id = c.id) AS lecturer_count,
+  (SELECT COUNT(DISTINCT m.student_id) FROM class_members m JOIN classes k ON k.id = m.class_id
+    WHERE k.course_id = c.id AND m.removed_at IS NULL) AS student_count`;
 
 function toCourse(row) {
   return {
@@ -30,6 +33,7 @@ function toCourse(row) {
     credits: row.credits,
     semester: row.semester,
     studyProgram: row.program_id ? { id: row.program_id, code: row.program_code, name: row.program_name } : null,
+    classCount: Number(row.class_count),
     lecturerCount: Number(row.lecturer_count),
     studentCount: Number(row.student_count),
   };
@@ -60,25 +64,13 @@ async function listCourses(scope, { semester, studyProgramId }) {
 async function getCourse(scope, id) {
   const course = await fetchCourse(query, id, scope);
   if (!course) throw isProgramAdmin(scope) ? await deniedNotFound(scope, 'course', id) : notFound();
-  const lecturers = await query(
-    `SELECT u.id, l.full_name, u.identifier, u.is_active
-     FROM lecturer_courses lc JOIN lecturers l ON l.user_id = lc.lecturer_id JOIN users u ON u.id = l.user_id
-     WHERE lc.course_id = $1 ORDER BY l.full_name`,
-    [id],
-  );
-  const locked = await isLocked(query, id);
-  return {
-    ...course,
-    locked,
-    lecturers: lecturers.rows.map((row) => ({ id: row.id, name: row.full_name, nip: row.identifier, isActive: row.is_active })),
-  };
+  return { ...course, locked: await isLocked(query, id), classes: await classesOfCourse(id) };
 }
 
-/** MK terkunci (semester/prodi tidak boleh diubah) bila sudah diambil mahasiswa atau punya tugas. */
+/** MK terkunci (semester/prodi tidak boleh diubah) bila sudah dibuka sebagai kelas. */
 async function isLocked(run, id) {
   const result = await run(
-    `SELECT EXISTS (SELECT 1 FROM student_courses WHERE course_id = $1)
-         OR EXISTS (SELECT 1 FROM assignments WHERE course_id = $1) AS locked`,
+    'SELECT EXISTS (SELECT 1 FROM classes WHERE course_id = $1) AS locked',
     [id],
   );
   return result.rows[0].locked;
@@ -130,7 +122,7 @@ async function updateCourse(scope, id, body, ipAddress) {
     const { semester, study_program_id: programId } = current.rows[0];
     const movesGroup = semester !== body.semester || (programId ?? null) !== body.studyProgramId;
     if (movesGroup && await isLocked(run, id)) {
-      throw publicError(409, 'COURSE_IN_USE', 'Semester dan prodi terkunci karena mata kuliah sudah dipakai mahasiswa atau punya tugas.');
+      throw publicError(409, 'COURSE_IN_USE', 'Semester dan prodi terkunci karena mata kuliah sudah dibuka sebagai kelas.');
     }
     await client.query(
       'UPDATE courses SET code = $2, name = $3, credits = $4, semester = $5, study_program_id = $6 WHERE id = $1',
@@ -147,9 +139,8 @@ async function deleteCourse(scope, id, ipAddress) {
   const { adminId } = scope;
   return withTransaction(async (client) => {
     const current = { rows: [await lockWritableCourse(client, scope, id, 'code')] };
-    const tasks = await client.query('SELECT 1 FROM assignments WHERE course_id = $1 LIMIT 1', [id]);
-    if (tasks.rows[0]) {
-      throw publicError(409, 'COURSE_HAS_ASSIGNMENTS', 'Mata kuliah sudah punya tugas sehingga tidak bisa dihapus.');
+    if (await isLocked((text, params) => client.query(text, params), id)) {
+      throw publicError(409, 'COURSE_IN_USE', 'Mata kuliah sudah dibuka sebagai kelas sehingga tidak bisa dihapus.');
     }
     await client.query('DELETE FROM courses WHERE id = $1', [id]);
     await adminAudit(client, {
@@ -159,47 +150,4 @@ async function deleteCourse(scope, id, ipAddress) {
   });
 }
 
-async function assignLecturer(scope, courseId, lecturerId, ipAddress) {
-  const { adminId } = scope;
-  return withTransaction(async (client) => {
-    await lockWritableCourse(client, scope, courseId, 'id');
-    const lecturer = await client.query(
-      "SELECT u.is_active FROM users u JOIN lecturers l ON l.user_id = u.id WHERE u.id = $1 AND u.role = 'lecturer'",
-      [lecturerId],
-    );
-    if (!lecturer.rows[0]) throw notFound();
-    if (!lecturer.rows[0].is_active) throw publicError(400, 'LECTURER_INACTIVE', 'Dosen nonaktif tidak bisa ditambahkan.');
-    const inserted = await client.query(
-      'INSERT INTO lecturer_courses (lecturer_id, course_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING lecturer_id',
-      [lecturerId, courseId],
-    );
-    if (!inserted.rows[0]) throw publicError(409, 'LECTURER_ALREADY_ASSIGNED', 'Dosen sudah mengampu mata kuliah ini.');
-    await adminAudit(client, {
-      adminId, action: 'ADMIN_LECTURER_ASSIGNED', entityType: 'course', entityId: courseId, ipAddress, metadata: { lecturerId },
-    });
-    return null;
-  });
-}
-
-async function unassignLecturer(scope, courseId, lecturerId, ipAddress) {
-  const { adminId } = scope;
-  return withTransaction(async (client) => {
-    await lockWritableCourse(client, scope, courseId, 'id');
-    const link = await client.query(
-      'SELECT 1 FROM lecturer_courses WHERE lecturer_id = $1 AND course_id = $2 FOR UPDATE',
-      [lecturerId, courseId],
-    );
-    if (!link.rows[0]) throw notFound();
-    const tasks = await client.query('SELECT 1 FROM assignments WHERE course_id = $1 AND created_by = $2 LIMIT 1', [courseId, lecturerId]);
-    if (tasks.rows[0]) {
-      throw publicError(409, 'LECTURER_HAS_ASSIGNMENTS', 'Dosen masih punya tugas di mata kuliah ini sehingga tidak bisa dilepas.');
-    }
-    await client.query('DELETE FROM lecturer_courses WHERE lecturer_id = $1 AND course_id = $2', [lecturerId, courseId]);
-    await adminAudit(client, {
-      adminId, action: 'ADMIN_LECTURER_UNASSIGNED', entityType: 'course', entityId: courseId, ipAddress, metadata: { lecturerId },
-    });
-    return null;
-  });
-}
-
-module.exports = { listCourses, getCourse, createCourse, updateCourse, deleteCourse, assignLecturer, unassignLecturer };
+module.exports = { listCourses, getCourse, createCourse, updateCourse, deleteCourse };

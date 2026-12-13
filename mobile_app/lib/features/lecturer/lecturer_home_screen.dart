@@ -45,10 +45,11 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
     try {
       // Profil dimuat ulang bersamaan agar data terbaru tampil tanpa login ulang.
       final profileUpdate = _refreshProfile();
-      final results = await Future.wait([service.getHomeAssignments(), service.getCourses()]);
+      final results = await Future.wait([service.getHomeAssignments(), service.getClasses()]);
       await profileUpdate;
       assignments = results[0];
-      courseCount = results[1].length;
+      // Hanya kelas pada periode aktif yang dihitung.
+      courseCount = results[1].where((c) => (c['period'] as Map?)?['isActive'] == true).length;
     }
     on DioException catch (e) { error = ApiClient.mapError(e); }
     finally { if (mounted) setState(() => loading = false); }
@@ -67,7 +68,7 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
     if (loading) return const Column(children: [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()]);
     if (error != null) return ErrorState(message: error!, onRetry: _load);
     if (assignments.isEmpty) {
-      return const EmptyState(icon: Icons.post_add_rounded, title: 'Belum ada tugas yang dibuat.', description: 'Buat tugas dari mata kuliah yang Anda ampu.');
+      return const EmptyState(icon: Icons.post_add_rounded, title: 'Belum ada tugas yang dibuat.', description: 'Buat tugas dari kelas yang Anda ampu.');
     }
     // Satu grup untuk semua tugas; jumlah pengumpulan sebagai meta netral.
     return ListGroup(children: [
@@ -83,7 +84,7 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
                 await context.push('/lecturer/submissions/${row['id']}');
                 if (mounted) await _load();
               },
-              courseLabel: '${row['courseCode']} · ${row['courseName']}',
+              courseLabel: '${row['courseCode']} · ${row['courseName']}${row['classGroupName'] == null ? '' : ' · ${row['classGroupName']}'}',
               title: row['title']?.toString() ?? '',
               deadline: deadline,
               deadlineLabel: 'Deadline: ${formatDateTime(deadline)}',
@@ -117,7 +118,7 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
               // NIP 18 digit butuh kolom lebih lebar agar tidak terpotong.
               KeyValueRow(flex: const [3, 2], children: [
                 KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
-                KeyValue(label: 'Mata kuliah diampu', value: courseCount?.toString() ?? '-', isData: true),
+                KeyValue(label: 'Kelas diampu', value: courseCount?.toString() ?? '-', isData: true),
               ]),
               const SizedBox(height: AppSpacing.section),
               const SectionHeader(title: 'Tugas yang Anda buat'),

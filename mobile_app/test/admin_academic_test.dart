@@ -20,7 +20,6 @@ const trpl = {'id': 'p1', 'code': 'TRPL', 'name': 'Teknologi Rekayasa Perangkat 
 class FakeAdminService extends AdminService {
   final List<List<Object?>> courseQueries = [];
   Map<String, dynamic>? createdCourse;
-  final List<String> assigned = [];
   bool locked = false;
 
   @override
@@ -49,7 +48,11 @@ class FakeAdminService extends AdminService {
     'id': id, 'code': 'IF301', 'name': 'Pemrograman Mobile', 'credits': 3, 'semester': 3,
     'studyProgram': {'id': 'p1', 'code': 'TRPL', 'name': 'Teknologi Rekayasa Perangkat Lunak'},
     'lecturerCount': 1, 'studentCount': 4, 'locked': locked,
-    'lecturers': [{'id': 'l1', 'name': 'Dr. Rina Wati', 'nip': '1980', 'isActive': true}],
+    'classes': [
+      {'id': 'k1', 'course': {'code': 'IF301', 'name': 'Pemrograman Mobile'}, 'classGroupName': 'TRPL 3A',
+       'period': {'label': '2026/2027 Ganjil', 'isActive': true},
+       'lecturers': [{'name': 'Dr. Rina Wati', 'isCoordinator': true}], 'memberCount': 4},
+    ],
   };
 
   @override
@@ -58,13 +61,6 @@ class FakeAdminService extends AdminService {
     {'id': 'l2', 'name': 'Andi Saputra', 'nip': '1987', 'isActive': true, 'courseCount': 0},
     {'id': 'l3', 'name': 'Dosen Nonaktif', 'nip': '1990', 'isActive': false, 'courseCount': 0},
   ];
-
-  @override
-  Future<void> assignLecturer(String courseId, String lecturerId) async => assigned.add('$courseId:$lecturerId');
-
-  @override
-  Future<void> unassignLecturer(String courseId, String lecturerId) async =>
-      throw conflict('LECTURER_HAS_ASSIGNMENTS', 'Dosen masih punya tugas di mata kuliah ini sehingga tidak bisa dilepas.');
 }
 
 Widget app(Widget home) => MaterialApp(theme: AppTheme.light, home: home);
@@ -107,25 +103,13 @@ void main() {
     expect(find.text('Semester 8'), findsNothing);
   });
 
-  testWidgets('Detail MK: tambah dosen aktif yang belum mengampu, pesan 409 saat melepas', (tester) async {
+  testWidgets('Detail MK: menampilkan kelas beserta koordinator; tanpa tombol tambah dosen', (tester) async {
     final service = FakeAdminService();
     await tester.pumpWidget(app(AdminCourseDetailScreen(courseId: 'c1', service: service)));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Dr. Rina Wati'), findsOneWidget);
-    await tester.tap(find.text('Tambah'));
-    await tester.pumpAndSettle();
-    expect(find.text('Andi Saputra'), findsOneWidget);
-    expect(find.text('Dosen Nonaktif'), findsNothing);
-    expect(find.text('Dr. Rina Wati'), findsOneWidget);
-    await tester.tap(find.text('Andi Saputra'));
-    await tester.pumpAndSettle();
-    expect(service.assigned, ['c1:l2']);
-
-    await tester.tap(find.byTooltip('Lepas dosen'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Lepas'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dosen masih punya tugas di mata kuliah ini sehingga tidak bisa dilepas.'), findsOneWidget);
+    expect(find.text('IF301 · Pemrograman Mobile'), findsOneWidget);
+    expect(find.text('TRPL 3A · 2026/2027 Ganjil · Dr. Rina Wati (Koordinator)'), findsOneWidget);
+    expect(find.text('Tambah'), findsNothing);
   });
 
   testWidgets('Daftar MK: filter semester dan prodi dikirim ke API', (tester) async {

@@ -11,6 +11,7 @@ import '../features/student/course_detail_screen.dart';
 import '../features/student/assignment_detail_screen.dart';
 import '../features/lecturer/lecturer_course_detail_screen.dart';
 import '../features/lecturer/assignment_form_screen.dart';
+import '../features/lecturer/advisee_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
 import '../features/admin/user_list_screen.dart';
@@ -19,7 +20,6 @@ import '../features/admin/lecturer_form_screen.dart';
 import '../features/admin/student_detail_screen.dart';
 import '../features/admin/lecturer_detail_screen.dart';
 import '../features/admin/reset_requests_screen.dart';
-import '../features/admin/semester_courses_screen.dart';
 import '../features/admin/study_program_list_screen.dart';
 import '../features/admin/study_program_form_screen.dart';
 import '../features/admin/course_list_screen.dart';
@@ -29,6 +29,8 @@ import '../features/admin/period_list_screen.dart';
 import '../features/admin/class_group_list_screen.dart';
 import '../features/admin/class_group_form_screen.dart';
 import '../features/admin/class_group_detail_screen.dart';
+import '../features/admin/class_group_classes_screen.dart';
+import '../features/admin/class_detail_screen.dart';
 import '../features/admin/admin_account_list_screen.dart';
 import '../features/admin/position_list_screen.dart';
 import '../features/admin/student_import_screen.dart';
@@ -46,7 +48,7 @@ String? authenticatedRedirect(String location, String? faceMode) {
 String? roleRedirect(String location, String? role) {
   final isAdminRoute = location.startsWith('/admin/');
   if (role == 'admin') {
-    const otherRoles = ['/courses/', '/assignments/', '/lecturer/'];
+    const otherRoles = ['/classes/', '/courses/', '/assignments/', '/lecturer/'];
     return otherRoles.any(location.startsWith) ? '/home' : null;
   }
   return isAdminRoute ? '/home' : null;
@@ -99,11 +101,12 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/change-password', pageBuilder: (context, state) => fadeSlidePage(state, const ChangePasswordScreen())),
       GoRoute(path: '/home', pageBuilder: (context, state) => fadeSlidePage(state, const MainShellScreen())),
       GoRoute(path: '/session-expired', pageBuilder: (context, state) => fadeSlidePage(state, const SessionExpiredScreen())),
-      GoRoute(path: '/courses/:courseId', pageBuilder: (context, state) => fadeSlidePage(state, CourseDetailScreen(courseId: state.pathParameters['courseId']!))),
+      GoRoute(path: '/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, StudentClassDetailScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/assignments/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!))),
-      GoRoute(path: '/lecturer/courses/:courseId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerCourseDetailScreen(courseId: state.pathParameters['courseId']!))),
-      GoRoute(path: '/lecturer/courses/:courseId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!))),
-      GoRoute(path: '/lecturer/courses/:courseId/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(courseId: state.pathParameters['courseId']!, assignmentId: state.pathParameters['assignmentId']))),
+      GoRoute(path: '/lecturer/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerClassDetailScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/lecturer/classes/:classId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/lecturer/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(assignmentId: state.pathParameters['assignmentId']))),
+      GoRoute(path: '/lecturer/advisees', pageBuilder: (context, state) => fadeSlidePage(state, AdviseeScreen(advisee: Map<String, dynamic>.from(state.extra as Map? ?? {})))),
       GoRoute(path: '/lecturer/submissions/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!))),
       // Rute admin (dijaga roleRedirect). `/new` didaftarkan sebelum `/:id`.
       GoRoute(path: '/admin/students', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'student'))),
@@ -112,15 +115,15 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/admin/class-groups', pageBuilder: (context, state) => fadeSlidePage(state, const ClassGroupListScreen())),
       GoRoute(path: '/admin/class-groups/new', pageBuilder: (context, state) => fadeSlidePage(state, const ClassGroupFormScreen())),
       GoRoute(path: '/admin/class-groups/:id', pageBuilder: (context, state) => fadeSlidePage(state, ClassGroupDetailScreen(groupId: state.pathParameters['id']!))),
+      GoRoute(path: '/admin/class-groups/:id/classes', pageBuilder: (context, state) => fadeSlidePage(state, ClassGroupClassesScreen(
+        groupId: state.pathParameters['id']!, groupName: state.extra as String?,
+      ))),
+      GoRoute(path: '/admin/classes/:id', pageBuilder: (context, state) => fadeSlidePage(state, ClassDetailScreen(classId: state.pathParameters['id']!))),
       GoRoute(path: '/admin/class-groups/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, ClassGroupFormScreen(groupId: state.pathParameters['id']))),
       GoRoute(path: '/admin/admins', pageBuilder: (context, state) => fadeSlidePage(state, const AdminAccountListScreen())),
       GoRoute(path: '/admin/positions', pageBuilder: (context, state) => fadeSlidePage(state, const PositionListScreen())),
       GoRoute(path: '/admin/students/new', pageBuilder: (context, state) => fadeSlidePage(state, const StudentFormScreen())),
       GoRoute(path: '/admin/students/:id', pageBuilder: (context, state) => fadeSlidePage(state, StudentDetailScreen(studentId: state.pathParameters['id']!))),
-      GoRoute(path: '/admin/students/:id/semesters/:semester', pageBuilder: (context, state) => fadeSlidePage(state, SemesterCoursesScreen(
-        studentId: state.pathParameters['id']!,
-        semester: (int.tryParse(state.pathParameters['semester'] ?? '') ?? 1).clamp(1, 8),
-      ))),
       GoRoute(path: '/admin/students/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, StudentFormScreen(studentId: state.pathParameters['id']))),
       GoRoute(path: '/admin/lecturers', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'lecturer'))),
       GoRoute(path: '/admin/lecturers/new', pageBuilder: (context, state) => fadeSlidePage(state, const LecturerFormScreen())),

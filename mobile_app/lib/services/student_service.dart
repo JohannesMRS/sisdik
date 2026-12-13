@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../core/api_client.dart';
+import '../core/formatters.dart';
 
 class StudentService {
   Future<List<dynamic>> getHomeAssignments() async {
@@ -9,14 +10,26 @@ class StudentService {
     return List<dynamic>.from(response.data['data'] as List);
   }
 
-  Future<List<dynamic>> getCourses() async {
-    final response = await ApiClient.dio.get('/student/courses');
+  /// Kelas yang diikuti: periode aktif dulu, lalu riwayat.
+  Future<List<dynamic>> getClasses() async {
+    final response = await ApiClient.dio.get('/student/classes');
     return List<dynamic>.from(response.data['data'] as List);
   }
 
-  Future<Map<String, dynamic>> getCourseDetail(String courseId) async {
-    final response = await ApiClient.dio.get('/student/courses/$courseId');
+  Future<Map<String, dynamic>> getClassDetail(String classId) async {
+    final response = await ApiClient.dio.get('/student/classes/$classId');
     return Map<String, dynamic>.from(response.data['data']);
+  }
+
+  Future<Map<String, dynamic>> downloadAttachment(String assignmentId) async {
+    final response = await ApiClient.dio.get(
+      '/student/assignments/$assignmentId/attachment',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return {
+      'bytes': response.data as List<int>,
+      'filename': filenameFromContentDisposition(response.headers.value('content-disposition')),
+    };
   }
 
   Future<Map<String, dynamic>> getAssignmentDetail(String assignmentId) async {

@@ -120,9 +120,16 @@ Layar baru atau berubah, mengikuti design system di `docs/DESIGN_SYSTEM.md`:
 ### 7.9 Audit
 Event baru dengan pola `adminAudit` di `src/modules/admin/helpers.js`: `ADMIN_PERIOD_ACTIVATED`, `ADMIN_CLASS_GROUP_*`, `ADMIN_CLASS_*`, `ADMIN_CLASS_MEMBER_ADDED/REMOVED`, `ADMIN_POSITION_*`, `ADMIN_SCOPE_ACCOUNT_*`, `ADMIN_STUDENTS_IMPORTED`. Tanpa password atau daftar NIM massal.
 
+### 7.10 Tugas essay dan lampiran dosen (ditambahkan ke 1B, keputusan pengguna 2026-12-13)
+- Tugas = **judul + soal/instruksi (teks panjang, maks 20.000 karakter) + lampiran opsional + deadline**. Kolom `assignments.description` dipakai sebagai teks soal; di aplikasi berlabel "Soal / instruksi". Tidak ada penilaian otomatis.
+- Lampiran dosen: satu file per tugas, **PDF, DOCX, atau PPTX**, maks 10 MB, dicek ekstensi + MIME + magic bytes (pola `validateFile` yang ada). Disimpan dengan nama acak di `uploads/assignment-attachments/`; nama asli, ukuran, dan SHA-256 di kolom `assignments.attachment_*`. Bisa diganti atau dihapus oleh dosen pengampu kelas.
+- Mahasiswa anggota kelas melihat soal dan mengunduh lampiran; bukan anggota → 404 + `ACCESS_DENIED`.
+- Pengumpulan mahasiswa tetap file, dan kini juga menerima **PPTX** (selain PDF, DOCX, ZIP).
+- Audit: `ASSIGNMENT_ATTACHMENT_UPLOADED`, `ASSIGNMENT_ATTACHMENT_REMOVED`, `ASSIGNMENT_ATTACHMENT_DOWNLOADED`.
+
 ## 8. Pembagian kerja
 - **1A — Struktur dan admin**: migrasi §7.1 kecuali perubahan `assignments`, rumus semester, cakupan admin, periode, rombel, jabatan, dosen wali, import CSV, penghapusan IPK admin, dan layar admin.
-- **1B — Kelas**: `classes`/`class_lecturers`/`class_members`, alur §7.4, pemindahan tugas ke kelas, pemindahan data lama, modul mahasiswa/dosen §7.6, layar admin kelas, lalu penghapusan `student_courses`/`lecturer_courses`.
+- **1B — Kelas**: `classes`/`class_lecturers`/`class_members`, alur §7.4, pemindahan tugas ke kelas, pemindahan data lama, modul mahasiswa/dosen §7.6, layar admin kelas, lalu penghapusan `student_courses`/`lecturer_courses`, ditambah tugas essay + lampiran dosen (§7.10).
 
 ## 8a. Data demo (keputusan pengguna)
 **Mulai bersih.** Database demo `sisdik` dibackup dulu (`scripts/backup.sh`), lalu data demo diganti seed baru yang sesuai model ini (`db/seeds/demo.sql` + `scripts/seed.js`): 1 jurusan, 4 prodi, periode aktif, beberapa rombel, admin jurusan dan admin prodi, dosen dengan jabatan, mahasiswa contoh, dan (Fase 1B) kelas serta tugas. Migrasi tetap harus bisa dijalankan di database kosong, tetapi **tidak** mengonversi data demo lama.

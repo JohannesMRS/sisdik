@@ -37,6 +37,8 @@ void main() {
     expect(roleRedirect('/admin/students', 'student'), '/home');
     expect(roleRedirect('/admin/students', 'lecturer'), '/home');
     expect(roleRedirect('/courses/c1', 'admin'), '/home');
+    expect(roleRedirect('/classes/k1', 'admin'), '/home');
+    expect(roleRedirect('/admin/classes/k1', 'admin'), isNull);
     expect(roleRedirect('/lecturer/courses/c1', 'admin'), '/home');
     expect(roleRedirect('/assignments/a1', 'admin'), '/home');
     expect(roleRedirect('/admin/students', 'admin'), isNull);

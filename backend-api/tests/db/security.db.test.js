@@ -18,6 +18,7 @@ jest.mock('../../src/config/db', () => ({
 
 const app = require('../../src/app');
 const { hashPassword } = require('../../src/utils/password');
+const { createPeriod, createClassGroup, createClass } = require('../helpers/api-fixtures');
 
 const API = '/api/v1';
 const PASSWORD = 'Rahasia123';
@@ -75,19 +76,21 @@ beforeAll(async () => {
   )).rows[0].id;
   ids.courseA = await course(`T${suffix}A`);
   ids.courseB = await course(`T${suffix}B`);
-  await db('INSERT INTO lecturer_courses (lecturer_id, course_id) VALUES ($1, $2), ($3, $4)', [
-    ids.lecturerA, ids.courseA, ids.lecturerB, ids.courseB,
-  ]);
-  await db(`INSERT INTO student_courses (student_id, course_id, academic_term)
-            VALUES ($1, $2, '2026/2027 Ganjil'), ($3, $4, '2026/2027 Ganjil')`, [
-    ids.studentA, ids.courseA, ids.studentB, ids.courseB,
-  ]);
-  const assignment = async (courseId, lecturerId, title) => (await db(
-    `INSERT INTO assignments (course_id, created_by, title, deadline) VALUES ($1, $2, $3, $4) RETURNING id`,
-    [courseId, lecturerId, title, futureDeadline()],
+  // Kelas: MK A diajar dosen A untuk mahasiswa A; MK B diajar dosen B untuk mahasiswa B.
+  const period = await createPeriod(mockDb, { startYear: 2094, term: 'ganjil', active: true });
+  const group = await createClassGroup(mockDb, { studyProgramCode: 'TRPL', cohortYear: 2094, section: 'A' });
+  ids.classA = await createClass(mockDb, {
+    courseId: ids.courseA, classGroupId: group, periodId: period, lecturerIds: [ids.lecturerA], coordinatorId: ids.lecturerA, studentIds: [ids.studentA],
+  });
+  ids.classB = await createClass(mockDb, {
+    courseId: ids.courseB, classGroupId: group, periodId: period, lecturerIds: [ids.lecturerB], coordinatorId: ids.lecturerB, studentIds: [ids.studentB],
+  });
+  const assignment = async (classId, lecturerId, title) => (await db(
+    `INSERT INTO assignments (class_id, created_by, title, deadline) VALUES ($1, $2, $3, $4) RETURNING id`,
+    [classId, lecturerId, title, futureDeadline()],
   )).rows[0].id;
-  ids.assignmentA = await assignment(ids.courseA, ids.lecturerA, 'Tugas A');
-  ids.assignmentB = await assignment(ids.courseB, ids.lecturerB, 'Tugas B');
+  ids.assignmentA = await assignment(ids.classA, ids.lecturerA, 'Tugas A');
+  ids.assignmentB = await assignment(ids.classB, ids.lecturerB, 'Tugas B');
 });
 
 afterAll(async () => {
@@ -163,7 +166,7 @@ describe('JWT', () => {
   it('payload diubah (role → lecturer) dengan tanda tangan lama ditolak 401', async () => {
     const [header, , signature] = token.split('.');
     const tampered = `${header}.${base64url({ ...payload, role: 'lecturer' })}.${signature}`;
-    expect((await request(app).get(`${API}/lecturer/courses`).set(auth(tampered))).status).toBe(401);
+    expect((await request(app).get(`${API}/lecturer/classes`).set(auth(tampered))).status).toBe(401);
   });
 
   it('token ditandatangani rahasia lain ditolak 401', async () => {
@@ -217,7 +220,7 @@ describe('Confidentiality', () => {
   beforeAll(async () => { tokenA = await tokenFor(`T${suffix}SA`); });
 
   it.each([
-    ['detail MK mahasiswa lain', () => `/student/courses/${ids.courseB}`],
+    ['detail kelas mahasiswa lain', () => `/student/classes/${ids.classB}`],
     ['detail tugas MK lain', () => `/student/assignments/${ids.assignmentB}`],
     ['riwayat pengumpulan tugas MK lain', () => `/student/assignments/${ids.assignmentB}/submissions`],
   ])('mahasiswa A membuka %s → 404', async (_, url) => {
@@ -233,7 +236,7 @@ describe('Confidentiality', () => {
   it('dosen A membuka MK, tugas, dan pengumpulan dosen B → 404', async () => {
     const tokenLA = await tokenFor(`T${suffix}LA`);
     for (const url of [
-      `/lecturer/courses/${ids.courseB}/assignments`,
+      `/lecturer/classes/${ids.classB}`,
       `/lecturer/assignments/${ids.assignmentB}/submissions`,
     ]) {
       expect((await request(app).get(`${API}${url}`).set(auth(tokenLA))).status).toBe(404);
@@ -261,11 +264,11 @@ describe('Integrity', () => {
 
   it('dosen tidak bisa memalsukan pembuat/MK tugas lewat body', async () => {
     const tokenLA = await tokenFor(`T${suffix}LA`);
-    const response = await request(app).post(`${API}/lecturer/courses/${ids.courseA}/assignments`).set(auth(tokenLA))
-      .send({ title: 'Tugas Body Palsu', description: '', deadline: futureDeadline(), created_by: ids.lecturerB, courseId: ids.courseB, course_id: ids.courseB });
+    const response = await request(app).post(`${API}/lecturer/classes/${ids.classA}/assignments`).set(auth(tokenLA))
+      .send({ title: 'Tugas Body Palsu', description: '', deadline: futureDeadline(), created_by: ids.lecturerB, classId: ids.classB, class_id: ids.classB, course_id: ids.courseB });
     expect(response.status).toBe(201);
-    const row = (await db('SELECT created_by, course_id FROM assignments WHERE id = $1', [response.body.data.id])).rows[0];
-    expect(row).toEqual({ created_by: ids.lecturerA, course_id: ids.courseA });
+    const row = (await db('SELECT created_by, class_id FROM assignments WHERE id = $1', [response.body.data.id])).rows[0];
+    expect(row).toEqual({ created_by: ids.lecturerA, class_id: ids.classA });
   });
 
   it('SQL injection pada login, parameter ID, dan judul tugas tidak berpengaruh', async () => {
@@ -273,13 +276,13 @@ describe('Integrity', () => {
     expect(injectedLogin.status).toBe(401);
 
     const tokenA = await tokenFor(`T${suffix}SA`);
-    const injectedId = await request(app).get(`${API}/student/courses/${encodeURIComponent("1' OR '1'='1")}`).set(auth(tokenA));
+    const injectedId = await request(app).get(`${API}/student/classes/${encodeURIComponent("1' OR '1'='1")}`).set(auth(tokenA));
     expect(injectedId.status).toBe(400);
 
     const usersBefore = (await db('SELECT count(*)::int AS n FROM users')).rows[0].n;
     const tokenLA = await tokenFor(`T${suffix}LA`);
     const title = "Judul'); DROP TABLE users; --";
-    const created = await request(app).post(`${API}/lecturer/courses/${ids.courseA}/assignments`).set(auth(tokenLA))
+    const created = await request(app).post(`${API}/lecturer/classes/${ids.classA}/assignments`).set(auth(tokenLA))
       .send({ title, description: '', deadline: futureDeadline() });
     expect(created.status).toBe(201);
     expect((await db('SELECT title FROM assignments WHERE id = $1', [created.body.data.id])).rows[0].title).toBe(title);

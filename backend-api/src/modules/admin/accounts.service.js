@@ -4,6 +4,7 @@ const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, mapUniqueViolation, revokeUserCredentials, adminAudit, notFound } = require('./helpers');
 const { programFilter, resolveTargetProgram, deniedNotFound, isProgramAdmin, forbidden } = require('./scope');
 const { assertStudentGroup } = require('./classGroups.service');
+const { syncStudentToGroupClasses, classesOfStudent, classesOfLecturer } = require('./classes.service');
 const { activePositionsOf } = require('./positions.service');
 const { computeSemester, semesterStatus, classGroupName, getActivePeriod } = require('../../utils/semester');
 
@@ -50,27 +51,6 @@ function toStudent(row, period) {
   };
 }
 
-/** MK mahasiswa dikelompokkan per semester (dipakai detail mahasiswa dan simpan MK per semester). */
-async function getStudentSemesters(run, studentId, onlySemester = null) {
-  const result = await run(
-    `SELECT c.semester, sc.academic_term, c.id, c.code, c.name, c.credits
-     FROM student_courses sc JOIN courses c ON c.id = sc.course_id
-     WHERE sc.student_id = $1 AND ($2::smallint IS NULL OR c.semester = $2)
-     ORDER BY c.semester, c.code`,
-    [studentId, onlySemester],
-  );
-  const semesters = new Map();
-  for (const row of result.rows) {
-    if (!semesters.has(row.semester)) {
-      semesters.set(row.semester, { semester: row.semester, academicTerm: row.academic_term, courseCount: 0, credits: 0, courses: [] });
-    }
-    const group = semesters.get(row.semester);
-    group.courseCount += 1;
-    group.credits += row.credits;
-    group.courses.push({ id: row.id, code: row.code, name: row.name, credits: row.credits });
-  }
-  return [...semesters.values()];
-}
 
 /** `studyProgramId` menyaring per prodi; admin prodi tetap dikunci ke prodinya. */
 async function listStudents(scope, { q, studyProgramId } = {}) {
@@ -98,7 +78,7 @@ async function getStudent(scope, id) {
   );
   if (!result.rows[0]) await studentNotFound(scope, id);
   const row = result.rows[0];
-  return { ...toStudent(row, await getActivePeriod(query)), mustChangePassword: row.must_change_password, semesters: await getStudentSemesters(query, id) };
+  return { ...toStudent(row, await getActivePeriod(query)), mustChangePassword: row.must_change_password, classes: await classesOfStudent(id) };
 }
 
 async function assertStudyProgramExists(client, studyProgramId) {
@@ -130,6 +110,7 @@ async function createStudent(scope, { fullName, nim, studyProgramId: bodyProgram
       'INSERT INTO students (user_id, full_name, study_program_id, cohort_year, class_group_id) VALUES ($1, $2, $3, $4, $5)',
       [userId, fullName, studyProgramId, cohortYear, classGroupId ?? null],
     );
+    await syncStudentToGroupClasses(client, userId, classGroupId);
     await adminAudit(client, { adminId, action: 'ADMIN_USER_CREATED', entityType: 'user', entityId: userId, ipAddress, metadata: { role: 'student' } });
     return userId;
   });
@@ -202,6 +183,7 @@ async function updateStudent(scope, id, body, ipAddress) {
       [id, body.fullName ?? null, body.studyProgramId ?? null, body.cohortYear ?? null, classGroupId,
         body.status ?? null, body.semesterAdjustment ?? null],
     );
+    if (classGroupId !== current.class_group_id) await syncStudentToGroupClasses(client, id, classGroupId);
     await adminAudit(client, {
       adminId, action: 'ADMIN_USER_UPDATED', entityType: 'user', entityId: id, ipAddress, metadata: changedFields(current, body, 'nim'),
     });
@@ -211,7 +193,9 @@ async function updateStudent(scope, id, body, ipAddress) {
 
 const LECTURER_SELECT = `
   SELECT u.id, u.identifier, u.is_active, u.must_change_password, l.full_name,
-         (SELECT COUNT(*) FROM lecturer_courses lc WHERE lc.lecturer_id = u.id) AS course_count
+         (SELECT COUNT(*) FROM class_lecturers cl JOIN classes c ON c.id = cl.class_id
+            JOIN academic_periods ap ON ap.id = c.academic_period_id AND ap.is_active
+          WHERE cl.lecturer_id = u.id) AS course_count
   FROM users u JOIN lecturers l ON l.user_id = u.id`;
 
 function toLecturer(row) {
@@ -231,15 +215,10 @@ async function listLecturers(q) {
 async function getLecturer(id) {
   const result = await query(`${LECTURER_SELECT} WHERE u.id = $1 AND u.role = 'lecturer'`, [id]);
   if (!result.rows[0]) throw notFound();
-  const courses = await query(
-    `SELECT c.id, c.code, c.name, c.semester FROM lecturer_courses lc JOIN courses c ON c.id = lc.course_id
-     WHERE lc.lecturer_id = $1 ORDER BY c.semester, c.code`,
-    [id],
-  );
   return {
     ...toLecturer(result.rows[0]),
     mustChangePassword: result.rows[0].must_change_password,
-    courses: courses.rows,
+    classes: await classesOfLecturer(id),
     positions: await activePositionsOf(id),
   };
 }
@@ -320,7 +299,6 @@ async function resetPassword(scope, id, ipAddress) {
 }
 
 module.exports = {
-  getStudentSemesters,
   listStudents, getStudent, createStudent, updateStudent,
   listLecturers, getLecturer, createLecturer, updateLecturer,
   setActive, resetPassword,

@@ -1,5 +1,5 @@
-const { assignmentParamsSchema, uuidParamsSchema } = require('./schema');
-const { decodeUploadFilename } = require('../../utils/filename');
+const { assignmentParamsSchema, classParamsSchema } = require('./schema');
+const { decodeUploadFilename, contentDisposition } = require('../../utils/filename');
 const service = require('./service');
 const { publicError } = require('../../middlewares/authenticate');
 
@@ -14,14 +14,23 @@ async function getHomeAssignments(req, res, next) {
   try { res.json({ data: await service.getHomeAssignments(req.user.id, req.ip) }); }
   catch (error) { next(error); }
 }
-async function getCourses(req, res, next) {
-  try { res.json({ data: await service.getCourses(req.user.id) }); }
+async function getClasses(req, res, next) {
+  try { res.json({ data: await service.getClasses(req.user.id) }); }
   catch (error) { next(error); }
 }
-async function getCourseDetail(req, res, next) {
+async function getClassDetail(req, res, next) {
   try {
-    validate(uuidParamsSchema, { courseId: req.params.courseId });
-    res.json({ data: await service.getCourseDetail(req.user.id, req.params.courseId, req.ip) });
+    validate(classParamsSchema, req.params);
+    res.json({ data: await service.getClassDetail(req.user.id, req.params.classId, req.ip) });
+  } catch (error) { next(error); }
+}
+async function downloadAttachment(req, res, next) {
+  try {
+    validate(assignmentParamsSchema, req.params);
+    const file = await service.downloadAttachment(req.user.id, req.params.assignmentId, req.ip);
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', contentDisposition(file.originalFilename));
+    res.send(file.buffer);
   } catch (error) { next(error); }
 }
 async function getAssignmentDetail(req, res, next) {
@@ -49,4 +58,6 @@ async function uploadSubmission(req, res, next) {
   }
 }
 
-module.exports = { getHomeAssignments, getCourses, getCourseDetail, getAssignmentDetail, getSubmissionHistory, uploadSubmission };
+module.exports = {
+  getHomeAssignments, getClasses, getClassDetail, getAssignmentDetail, downloadAttachment, getSubmissionHistory, uploadSubmission,
+};

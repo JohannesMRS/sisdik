@@ -173,6 +173,18 @@ Migrasi 8 (`8_academic_structure.sql`, Fase 1A):
 - `lecturers` + `department_id`. `lecturer_positions (lecturer_id, position kajur|sekjur|kaprodi|kalab, department_id|study_program_id, starts_on, ends_on)`; indeks unik parsial `uq_active_position` = satu pemegang aktif per jabatan per cakupan.
 - Down tersedia (kolom/tabel baru dihapus, TMG → TRMG).
 
+Migrasi 9 (`9_classes.sql`, Fase 1B):
+- `classes (id, course_id, class_group_id, academic_period_id, created_at)`, semua FK `ON DELETE RESTRICT`; UNIQUE (`course_id`, `class_group_id`, `academic_period_id`). Kelas = MK × rombel × periode.
+- `class_lecturers (class_id, lecturer_id, is_coordinator)`, PK (`class_id`, `lecturer_id`); indeks unik parsial `uq_class_coordinator` = tepat satu koordinator per kelas (team teaching).
+- `class_members (class_id, student_id, source rombel|manual, added_at, removed_at)`; `removed_at` = dikeluarkan tanpa menghapus riwayat pengumpulan.
+- `assignments` + `class_id` (FK) dan lampiran soal opsional `attachment_original_filename`, `attachment_stored_filename` (nama acak di `uploads/assignment-attachments/`), `attachment_mime_type`, `attachment_size_bytes`, `attachment_sha256`; CHECK `assignments_attachment_complete` = kelima kolom terisi semua atau kosong semua.
+
+Migrasi 10 (`10_drop_legacy_enrollments.sql`, Fase 1B):
+- Menghapus `student_courses`, `lecturer_courses`, dan `assignments.course_id`; `assignments.class_id` menjadi NOT NULL. Migrasi sengaja gagal bila masih ada tugas tanpa `class_id` (DB demo lama harus dikosongkan dan di-seed ulang).
+- Down membuat ulang tabel/kolom lama (tanpa data).
+
+Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
+
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.
 - Kolom role-spesifik tidak dipaku di `users` agar mudah diperluas.

@@ -43,23 +43,30 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | GET | /student/home/assignments | S | Tugas terbaru sesuai D-12 | ✅ |
-| GET | /student/courses | S | Daftar MK, dikelompokkan per semester | ✅ |
-| GET | /student/courses/:courseId | S | Detail MK + jadwal + daftar tugas | ✅ |
-| GET | /student/assignments/:assignmentId | S | Detail tugas + status | ✅ |
-| POST | /student/assignments/:assignmentId/submissions | S | Upload (`multipart/form-data`, field `file`) | ✅ |
+| GET | /student/classes | S | Kelas yang diikuti (periode aktif dulu, lalu riwayat): `[{id, course{code,name,credits,semester}, classGroupName, period{id,label,isActive}, lecturers[{name,isCoordinator}], schedules}]` | ✅ |
+| GET | /student/classes/:classId | S | Detail kelas + `assignments[{id,title,deadline,status,attachment\|null}]` | ✅ |
+| GET | /student/assignments/:assignmentId | S | Detail tugas: `classId`, soal (`description`), `attachment{filename,sizeBytes}\|null`, status | ✅ |
+| GET | /student/assignments/:assignmentId/attachment | S | Unduh lampiran soal (SHA-256 dicek; audit `ASSIGNMENT_ATTACHMENT_DOWNLOADED`) | ✅ |
+| POST | /student/assignments/:assignmentId/submissions | S | Upload (`multipart/form-data`, field `file`; PDF/DOCX/PPTX/ZIP ≤ 10 MB) | ✅ |
 | GET | /student/assignments/:assignmentId/submissions | S | Riwayat pengumpulan sendiri | ✅ |
 
 ## Dosen (Phase 4)
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | GET | /lecturer/home/assignments | L | Tugas buatannya + jumlah pengumpulan | ✅ |
-| GET | /lecturer/courses | L | MK yang diampu + jadwal | ✅ |
-| GET | /lecturer/courses/:courseId/assignments | L | Tugas pada MK | ✅ |
-| POST | /lecturer/courses/:courseId/assignments | L | Buat tugas `{title, description, deadline}` | ✅ |
+| GET | /lecturer/classes | L | Kelas yang diampu: `[{id, course, classGroupName, period, isCoordinator, lecturers, memberCount, schedules}]` | ✅ |
+| GET | /lecturer/classes/:classId | L | Detail kelas + `assignments[{id,title,description,deadline,submissionCount,attachment\|null,createdBy}]` | ✅ |
+| POST | /lecturer/classes/:classId/assignments | L | Buat tugas `{title, description (soal, ≤ 20.000 karakter), deadline}` | ✅ |
+| PUT | /lecturer/assignments/:assignmentId/attachment | L | Unggah/ganti lampiran soal (multipart `file`; PDF/DOCX/PPTX ≤ 10 MB; satu file per tugas) → `{filename, sizeBytes}`; tipe salah → 400 `FILE_TYPE_NOT_ALLOWED`, terlalu besar → 413 `FILE_TOO_LARGE` | ✅ |
+| DELETE | /lecturer/assignments/:assignmentId/attachment | L | Hapus lampiran | ✅ |
+| GET | /lecturer/assignments/:assignmentId/attachment | L | Unduh lampiran | ✅ |
+| GET | /lecturer/advisees | L | Rombel perwalian: `[{classGroup{id,name}, students[{id,name,nim,status,semester}]}]` | ✅ |
 | PUT | /lecturer/assignments/:assignmentId | L | Ubah tugas | ✅ |
 | DELETE | /lecturer/assignments/:assignmentId | L | Hapus (ditolak bila sudah ada pengumpulan) | ✅ |
 | GET | /lecturer/assignments/:assignmentId/submissions | L | Daftar pengumpulan (nama, NIM, waktu, status) | ✅ |
-| GET | /lecturer/submissions/:submissionId/file | L | Unduh file (cek MK diampu) | ✅ |
+| GET | /lecturer/submissions/:submissionId/file | L | Unduh file (cek dosen pengampu kelas) | ✅ |
+
+Semua dosen pengampu sebuah kelas (tim teaching) boleh membuat, mengubah, dan menghapus tugas kelas itu serta melihat seluruh pengumpulannya. Kelas/tugas di luar kelas yang diampu → 404 + audit `ACCESS_DENIED`.
 
 ## Biometric (Phase 5)
 | Method | Path | Auth | Fungsi | Status |
@@ -96,13 +103,11 @@ Semua rute: JWT + role `admin` + sudah mengganti password awal (`requirePassword
 | GET | /admin/password-reset-requests | Permintaan Lupa Password `pending` (bukan admin), satu baris per akun (permintaan paling awal): `[{id, userId, name, identifier, role, requestedAt}]`; `pendingResetRequests` di summary menghitung akun |
 | GET | /admin/students?q=&studyProgramId= | `[{id, name, nim, studyProgram: {id, code, name}\|null, gpa, isActive}]`; `q` cari nama/NIM, `studyProgramId` saring per prodi (admin prodi tetap terkunci ke prodinya) (maks 200 baris) |
 | POST | /admin/students | `{fullName, nim, studyProgramId, gpa?}` → 201; password awal = NIM, wajib ganti |
-| GET | /admin/students/:id | Detail + `mustChangePassword` + `semesters: [{semester, academicTerm, courseCount, credits, courses}]` |
+| GET | /admin/students/:id | Detail + `mustChangePassword` + `classes: [{id, course, classGroupName, period}]` |
 | PUT | /admin/students/:id | `{fullName?, nim?, studyProgramId?, gpa?}` (minimal satu) |
-| GET | /admin/students/:id/semesters/:semester/course-options | `{semester, academicTerm, configured, options: [{id, code, name, credits, isGeneral, otherProgram, selected, locked}]}` |
-| PUT | /admin/students/:id/semesters/:semester/courses | `{academicTerm: "YYYY/YYYY Ganjil\|Genap", courseIds: uuid[]}` → isi semester terbaru |
 | GET | /admin/lecturers?q= | `[{id, name, nip, isActive, courseCount}]` |
 | POST | /admin/lecturers | `{fullName, nip}` → 201; password awal = NIP |
-| GET | /admin/lecturers/:id | Detail + `courses: [{id, code, name, semester}]` |
+| GET | /admin/lecturers/:id | Detail + `classes: [{id, course, classGroupName, period, isCoordinator}]` |
 | PUT | /admin/lecturers/:id | `{fullName?, nip?}` |
 | POST | /admin/users/:id/deactivate | Nonaktifkan; cabut sesi, biometric, data wajah → `{id, isActive: false}` |
 | POST | /admin/users/:id/activate | Aktifkan kembali (biometric/wajah tidak dipulihkan) |
@@ -110,11 +115,24 @@ Semua rute: JWT + role `admin` + sudah mengganti password awal (`requirePassword
 | GET / POST | /admin/study-programs | `[{id, code, name, studentCount, courseCount}]` / `{code, name}` → 201 (kode di-uppercase) |
 | PUT / DELETE | /admin/study-programs/:id | Ubah `{code, name}` / hapus |
 | GET / POST | /admin/courses?semester=&studyProgramId= | `[{id, code, name, credits, semester, studyProgram\|null, lecturerCount, studentCount}]` / `{code, name, credits, semester, studyProgramId\|null}` → 201 (`null` = MK Umum) |
-| GET / PUT / DELETE | /admin/courses/:id | Detail (+ `locked`, `lecturers: [{id, name, nip, isActive}]`) / ubah / hapus |
-| POST | /admin/courses/:id/lecturers | `{lecturerId}` → 201 |
-| DELETE | /admin/courses/:id/lecturers/:lecturerId | Lepas dosen |
+| GET / PUT / DELETE | /admin/courses/:id | Detail (+ `locked`, `classes`) / ubah / hapus (MK yang sudah punya kelas → 409 `COURSE_IN_USE`) |
 
 Rute `/admin/users/:id/*` hanya untuk mahasiswa/dosen; akun admin → 404.
+
+### Kelas (Fase 1B)
+Kelas = MK × rombel × periode. Admin prodi membuka kelas untuk rombel di periode aktif; anggota awal = mahasiswa rombel (`source: rombel`). Mahasiswa yang ditambah/dipindah rombel otomatis disinkronkan ke kelas rombel barunya. Mahasiswa yang dikeluarkan tidak dihapus (`removed_at`), sehingga riwayat pengumpulannya tetap ada, tetapi ia tidak lagi melihat kelas dan tugasnya.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /admin/class-groups/:id/classes | `{period\|null, semester, classes: [{id, course, lecturers, memberCount, assignmentCount}], offerableCourses: [{id, code, name, credits, isGeneral}]}` (MK semester rombel yang belum dibuka) |
+| POST | /admin/class-groups/:id/classes | `{courses: [{courseId, lecturerIds: uuid[], coordinatorId}]}` → 201 `{created}`; tanpa periode aktif → 409 `NO_ACTIVE_PERIOD` |
+| GET | /admin/classes/:id | Detail: `course`, `classGroup`, `period`, `lecturers[…isCoordinator]`, `members[{id,nim,name,source,removedAt}]`, `assignmentCount` |
+| PUT | /admin/classes/:id/lecturers | `{lecturerIds, coordinatorId}` (koordinator wajib salah satu dosen) |
+| POST | /admin/classes/:id/members | `{studentId}` → tambah manual / pulihkan anggota yang dikeluarkan |
+| DELETE | /admin/classes/:id/members/:studentId | Keluarkan anggota (soft) |
+| DELETE | /admin/classes/:id | Hapus kelas (ditolak bila sudah ada tugas) |
+
+Kode error kelas: 409 `CLASS_EXISTS`, `CLASS_HAS_ASSIGNMENTS`, `MEMBER_EXISTS`, `NO_ACTIVE_PERIOD`; 400 `COORDINATOR_REQUIRED`, `LECTURER_INACTIVE`, `INVALID_COURSE_SELECTION` (MK bukan semester/prodi rombel), `STUDENT_OTHER_PROGRAM`. Audit: `ADMIN_CLASS_CREATED`, `ADMIN_CLASS_DELETED`, `ADMIN_CLASS_LECTURERS_UPDATED`, `ADMIN_CLASS_MEMBER_ADDED`, `ADMIN_CLASS_MEMBER_REMOVED`.
 
 ### Cakupan admin (Fase 1A)
 Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
@@ -148,13 +166,8 @@ Kode error admin:
 | 409 | `IDENTIFIER_TAKEN` | NIM/NIP sudah dipakai akun lain |
 | 409 | `STUDY_PROGRAM_TAKEN` / `COURSE_CODE_TAKEN` | Kode/nama prodi atau kode MK sudah dipakai |
 | 409 | `STUDY_PROGRAM_IN_USE` | Hapus prodi yang masih dipakai mahasiswa/MK |
-| 409 | `COURSE_IN_USE` | Ubah semester/prodi MK yang sudah diambil mahasiswa atau punya tugas |
-| 409 | `COURSE_HAS_ASSIGNMENTS` | Hapus MK yang sudah punya tugas |
-| 409 | `LECTURER_ALREADY_ASSIGNED` / `LECTURER_HAS_ASSIGNMENTS` | Dosen sudah mengampu / masih punya tugas di MK (tidak bisa dilepas) |
-| 409 | `COURSE_HAS_SUBMISSIONS` | Melepas MK yang sudah ada pengumpulan tugas mahasiswa itu |
-| 400 | `LECTURER_INACTIVE` | Menambahkan dosen nonaktif ke MK |
-| 400 | `STUDENT_NO_PROGRAM` | Mengatur MK mahasiswa yang belum punya prodi |
-| 400 | `INVALID_COURSE_SELECTION` | MK bukan semester itu, atau prodi lain yang belum pernah diambil |
+| 409 | `COURSE_IN_USE` | Ubah semester/prodi, atau hapus, MK yang sudah punya kelas |
+| 400 | `LECTURER_INACTIVE` | Menambahkan dosen nonaktif ke kelas |
 
 ## Contoh Request/Response
 Contoh memakai `curl` ke `http://localhost:3000/api/v1`. UUID, token, dan waktu hanya ilustrasi. Semua sukses berbentuk `{"data": ...}`, semua gagal berbentuk `{"error": {"code", "message", "details"}}`.
@@ -220,17 +233,25 @@ curl -X POST http://localhost:3000/api/v1/student/assignments/<assignmentId>/sub
 413 {"error": {"code": "FILE_TOO_LARGE", "message": "Ukuran file maksimal 10 MB.", "details": []}}
 404 {"error": {"code": "NOT_FOUND", "message": "Tugas tidak ditemukan.", "details": []}}
 ```
-404 juga dipakai untuk tugas dari MK yang tidak diambil, agar keberadaan data lain tidak bocor.
+404 juga dipakai untuk tugas dari kelas yang tidak diikuti, agar keberadaan data lain tidak bocor.
 
 ### Buat, hapus tugas, dan unduh file (dosen)
 ```bash
-curl -X POST http://localhost:3000/api/v1/lecturer/courses/<courseId>/assignments -H 'Authorization: Bearer <token-dosen>' \
+curl -X POST http://localhost:3000/api/v1/lecturer/classes/<classId>/assignments -H 'Authorization: Bearer <token-dosen>' \
   -H 'Content-Type: application/json' \
   -d '{"title": "Tugas 2", "description": "Implementasi API", "deadline": "2026-12-15T16:59:00.000Z"}'
 ```
 ```json
 201 {"data": {"id": "2222…", "title": "Tugas 2", "description": "Implementasi API", "deadline": "2026-12-15T16:59:00.000Z"}}
 400 {"error": {"code": "INVALID_DEADLINE", "message": "Deadline harus di masa depan.", "details": []}}
+```
+```bash
+curl -X PUT http://localhost:3000/api/v1/lecturer/assignments/<assignmentId>/attachment -H 'Authorization: Bearer <token-dosen>' \
+  -F 'file=@soal-essay.pptx'
+```
+```json
+200 {"data": {"filename": "soal-essay.pptx", "sizeBytes": 48211}}
+400 {"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "File harus berupa PDF, DOCX, atau PPTX yang valid.", "details": []}}
 ```
 ```http
 DELETE /api/v1/lecturer/assignments/<assignmentId>

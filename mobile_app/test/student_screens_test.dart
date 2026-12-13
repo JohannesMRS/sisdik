@@ -3,6 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/formatters.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
+import 'package:mobile_app/features/student/assignment_detail_screen.dart';
+import 'package:mobile_app/features/student/courses_screen.dart';
 import 'package:mobile_app/features/student/home_screen.dart';
 import 'package:mobile_app/features/student/profile_screen.dart';
 import 'package:mobile_app/providers/auth_provider.dart';
@@ -21,6 +23,16 @@ class FakeStudentService extends StudentService {
   Future<Map<String, dynamic>> getProfile() async => profile;
   @override
   Future<List<dynamic>> getPasswordHistories() async => [];
+  @override
+  Future<List<dynamic>> getClasses() async => [
+    {'id': 'k1', 'course': {'code': 'TRPL301', 'name': 'Pemrograman Mobile', 'credits': 3, 'semester': 3}, 'classGroupName': 'TRPL 3A', 'period': {'label': '2026/2027 Ganjil', 'isActive': true}, 'lecturers': [{'name': 'Dosen Koord', 'isCoordinator': true}, {'name': 'Dosen Tim', 'isCoordinator': false}], 'schedules': []},
+    {'id': 'k0', 'course': {'code': 'TRPL201', 'name': 'Algoritma Lama', 'credits': 2, 'semester': 2}, 'classGroupName': 'TRPL 2A', 'period': {'label': '2025/2026 Genap', 'isActive': false}, 'lecturers': [], 'schedules': []},
+  ];
+  Map<String, dynamic>? assignmentDetail;
+  @override
+  Future<Map<String, dynamic>> getAssignmentDetail(String assignmentId) async => assignmentDetail!;
+  @override
+  Future<List<dynamic>> getSubmissionHistory(String assignmentId) async => [];
 }
 
 class NoFaceBiometric extends BiometricService {
@@ -127,5 +139,41 @@ void main() {
     expect(find.text('Ganti Password'), findsOneWidget);
     // Cek status face service memakai Dio (timeout 10 detik); habiskan timernya.
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('Mata Kuliah memisahkan kelas periode aktif dan riwayat', (tester) async {
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    await tester.pumpWidget(app(CoursesScreen(service: FakeStudentService()), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Pemrograman Mobile'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
+    expect(find.text('Algoritma Lama'), findsOneWidget);
+    expect(find.textContaining('Dosen Koord (koordinator)'), findsOneWidget);
+    // Kelas aktif tampil di atas riwayat.
+    expect(tester.getTopLeft(find.text('Pemrograman Mobile')).dy, lessThan(tester.getTopLeft(find.text('Riwayat')).dy));
+  });
+
+  Map<String, dynamic> detail({Map<String, dynamic>? attachment}) => {
+    'id': 'a1', 'classId': 'k1', 'courseCode': 'TRPL301', 'courseName': 'Pemrograman Mobile', 'title': 'Essay 1',
+    'description': 'Paragraf pertama.\n\nParagraf kedua yang panjang.', 'deadline': '2026-12-20T09:00:00.000Z',
+    'status': 'belum', 'attachment': attachment,
+  };
+
+  testWidgets('Detail tugas menampilkan soal utuh dan tombol lampiran bila ada', (tester) async {
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final service = FakeStudentService()..assignmentDetail = detail(attachment: {'filename': 'soal.pdf', 'sizeBytes': 2048});
+    await tester.pumpWidget(app(AssignmentDetailScreen(assignmentId: 'a1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == 'Paragraf pertama.\n\nParagraf kedua yang panjang.'), findsOneWidget);
+    expect(find.text('Unduh lampiran'), findsOneWidget);
+    expect(find.text('soal.pdf'), findsOneWidget);
+  });
+
+  testWidgets('Detail tugas tanpa lampiran tidak menampilkan tombol unduh', (tester) async {
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final service = FakeStudentService()..assignmentDetail = detail();
+    await tester.pumpWidget(app(AssignmentDetailScreen(assignmentId: 'a1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Unduh lampiran'), findsNothing);
   });
 }

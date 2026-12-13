@@ -1,7 +1,7 @@
 const { publicError } = require('../../middlewares/authenticate');
-const { contentDisposition } = require('../../utils/filename');
+const { contentDisposition, decodeUploadFilename } = require('../../utils/filename');
 const service = require('./service');
-const { uuidParamsSchema, assignmentParamsSchema, submissionParamsSchema, assignmentBodySchema } = require('./schema');
+const { classParamsSchema, assignmentParamsSchema, submissionParamsSchema, assignmentBodySchema } = require('./schema');
 
 function validate(schema, value) {
   const parsed = schema.safeParse(value);
@@ -11,70 +11,59 @@ function validate(schema, value) {
   return parsed.data;
 }
 
-async function getHomeAssignments(req, res, next) {
-  try { res.json({ data: await service.getHomeAssignments(req.user.id) }); }
+/** Bungkus handler async: hasil → { data } dengan status, error → next(). */
+const handle = (fn, status = 200) => async (req, res, next) => {
+  try { res.status(status).json({ data: await fn(req) }); }
   catch (error) { next(error); }
+};
+
+function sendFile(res, file) {
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader('Content-Disposition', contentDisposition(file.originalFilename));
+  res.send(file.buffer);
 }
 
-async function getCourses(req, res, next) {
-  try { res.json({ data: await service.getCourses(req.user.id) }); }
-  catch (error) { next(error); }
-}
-
-async function getCourseAssignments(req, res, next) {
-  try {
-    const params = validate(uuidParamsSchema, req.params);
-    res.json({ data: await service.getCourseAssignments(req.user.id, params.courseId, req.ip) });
-  } catch (error) { next(error); }
-}
-
-async function createAssignment(req, res, next) {
-  try {
-    const params = validate(uuidParamsSchema, req.params);
-    const body = validate(assignmentBodySchema, req.body);
-    res.status(201).json({ data: await service.createAssignment(req.user.id, params.courseId, body, req.ip) });
-  } catch (error) { next(error); }
-}
-
-async function updateAssignment(req, res, next) {
-  try {
-    const params = validate(assignmentParamsSchema, req.params);
-    const body = validate(assignmentBodySchema, req.body);
-    res.json({ data: await service.updateAssignment(req.user.id, params.assignmentId, body, req.ip) });
-  } catch (error) { next(error); }
-}
-
-async function deleteAssignment(req, res, next) {
-  try {
-    const params = validate(assignmentParamsSchema, req.params);
-    res.json({ data: await service.deleteAssignment(req.user.id, params.assignmentId, req.ip) });
-  } catch (error) { next(error); }
-}
-
-async function getSubmissions(req, res, next) {
-  try {
-    const params = validate(assignmentParamsSchema, req.params);
-    res.json({ data: await service.getSubmissions(req.user.id, params.assignmentId, req.ip) });
-  } catch (error) { next(error); }
-}
-
-async function downloadSubmission(req, res, next) {
-  try {
-    const params = validate(submissionParamsSchema, req.params);
-    const file = await service.downloadSubmission(req.user.id, params.submissionId, req.ip);
-    res.setHeader('Content-Type', file.mimeType);
-    res.setHeader('Content-Disposition', contentDisposition(file.originalFilename));
-    res.send(file.buffer);
-  } catch (error) { next(error); }
-}
+const assignmentId = (req) => validate(assignmentParamsSchema, req.params).assignmentId;
 
 module.exports = {
-  getHomeAssignments,
-  getCourses,
-  getCourseAssignments,
-  createAssignment,
-  updateAssignment,
-  deleteAssignment,
-  getSubmissions,
-  downloadSubmission,
+  getHomeAssignments: handle((req) => service.getHomeAssignments(req.user.id)),
+  getClasses: handle((req) => service.getClasses(req.user.id)),
+  getClass: handle((req) => service.getClass(req.user.id, validate(classParamsSchema, req.params).classId, req.ip)),
+  createAssignment: handle((req) => {
+    const { classId } = validate(classParamsSchema, req.params);
+    return service.createAssignment(req.user.id, classId, validate(assignmentBodySchema, req.body), req.ip);
+  }, 201),
+  updateAssignment: handle((req) => {
+    const id = assignmentId(req);
+    return service.updateAssignment(req.user.id, id, validate(assignmentBodySchema, req.body), req.ip);
+  }),
+  deleteAssignment: handle((req) => service.deleteAssignment(req.user.id, assignmentId(req), req.ip)),
+  /** Upload lampiran lewat multer; batas ukuran → 413. */
+  uploadAttachment: (upload) => (req, res, next) => upload(req, res, async (uploadError) => {
+    try {
+      if (uploadError?.code === 'LIMIT_FILE_SIZE') throw publicError(413, 'FILE_TOO_LARGE', 'Ukuran file maksimal 10 MB.');
+      if (uploadError) throw uploadError;
+      // Nama file UTF-8 dari multipart dibaca multer sebagai latin1; kembalikan ke UTF-8.
+      if (req.file) req.file.originalname = decodeUploadFilename(req.file.originalname);
+      res.json({ data: await service.uploadAttachment(req.user.id, assignmentId(req), req.file, req.ip) });
+    } catch (error) { next(error); }
+  }),
+  removeAttachment: async (req, res, next) => {
+    try {
+      await service.removeAttachment(req.user.id, assignmentId(req), req.ip);
+      res.status(204).end();
+    } catch (error) { next(error); }
+  },
+  downloadAttachment: async (req, res, next) => {
+    try { sendFile(res, await service.downloadAttachment(req.user.id, assignmentId(req), req.ip)); }
+    catch (error) { next(error); }
+  },
+  getSubmissions: handle((req) => service.getSubmissions(req.user.id, assignmentId(req), req.ip)),
+  downloadSubmission: async (req, res, next) => {
+    try {
+      const { submissionId } = validate(submissionParamsSchema, req.params);
+      sendFile(res, await service.downloadSubmission(req.user.id, submissionId, req.ip));
+    } catch (error) { next(error); }
+  },
+  getAdvisees: handle((req) => service.getAdvisees(req.user.id)),
 };

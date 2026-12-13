@@ -51,7 +51,6 @@ const periodBodySchema = z.object({
   endsOn: isoDate,
 }).refine((value) => value.endsOn > value.startsOn, { path: ['endsOn'], message: 'Tanggal selesai harus setelah tanggal mulai.' });
 
-const lecturerLinkSchema = z.object({ lecturerId: uuid });
 
 const fullName = z.string().trim().min(1, 'Nama wajib diisi.').max(150, 'Nama maksimal 150 karakter.');
 const identifier = (label) => z.string().trim().min(1, `${label} wajib diisi.`).max(30, `${label} maksimal 30 karakter.`);
@@ -111,23 +110,21 @@ const lecturerUpdateSchema = z.object({ fullName: fullName.optional(), nip: iden
 const searchSchema = z.object({ q: z.string().max(100).optional() });
 const studentSearchSchema = searchSchema.extend({ studyProgramId: uuid.optional() });
 
-const semesterParamSchema = z.object({ semester: z.coerce.number().int().min(1, 'Semester 1–8.').max(8, 'Semester 1–8.') });
-const ACADEMIC_TERM = /^(\d{4})\/(\d{4}) (Ganjil|Genap)$/;
-const semesterCoursesSchema = z.object({
-  academicTerm: z.string().regex(ACADEMIC_TERM, 'Format tahun akademik: YYYY/YYYY Ganjil|Genap.')
-    .refine((value) => {
-      const [, first, second] = value.match(ACADEMIC_TERM) ?? [];
-      return Number(second) === Number(first) + 1;
-    }, 'Tahun kedua harus tahun pertama + 1.'),
-  courseIds: z.array(uuid).max(30, 'Maksimal 30 mata kuliah.')
-    .refine((ids) => new Set(ids).size === ids.length, 'Mata kuliah tidak boleh ganda.'),
+
+const classLecturersSchema = z.object({
+  lecturerIds: z.array(uuid).min(1, 'Pilih minimal satu dosen.').max(10, 'Maksimal 10 dosen.'),
+  coordinatorId: uuid,
 });
+const openClassesSchema = z.object({
+  courses: z.array(classLecturersSchema.extend({ courseId: uuid })).min(1, 'Pilih minimal satu mata kuliah.').max(20),
+});
+const classMemberSchema = z.object({ studentId: uuid });
 
 module.exports = {
+  classLecturersSchema, openClassesSchema, classMemberSchema,
   studentSearchSchema,
   adminCreateSchema, adminUpdateSchema, positionCreateSchema, positionEndSchema, positionFilterSchema, importFieldsSchema,
   periodBodySchema, classGroupCreateSchema, classGroupUpdateSchema, classGroupFilterSchema, classGroupStatusSchema,
-  semesterParamSchema, semesterCoursesSchema,
-  validate, validateId, studyProgramBodySchema, courseBodySchema, courseFilterSchema, lecturerLinkSchema,
+  validate, validateId, studyProgramBodySchema, courseBodySchema, courseFilterSchema,
   studentCreateSchema, studentUpdateSchema, lecturerCreateSchema, lecturerUpdateSchema, searchSchema,
 };

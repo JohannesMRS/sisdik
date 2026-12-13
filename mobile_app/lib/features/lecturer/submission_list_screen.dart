@@ -55,6 +55,17 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
     catch (_) { setState(() => error = 'File tidak dapat dibuka.'); }
   }
 
+  Future<void> _openAttachment() async {
+    try {
+      final downloaded = await service.downloadAttachment(widget.assignmentId);
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/${downloaded['filename']}');
+      await file.writeAsBytes(List<int>.from(downloaded['bytes']));
+      await OpenFilex.open(file.path);
+    } on DioException catch (e) { setState(() => error = ApiClient.mapError(e)); }
+    catch (_) { setState(() => error = 'File tidak dapat dibuka.'); }
+  }
+
   Future<void> _delete() async {
     final confirmed = await ConfirmDialog.show(context, title: 'Hapus tugas', content: 'Hapus tugas ini?', actionLabel: 'Hapus', destructive: true);
     if (!confirmed) return;
@@ -79,11 +90,29 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
                 Text(data!['assignment']['title']?.toString() ?? '', style: AppText.title),
                 const SizedBox(height: AppSpacing.s16),
                 KeyValue(label: 'Deadline', value: formatDateTime(parseDeadline(data!['assignment']['deadline'])), isData: true),
+                if ((data!['assignment']['description']?.toString() ?? '').isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  Text('Soal / instruksi', style: AppText.label),
+                  const SizedBox(height: AppSpacing.s4),
+                  SelectableText(data!['assignment']['description'].toString(), style: AppText.body),
+                ],
+                if (data!['assignment']['attachment'] is Map) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  ListGroup(children: [
+                    ListRow(
+                      onTap: _openAttachment,
+                      leading: const Icon(Icons.attach_file_rounded, color: AppColors.inkMuted),
+                      title: Text(data!['assignment']['attachment']['filename']?.toString() ?? ''),
+                      subtitle: const Text('Lampiran soal'),
+                      trailing: const Icon(Icons.download_rounded, color: AppColors.inkMuted, size: 20, semanticLabel: 'Unduh lampiran'),
+                    ),
+                  ]),
+                ],
                 const SizedBox(height: AppSpacing.s24),
                 Row(children: [
                   Expanded(child: SecondaryButton(label: 'Ubah', icon: Icons.edit_outlined, onPressed: () async {
                     // Muat ulang setelah form ditutup agar judul/deadline terbaru langsung tampil.
-                    await context.push('/lecturer/courses/${data!['assignment']['courseId']}/assignments/${widget.assignmentId}/edit');
+                    await context.push('/lecturer/assignments/${widget.assignmentId}/edit');
                     if (mounted) await _load();
                   })),
                   const SizedBox(width: AppSpacing.s12),

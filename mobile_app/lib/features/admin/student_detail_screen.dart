@@ -1,16 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/list_group.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
 import 'account_actions.dart';
+import 'admin_widgets.dart';
 import 'student_form_screen.dart' show studentStatusLabels;
 
 /// Detail mahasiswa: data akun, MK per semester, dan aksi akun.
@@ -36,20 +34,6 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
     try { student = await service.getStudent(widget.studentId); }
     on DioException catch (e) { error = ApiClient.mapError(e); }
     finally { if (mounted) setState(() => loading = false); }
-  }
-
-  Future<void> _openSemester(int semester) async {
-    await context.push('/admin/students/${widget.studentId}/semesters/$semester');
-    if (mounted) await _load();
-  }
-
-  /// Semester berikutnya yang belum diatur (untuk tombol Atur semester).
-  int _nextSemester(List<dynamic> semesters) {
-    final used = semesters.map((group) => (group as Map)['semester'] as int).toSet();
-    for (var semester = 1; semester <= 8; semester++) {
-      if (!used.contains(semester)) return semester;
-    }
-    return 8;
   }
 
   @override
@@ -91,28 +75,13 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                   const SizedBox(height: AppSpacing.section),
-                  SectionHeader(title: 'Mata kuliah', actionLabel: 'Atur semester', onAction: () => _openSemester(_nextSemester(List<dynamic>.from(data['semesters'] ?? const [])))),
-                  if ((data['semesters'] as List? ?? const []).isEmpty)
-                    const EmptyState(icon: Icons.menu_book_rounded, title: 'Belum ada mata kuliah.', description: 'Tekan Atur semester untuk memilih mata kuliah.')
-                  else
-                    ListGroup(
-                      children: [
-                        for (final item in data['semesters'] as List)
-                          Builder(
-                            builder: (_) {
-                              final group = Map<String, dynamic>.from(item);
-                              return ListRow(
-                                onTap: () => _openSemester(group['semester'] as int),
-                                title: Text('Semester ${group['semester']}'),
-                                subtitle: Text(
-                                  '${group['academicTerm']} · ${group['courseCount']} MK · ${group['credits']} SKS',
-                                  style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                                ),
-                              );
-                            },
-                          ),
-                      ],
-                    ),
+                  const SectionHeader(title: 'Kelas'),
+                  ClassSummaryList(
+                    classes: List<dynamic>.from(data['classes'] ?? const []),
+                    emptyTitle: 'Belum masuk kelas.',
+                    emptyDescription: 'Mahasiswa otomatis masuk kelas rombelnya saat kelas dibuka.',
+                    onReturn: _load,
+                  ),
                   const SizedBox(height: AppSpacing.section),
                   AccountActions(
                     userId: widget.studentId,

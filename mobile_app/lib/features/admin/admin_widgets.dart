@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/widgets/status_text.dart';
 
@@ -87,4 +89,44 @@ class ProgramFilterChips extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Daftar ringkas kelas (detail mahasiswa/dosen/MK). Ketuk → detail kelas.
+class ClassSummaryList extends StatelessWidget {
+  final List<dynamic> classes;
+  final String emptyTitle;
+  final String emptyDescription;
+  final VoidCallback? onReturn;
+  const ClassSummaryList({super.key, required this.classes, required this.emptyTitle, required this.emptyDescription, this.onReturn});
+
+  String _subtitle(Map<String, dynamic> item) {
+    final lecturers = (item['lecturers'] as List? ?? const [])
+        .map((l) => l['isCoordinator'] == true ? '${l['name']} (Koordinator)' : l['name'])
+        .join(', ');
+    return [
+      item['classGroupName'],
+      item['period']?['label'],
+      if (item['isCoordinator'] == true) 'Koordinator',
+      if (item['removedAt'] != null) 'Dikeluarkan',
+      if (lecturers.isNotEmpty && item['isCoordinator'] == null) lecturers,
+    ].whereType<Object>().join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (classes.isEmpty) return EmptyState(icon: Icons.class_outlined, title: emptyTitle, description: emptyDescription);
+    return ListGroup(
+      children: [
+        for (final item in classes)
+          ListRow(
+            onTap: () async {
+              await context.push('/admin/classes/${item['id']}');
+              onReturn?.call();
+            },
+            title: Text('${item['course']?['code']} · ${item['course']?['name']}'),
+            subtitle: Text(_subtitle(Map<String, dynamic>.from(item)), style: AppText.caption),
+          ),
+      ],
+    );
+  }
 }

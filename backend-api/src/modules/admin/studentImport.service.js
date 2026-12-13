@@ -7,6 +7,7 @@ const { publicError } = require('../../middlewares/authenticate');
 const { hashPassword } = require('../../utils/password');
 const { classGroupName } = require('../../utils/semester');
 const { withTransaction, adminAudit, notFound } = require('./helpers');
+const { syncStudentToGroupClasses } = require('./classes.service');
 const { resolveTargetProgram } = require('./scope');
 const { parseStudentCsv } = require('./studentImport');
 
@@ -67,6 +68,7 @@ async function importStudents(scope, buffer, { studyProgramId: bodyProgramId, dr
         'INSERT INTO students (user_id, full_name, study_program_id, cohort_year, class_group_id) VALUES ($1, $2, $3, $4, $5)',
         [user.rows[0].id, row.fullName, studyProgramId, row.cohortYear, groupIds.get(groupKey(row.cohortYear, row.section))],
       );
+      await syncStudentToGroupClasses(client, user.rows[0].id, groupIds.get(groupKey(row.cohortYear, row.section)));
     }
     await adminAudit(client, {
       adminId: scope.adminId, action: 'ADMIN_STUDENTS_IMPORTED', entityType: 'study_program', entityId: studyProgramId, ipAddress,

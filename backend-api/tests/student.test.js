@@ -54,10 +54,10 @@ describe('Student API', () => {
     expect(response.body.data[0].status).toBe('Belum dikumpulkan');
   });
 
-  it('mengembalikan 404 untuk course milik mahasiswa lain', async () => {
+  it('mengembalikan 404 untuk kelas yang bukan miliknya', async () => {
     query.mockResolvedValueOnce({ rows: [] });
 
-    const response = await request(app).get('/api/v1/student/courses/33333333-3333-4333-8333-333333333333');
+    const response = await request(app).get('/api/v1/student/classes/33333333-3333-4333-8333-333333333333');
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe('NOT_FOUND');

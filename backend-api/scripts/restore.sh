@@ -34,8 +34,9 @@ pg_restore --clean --if-exists --no-owner --no-privileges --dbname="$RESTORE_DAT
 
 COUNT_SQL="SELECT 'users', count(*) FROM users
 UNION ALL SELECT 'courses', count(*) FROM courses
-UNION ALL SELECT 'student_courses', count(*) FROM student_courses
-UNION ALL SELECT 'lecturer_courses', count(*) FROM lecturer_courses
+UNION ALL SELECT 'classes', count(*) FROM classes
+UNION ALL SELECT 'class_lecturers', count(*) FROM class_lecturers
+UNION ALL SELECT 'class_members', count(*) FROM class_members
 UNION ALL SELECT 'assignments', count(*) FROM assignments
 UNION ALL SELECT 'assignment_submissions', count(*) FROM assignment_submissions
 UNION ALL SELECT 'biometric_credentials', count(*) FROM biometric_credentials

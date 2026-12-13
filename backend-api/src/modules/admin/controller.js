@@ -2,18 +2,19 @@ const summaryService = require('./summary.service');
 const studyProgramService = require('./studyPrograms.service');
 const courseService = require('./courses.service');
 const accountService = require('./accounts.service');
-const enrollmentService = require('./enrollments.service');
 const periodService = require('./periods.service');
 const classGroupService = require('./classGroups.service');
+const classService = require('./classes.service');
 const adminAccountService = require('./adminAccounts.service');
 const positionService = require('./positions.service');
 const studentImportService = require('./studentImport.service');
 const { publicError } = require('../../middlewares/authenticate');
 const {
-  validate, validateId, studyProgramBodySchema, courseBodySchema, courseFilterSchema, lecturerLinkSchema,
+  validate, validateId, studyProgramBodySchema, courseBodySchema, courseFilterSchema,
   studentCreateSchema, studentUpdateSchema, lecturerCreateSchema, lecturerUpdateSchema, searchSchema, studentSearchSchema,
-  semesterParamSchema, semesterCoursesSchema, periodBodySchema,
+  periodBodySchema,
   classGroupCreateSchema, classGroupUpdateSchema, classGroupFilterSchema, classGroupStatusSchema,
+  classLecturersSchema, openClassesSchema, classMemberSchema,
   adminCreateSchema, adminUpdateSchema, positionCreateSchema, positionEndSchema, positionFilterSchema, importFieldsSchema,
 } = require('./schema');
 
@@ -53,15 +54,6 @@ module.exports = {
     const id = validateId(req.params.id);
     return accountService.updateLecturer(req.adminScope, id, validate(lecturerUpdateSchema, req.body), req.ip);
   }),
-  getCourseOptions: handle((req) => {
-    const { semester } = validate(semesterParamSchema, req.params);
-    return enrollmentService.getCourseOptions(req.adminScope, validateId(req.params.id), semester);
-  }),
-  setSemesterCourses: handle((req) => {
-    const { semester } = validate(semesterParamSchema, req.params);
-    const id = validateId(req.params.id);
-    return enrollmentService.setSemesterCourses(req.adminScope, id, semester, validate(semesterCoursesSchema, req.body), req.ip);
-  }),
   deactivateUser: handle((req) => accountService.setActive(req.adminScope, validateId(req.params.id), false, req.ip)),
   activateUser: handle((req) => accountService.setActive(req.adminScope, validateId(req.params.id), true, req.ip)),
   resetPassword: handle((req) => accountService.resetPassword(req.adminScope, validateId(req.params.id), req.ip)),
@@ -75,6 +67,25 @@ module.exports = {
   activatePeriod: handle((req) => periodService.activatePeriod(req.adminScope, validateId(req.params.id), req.ip)),
   deletePeriod: handle((req) => periodService.deletePeriod(req.adminScope, validateId(req.params.id), req.ip)),
 
+  listGroupClasses: handle((req) => classService.listGroupClasses(req.adminScope, validateId(req.params.id))),
+  openGroupClasses: handle((req) => {
+    const id = validateId(req.params.id);
+    return classService.openGroupClasses(req.adminScope, id, validate(openClassesSchema, req.body), req.ip);
+  }, 201),
+  getClass: handle((req) => classService.getClass(req.adminScope, validateId(req.params.id))),
+  setClassLecturers: handle((req) => {
+    const id = validateId(req.params.id);
+    return classService.setClassLecturers(req.adminScope, id, validate(classLecturersSchema, req.body), req.ip);
+  }),
+  addClassMember: handle((req) => {
+    const id = validateId(req.params.id);
+    return classService.addClassMember(req.adminScope, id, validate(classMemberSchema, req.body), req.ip);
+  }, 201),
+  removeClassMember: handle((req) => {
+    const id = validateId(req.params.id);
+    return classService.removeClassMember(req.adminScope, id, validateId(req.params.studentId), req.ip);
+  }),
+  deleteClass: handle((req) => classService.deleteClass(req.adminScope, validateId(req.params.id), req.ip)),
   listClassGroups: handle((req) => classGroupService.listClassGroups(req.adminScope, validate(classGroupFilterSchema, req.query))),
   getClassGroup: handle((req) => classGroupService.getClassGroup(req.adminScope, validateId(req.params.id))),
   createClassGroup: handle((req) => classGroupService.createClassGroup(req.adminScope, validate(classGroupCreateSchema, req.body), req.ip), 201),
@@ -123,12 +134,4 @@ module.exports = {
     return courseService.updateCourse(req.adminScope, id, validate(courseBodySchema, req.body), req.ip);
   }),
   deleteCourse: handle((req) => courseService.deleteCourse(req.adminScope, validateId(req.params.id), req.ip)),
-  assignLecturer: handle((req) => {
-    const id = validateId(req.params.id);
-    const { lecturerId } = validate(lecturerLinkSchema, req.body);
-    return courseService.assignLecturer(req.adminScope, id, lecturerId, req.ip);
-  }, 201),
-  unassignLecturer: handle((req) => courseService.unassignLecturer(
-    req.adminScope, validateId(req.params.id), validateId(req.params.lecturerId), req.ip,
-  )),
 };

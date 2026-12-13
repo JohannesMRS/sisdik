@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
 
@@ -8,18 +9,23 @@ class LecturerService {
     return List<dynamic>.from(response.data['data'] as List);
   }
 
-  Future<List<dynamic>> getCourses() async {
-    final response = await ApiClient.dio.get('/lecturer/courses');
+  Future<List<dynamic>> getClasses() async {
+    final response = await ApiClient.dio.get('/lecturer/classes');
     return List<dynamic>.from(response.data['data'] as List);
   }
 
-  Future<Map<String, dynamic>> getCourseAssignments(String courseId) async {
-    final response = await ApiClient.dio.get('/lecturer/courses/$courseId/assignments');
+  Future<Map<String, dynamic>> getClass(String classId) async {
+    final response = await ApiClient.dio.get('/lecturer/classes/$classId');
     return Map<String, dynamic>.from(response.data['data']);
   }
 
-  Future<Map<String, dynamic>> createAssignment(String courseId, String title, String description, DateTime deadline) async {
-    final response = await ApiClient.dio.post('/lecturer/courses/$courseId/assignments', data: {
+  Future<List<dynamic>> getAdvisees() async {
+    final response = await ApiClient.dio.get('/lecturer/advisees');
+    return List<dynamic>.from(response.data['data'] as List);
+  }
+
+  Future<Map<String, dynamic>> createAssignment(String classId, String title, String description, DateTime deadline) async {
+    final response = await ApiClient.dio.post('/lecturer/classes/$classId/assignments', data: {
       'title': title,
       'description': description,
       'deadline': deadline.toUtc().toIso8601String(),
@@ -53,6 +59,29 @@ class LecturerService {
     return {
       'bytes': response.data as List<int>,
       // filename* (UTF-8) diutamakan; nama dibersihkan dari path sebelum disimpan di perangkat.
+      'filename': filenameFromContentDisposition(response.headers.value('content-disposition')),
+    };
+  }
+
+  /// Satu tugas hanya punya satu lampiran; unggah ulang menggantikan yang lama.
+  Future<void> uploadAttachment(String assignmentId, PlatformFile file) async {
+    final bytes = await file.readAsBytes();
+    await ApiClient.dio.put('/lecturer/assignments/$assignmentId/attachment', data: FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: file.name),
+    }));
+  }
+
+  Future<void> removeAttachment(String assignmentId) async {
+    await ApiClient.dio.delete('/lecturer/assignments/$assignmentId/attachment');
+  }
+
+  Future<Map<String, dynamic>> downloadAttachment(String assignmentId) async {
+    final response = await ApiClient.dio.get(
+      '/lecturer/assignments/$assignmentId/attachment',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return {
+      'bytes': response.data as List<int>,
       'filename': filenameFromContentDisposition(response.headers.value('content-disposition')),
     };
   }

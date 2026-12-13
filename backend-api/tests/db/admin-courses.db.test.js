@@ -13,7 +13,7 @@ jest.mock('../../src/config/db', () => ({
 }));
 
 const app = require('../../src/app');
-const { API, createUser, tokenFor, auth } = require('../helpers/api-fixtures');
+const { API, createUser, createPeriod, createClassGroup, createClass, tokenFor, auth } = require('../helpers/api-fixtures');
 
 const suffix = Date.now().toString().slice(-6);
 const id = (name) => `T${suffix}${name}`;
@@ -37,6 +37,8 @@ beforeAll(async () => {
   ids.student = await createUser(mockDb, { identifier: id('S1'), role: 'student', fullName: 'Mahasiswa', studyProgramCode: 'TRPL' });
   ids.trpl = (await db("SELECT id FROM study_programs WHERE code = 'TRPL'")).rows[0].id;
   ids.tk = (await db("SELECT id FROM study_programs WHERE code = 'TK'")).rows[0].id;
+  ids.period = await createPeriod(mockDb, { startYear: 2095, term: 'ganjil', active: true });
+  ids.group = await createClassGroup(mockDb, { studyProgramCode: 'TRPL', cohortYear: 2094, section: 'A' });
   adminToken = await tokenFor(app, id('AD'));
 });
 afterAll(async () => { if (mockDb) await mockDb.rollback(); });
@@ -86,8 +88,11 @@ describe('CRUD mata kuliah', () => {
     expect(codes).not.toContain(code('K'));
   });
 
-  it('semester/prodi terkunci setelah MK diambil mahasiswa; nama & SKS tetap bisa diubah', async () => {
-    await db("INSERT INTO student_courses (student_id, course_id, academic_term) VALUES ($1, $2, '2026/2027 Ganjil')", [ids.student, ids.courseA]);
+  it('semester/prodi terkunci setelah MK dibuka sebagai kelas; nama & SKS tetap bisa diubah', async () => {
+    ids.classA = await createClass(mockDb, {
+      courseId: ids.courseA, classGroupId: ids.group, periodId: ids.period,
+      lecturerIds: [ids.lecturer], coordinatorId: ids.lecturer, studentIds: [ids.student],
+    });
     const detail = await asAdmin(request(app).get(`${API}/admin/courses/${ids.courseA}`));
     expect(detail.body.data.locked).toBe(true);
     const base = { code: code('A'), name: 'Mobile', credits: 3, semester: 3, studyProgramId: ids.trpl };
@@ -108,65 +113,23 @@ describe('CRUD mata kuliah', () => {
     expect(response.body.data.studyProgram.id).toBe(ids.trpl);
   });
 
-  it('MK tanpa tugas dihapus beserta relasinya', async () => {
+  it('MK tanpa kelas bisa dihapus; MK yang sudah punya kelas → 409 COURSE_IN_USE', async () => {
     const course = (await createCourse({ code: code('D'), name: 'Hapus', credits: 2, semester: 1, studyProgramId: null })).body.data;
-    await db("INSERT INTO student_courses (student_id, course_id, academic_term) VALUES ($1, $2, '2026/2027 Ganjil')", [ids.student, course.id]);
-    await db('INSERT INTO lecturer_courses (lecturer_id, course_id) VALUES ($1, $2)', [ids.lecturer, course.id]);
-    const response = await asAdmin(request(app).delete(`${API}/admin/courses/${course.id}`));
-    expect(response.status).toBe(200);
-    expect((await db('SELECT 1 FROM student_courses WHERE course_id = $1', [course.id])).rowCount).toBe(0);
-    expect((await db('SELECT 1 FROM lecturer_courses WHERE course_id = $1', [course.id])).rowCount).toBe(0);
+    expect((await asAdmin(request(app).delete(`${API}/admin/courses/${course.id}`))).status).toBe(200);
+    const used = await asAdmin(request(app).delete(`${API}/admin/courses/${ids.courseA}`));
+    expect(used.status).toBe(409);
+    expect(used.body.error.code).toBe('COURSE_IN_USE');
   });
-});
 
-describe('Dosen pengampu', () => {
-  it('menambah dosen aktif dan tampil di detail', async () => {
-    const response = await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.lecturer });
-    expect(response.status).toBe(201);
+  it('detail MK menampilkan kelasnya beserta dosen dan jumlah anggota; rute dosen pengampu lama sudah tidak ada', async () => {
     const detail = await asAdmin(request(app).get(`${API}/admin/courses/${ids.courseA}`));
-    expect(detail.body.data.lecturers).toEqual([expect.objectContaining({ id: ids.lecturer, name: 'Dosen Aktif', nip: id('L1'), isActive: true })]);
-    const audit = await db("SELECT 1 FROM audit_logs WHERE action = 'ADMIN_LECTURER_ASSIGNED' AND entity_id = $1", [ids.courseA]);
-    expect(audit.rowCount).toBe(1);
-  });
-
-  it('menambah dosen yang sama dua kali → 409 LECTURER_ALREADY_ASSIGNED', async () => {
-    const response = await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.lecturer });
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe('LECTURER_ALREADY_ASSIGNED');
-  });
-
-  it('dosen nonaktif → 400 LECTURER_INACTIVE; ID mahasiswa → 404', async () => {
-    const inactive = await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.inactiveLecturer });
-    expect(inactive.status).toBe(400);
-    expect(inactive.body.error.code).toBe('LECTURER_INACTIVE');
-    const student = await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.student });
-    expect(student.status).toBe(404);
-  });
-
-  it('dosen yang punya tugas di MK tidak bisa dilepas; MK bertugas tidak bisa dihapus', async () => {
-    await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.lecturerWithTask });
-    await db(
-      "INSERT INTO assignments (course_id, created_by, title, deadline) VALUES ($1, $2, 'Tugas', now() + interval '7 days')",
-      [ids.courseA, ids.lecturerWithTask],
-    );
-    const unassign = await asAdmin(request(app).delete(`${API}/admin/courses/${ids.courseA}/lecturers/${ids.lecturerWithTask}`));
-    expect(unassign.status).toBe(409);
-    expect(unassign.body.error.code).toBe('LECTURER_HAS_ASSIGNMENTS');
-    const remove = await asAdmin(request(app).delete(`${API}/admin/courses/${ids.courseA}`));
-    expect(remove.status).toBe(409);
-    expect(remove.body.error.code).toBe('COURSE_HAS_ASSIGNMENTS');
-  });
-
-  it('ID dosen bukan UUID saat melepas → 404', async () => {
-    const response = await asAdmin(request(app).delete(`${API}/admin/courses/${ids.courseA}/lecturers/bukan-uuid`));
-    expect(response.status).toBe(404);
-  });
-
-  it('dosen tanpa tugas bisa dilepas', async () => {
-    const response = await asAdmin(request(app).delete(`${API}/admin/courses/${ids.courseA}/lecturers/${ids.lecturer}`));
-    expect(response.status).toBe(200);
-    expect((await db('SELECT 1 FROM lecturer_courses WHERE lecturer_id = $1 AND course_id = $2', [ids.lecturer, ids.courseA])).rowCount).toBe(0);
-    const audit = await db("SELECT 1 FROM audit_logs WHERE action = 'ADMIN_LECTURER_UNASSIGNED' AND entity_id = $1", [ids.courseA]);
-    expect(audit.rowCount).toBe(1);
+    expect(detail.body.data.classes).toEqual([expect.objectContaining({
+      id: ids.classA, classGroupName: 'TRPL 3A', memberCount: 1,
+      lecturers: [{ name: 'Dosen Aktif', isCoordinator: true }],
+    })]);
+    expect(detail.body.data.lecturers).toBeUndefined();
+    const list = await asAdmin(request(app).get(`${API}/admin/courses?studyProgramId=${ids.trpl}`));
+    expect(list.body.data.find((course) => course.id === ids.courseA)).toMatchObject({ classCount: 1, lecturerCount: 1, studentCount: 1 });
+    expect((await asAdmin(request(app).post(`${API}/admin/courses/${ids.courseA}/lecturers`)).send({ lecturerId: ids.lecturer })).status).toBe(404);
   });
 });

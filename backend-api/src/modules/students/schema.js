@@ -1,11 +1,11 @@
 const { z } = require('zod');
 
-const uuidParamsSchema = z.object({
-  courseId: z.string().uuid('ID mata kuliah tidak valid.'),
-}).partial({ courseId: true });
+const classParamsSchema = z.object({
+  classId: z.string().uuid('ID kelas tidak valid.'),
+});
 
 const assignmentParamsSchema = z.object({
   assignmentId: z.string().uuid('ID tugas tidak valid.'),
 });
 
-module.exports = { uuidParamsSchema, assignmentParamsSchema };
+module.exports = { classParamsSchema, assignmentParamsSchema };

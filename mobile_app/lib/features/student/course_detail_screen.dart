@@ -13,14 +13,15 @@ import '../../core/widgets/assignment_status.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
 
-class CourseDetailScreen extends StatefulWidget {
-  final String courseId;
-  const CourseDetailScreen({super.key, required this.courseId});
+/// Detail satu kelas yang diikuti mahasiswa: dosen, jadwal, dan tugas.
+class StudentClassDetailScreen extends StatefulWidget {
+  final String classId;
+  const StudentClassDetailScreen({super.key, required this.classId});
   @override
-  State<CourseDetailScreen> createState() => _CourseDetailScreenState();
+  State<StudentClassDetailScreen> createState() => _StudentClassDetailScreenState();
 }
 
-class _CourseDetailScreenState extends State<CourseDetailScreen> {
+class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
   final service = StudentService();
   bool loading = true;
   String? error;
@@ -31,7 +32,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
 
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
-    try { data = await service.getCourseDetail(widget.courseId); } on DioException catch (e) { error = ApiClient.mapError(e); }
+    try { data = await service.getClassDetail(widget.classId); } on DioException catch (e) { error = ApiClient.mapError(e); }
     finally { if (mounted) setState(() => loading = false); }
   }
 
@@ -45,19 +46,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     } else {
       final schedules = List<dynamic>.from(data!['schedules'] as List? ?? []);
       final assignments = List<dynamic>.from(data!['assignments'] as List? ?? []);
+      final course = Map<String, dynamic>.from(data!['course'] as Map? ?? {});
+      final lecturers = List<dynamic>.from(data!['lecturers'] as List? ?? [])
+          .map((l) => l['isCoordinator'] == true ? '${l['name']} (koordinator)' : '${l['name']}').join(', ');
       body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
           children: [
             // Kepala tipografis tanpa latar berwarna.
-            Text(data!['code']?.toString() ?? '', style: AppText.data.copyWith(color: AppColors.inkMuted)),
+            Text('${course['code'] ?? ''} · ${data!['classGroupName'] ?? ''}', style: AppText.data.copyWith(color: AppColors.inkMuted)),
             const SizedBox(height: AppSpacing.s4),
-            Text(data!['name']?.toString() ?? '', style: AppText.title),
+            Text(course['name']?.toString() ?? '', style: AppText.title),
             const SizedBox(height: AppSpacing.s16),
             KeyValueRow(flex: const [3, 2], children: [
-              KeyValue(label: 'Dosen', value: data!['lecturer']?.toString() ?? '-'),
-              KeyValue(label: 'Beban & semester', value: '${data!['credits']} SKS · Semester ${data!['semester']}'),
+              KeyValue(label: 'Dosen', value: lecturers.isEmpty ? '-' : lecturers),
+              KeyValue(label: 'Beban & semester', value: '${course['credits']} SKS · Semester ${course['semester']}'),
             ]),
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Jadwal'),
@@ -87,7 +91,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                       deadlineLabel: 'Deadline: ${formatDate(deadline)}',
                       showTime: false,
                       urgent: AssignmentRow.isUrgent(deadline, status),
-                      footer: AssignmentStatus(status: status),
+                      footer: Row(children: [
+                        AssignmentStatus(status: status),
+                        if (assignment['attachment'] != null) ...[
+                          const SizedBox(width: AppSpacing.s8),
+                          const Icon(Icons.attach_file_rounded, size: 16, color: AppColors.inkMuted, semanticLabel: 'Ada lampiran'),
+                        ],
+                      ]),
                     );
                   }),
               ]),
@@ -96,7 +106,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       );
     }
 
-    return Scaffold(appBar: AppBar(title: const Text('Detail Mata Kuliah')), body: body);
+    return Scaffold(appBar: AppBar(title: const Text('Detail Kelas')), body: body);
   }
 }
 

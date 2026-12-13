@@ -69,7 +69,7 @@ describe('Akun mahasiswa', () => {
     expect(edited.status).toBe(200);
     expect((await login(id('S3'), id('S1'))).status).toBe(200);
     const detail = await asAdmin(request(app).get(`${API}/admin/students/${ids.student}`));
-    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: 0, name: 'Budi Santoso', isActive: true, semesters: [] });
+    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: 0, name: 'Budi Santoso', isActive: true, classes: [] });
     const audit = await db("SELECT metadata FROM audit_logs WHERE action = 'ADMIN_USER_UPDATED' AND entity_id = $1", [ids.student]);
     expect(audit.rows[0].metadata.fields).toEqual(['nim']);
     expect(JSON.stringify(audit.rows[0].metadata)).not.toMatch(/password|hash/i);
@@ -131,7 +131,7 @@ describe('Akun dosen', () => {
     const list = await asAdmin(request(app).get(`${API}/admin/lecturers?q=rina`));
     expect(list.body.data.find((l) => l.id === ids.lecturer)).toMatchObject({ name: 'Dr. Rina', nip: id('L1'), isActive: true, courseCount: 0 });
     const detail = await asAdmin(request(app).get(`${API}/admin/lecturers/${ids.lecturer}`));
-    expect(detail.body.data).toMatchObject({ name: 'Dr. Rina', courses: [] });
+    expect(detail.body.data).toMatchObject({ name: 'Dr. Rina', classes: [] });
   });
 
   it('edit NIP ke NIP terpakai → 409 IDENTIFIER_TAKEN', async () => {
