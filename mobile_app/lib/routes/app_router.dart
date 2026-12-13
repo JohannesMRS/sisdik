@@ -25,6 +25,13 @@ import '../features/admin/study_program_form_screen.dart';
 import '../features/admin/course_list_screen.dart';
 import '../features/admin/course_form_screen.dart';
 import '../features/admin/course_detail_screen.dart';
+import '../features/admin/period_list_screen.dart';
+import '../features/admin/class_group_list_screen.dart';
+import '../features/admin/class_group_form_screen.dart';
+import '../features/admin/class_group_detail_screen.dart';
+import '../features/admin/admin_account_list_screen.dart';
+import '../features/admin/position_list_screen.dart';
+import '../features/admin/student_import_screen.dart';
 
 String? authenticatedRedirect(String location, String? faceMode) {
   // `/change-password` sengaja tidak dialihkan: pengguna login boleh ganti password dari Profil.
@@ -100,6 +107,14 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/lecturer/submissions/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!))),
       // Rute admin (dijaga roleRedirect). `/new` didaftarkan sebelum `/:id`.
       GoRoute(path: '/admin/students', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'student'))),
+      GoRoute(path: '/admin/students/import', pageBuilder: (context, state) => fadeSlidePage(state, const StudentImportScreen())),
+      GoRoute(path: '/admin/periods', pageBuilder: (context, state) => fadeSlidePage(state, const PeriodListScreen())),
+      GoRoute(path: '/admin/class-groups', pageBuilder: (context, state) => fadeSlidePage(state, const ClassGroupListScreen())),
+      GoRoute(path: '/admin/class-groups/new', pageBuilder: (context, state) => fadeSlidePage(state, const ClassGroupFormScreen())),
+      GoRoute(path: '/admin/class-groups/:id', pageBuilder: (context, state) => fadeSlidePage(state, ClassGroupDetailScreen(groupId: state.pathParameters['id']!))),
+      GoRoute(path: '/admin/class-groups/:id/edit', pageBuilder: (context, state) => fadeSlidePage(state, ClassGroupFormScreen(groupId: state.pathParameters['id']))),
+      GoRoute(path: '/admin/admins', pageBuilder: (context, state) => fadeSlidePage(state, const AdminAccountListScreen())),
+      GoRoute(path: '/admin/positions', pageBuilder: (context, state) => fadeSlidePage(state, const PositionListScreen())),
       GoRoute(path: '/admin/students/new', pageBuilder: (context, state) => fadeSlidePage(state, const StudentFormScreen())),
       GoRoute(path: '/admin/students/:id', pageBuilder: (context, state) => fadeSlidePage(state, StudentDetailScreen(studentId: state.pathParameters['id']!))),
       GoRoute(path: '/admin/students/:id/semesters/:semester', pageBuilder: (context, state) => fadeSlidePage(state, SemesterCoursesScreen(

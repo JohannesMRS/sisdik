@@ -35,7 +35,7 @@ afterAll(async () => { if (mockDb) await mockDb.rollback(); });
 describe('Akun mahasiswa', () => {
   it('membuat mahasiswa; password awal = NIM dan wajib ganti', async () => {
     const response = await asAdmin(request(app).post(`${API}/admin/students`))
-      .send({ fullName: 'Budi Santoso', nim: id('S1'), studyProgramId: ids.trpl });
+      .send({ fullName: 'Budi Santoso', nim: id('S1'), cohortYear: 2025, studyProgramId: ids.trpl });
     expect(response.status).toBe(201);
     ids.student = response.body.data.id;
     const loggedIn = await login(id('S1'), id('S1'));
@@ -43,28 +43,25 @@ describe('Akun mahasiswa', () => {
     expect(loggedIn.body.data.user).toMatchObject({ mustChangePassword: true, gpa: 0, studyProgram: 'Teknologi Rekayasa Perangkat Lunak' });
   });
 
-  it('prodi wajib, NIM bentrok → 409, IPK > 4 → 400', async () => {
+  it('prodi wajib (admin jurusan), NIM bentrok → 409', async () => {
     const noProgram = await asAdmin(request(app).post(`${API}/admin/students`)).send({ fullName: 'X', nim: id('S9') });
     expect(noProgram.status).toBe(400);
     const takenByLecturer = await asAdmin(request(app).post(`${API}/admin/students`))
-      .send({ fullName: 'X', nim: id('LX'), studyProgramId: ids.trpl });
+      .send({ fullName: 'X', nim: id('LX'), cohortYear: 2025, studyProgramId: ids.trpl });
     expect(takenByLecturer.status).toBe(409);
     expect(takenByLecturer.body.error.code).toBe('IDENTIFIER_TAKEN');
-    const badGpa = await asAdmin(request(app).post(`${API}/admin/students`))
-      .send({ fullName: 'X', nim: id('S9'), studyProgramId: ids.trpl, gpa: 4.01 });
-    expect(badGpa.status).toBe(400);
   });
 
   it('body role/password/isActive diabaikan (integrity)', async () => {
     const response = await asAdmin(request(app).post(`${API}/admin/students`))
-      .send({ fullName: 'Citra', nim: id('S2'), studyProgramId: ids.tk, role: 'admin', password: 'Bebas123', isActive: false });
+      .send({ fullName: 'Citra', nim: id('S2'), cohortYear: 2025, studyProgramId: ids.tk, role: 'admin', password: 'Bebas123', isActive: false });
     expect(response.status).toBe(201);
     const row = (await db('SELECT role, is_active FROM users WHERE id = $1', [response.body.data.id])).rows[0];
     expect(row).toEqual({ role: 'student', is_active: true });
     expect((await login(id('S2'), id('S2'))).status).toBe(200);
   });
 
-  it('edit NIM ke NIM terpakai → 409; edit valid mengubah NIM dan IPK', async () => {
+  it('edit NIM ke NIM terpakai → 409; edit valid mengubah NIM, IPK diabaikan', async () => {
     const taken = await asAdmin(request(app).put(`${API}/admin/students/${ids.student}`)).send({ nim: id('S2') });
     expect(taken.status).toBe(409);
     expect(taken.body.error.code).toBe('IDENTIFIER_TAKEN');
@@ -72,24 +69,24 @@ describe('Akun mahasiswa', () => {
     expect(edited.status).toBe(200);
     expect((await login(id('S3'), id('S1'))).status).toBe(200);
     const detail = await asAdmin(request(app).get(`${API}/admin/students/${ids.student}`));
-    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: 3.5, name: 'Budi Santoso', isActive: true, semesters: [] });
+    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: 0, name: 'Budi Santoso', isActive: true, semesters: [] });
     const audit = await db("SELECT metadata FROM audit_logs WHERE action = 'ADMIN_USER_UPDATED' AND entity_id = $1", [ids.student]);
-    expect(audit.rows[0].metadata.fields).toEqual(expect.arrayContaining(['nim', 'gpa']));
+    expect(audit.rows[0].metadata.fields).toEqual(['nim']);
     expect(JSON.stringify(audit.rows[0].metadata)).not.toMatch(/password|hash/i);
   });
 
   it('audit hanya mencatat field yang benar-benar berubah; NIM dicatat dari → ke', async () => {
     const before = (await asAdmin(request(app).get(`${API}/admin/students/${ids.student}`))).body.data;
     await asAdmin(request(app).put(`${API}/admin/students/${ids.student}`))
-      .send({ fullName: before.name, nim: before.nim, studyProgramId: before.studyProgram.id, gpa: 3.75 });
+      .send({ fullName: 'Budi Santoso Baru', nim: before.nim, studyProgramId: before.studyProgram.id, gpa: 3.75 });
     const latest = async () => (await db(
       "SELECT metadata FROM audit_logs WHERE action = 'ADMIN_USER_UPDATED' AND entity_id = $1 ORDER BY id DESC LIMIT 1",
       [ids.student],
     )).rows[0].metadata;
-    expect(await latest()).toEqual({ fields: ['gpa'] });
+    expect(await latest()).toEqual({ fields: ['fullName'] });
     await asAdmin(request(app).put(`${API}/admin/students/${ids.student}`)).send({ nim: id('S4') });
     expect(await latest()).toEqual({ fields: ['nim'], nim: { from: before.nim, to: id('S4') } });
-    await asAdmin(request(app).put(`${API}/admin/students/${ids.student}`)).send({ nim: before.nim, gpa: before.gpa });
+    await asAdmin(request(app).put(`${API}/admin/students/${ids.student}`)).send({ nim: before.nim, fullName: before.name });
   });
 
   it('PUT tanpa field → 400', async () => {
@@ -100,7 +97,7 @@ describe('Akun mahasiswa', () => {
     const byName = await asAdmin(request(app).get(`${API}/admin/students?q=bUdI`));
     expect(byName.body.data.map((s) => s.id)).toContain(ids.student);
     expect(byName.body.data.find((s) => s.id === ids.student))
-      .toMatchObject({ name: 'Budi Santoso', nim: id('S3'), gpa: 3.5, isActive: true, studyProgram: { code: 'TRPL' } });
+      .toMatchObject({ name: 'Budi Santoso', nim: id('S3'), gpa: 0, isActive: true, studyProgram: { code: 'TRPL' } });
     const byNim = await asAdmin(request(app).get(`${API}/admin/students?q=${suffix}S3`));
     expect(byNim.body.data.map((s) => s.id)).toEqual([ids.student]);
   });

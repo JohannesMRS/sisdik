@@ -8,8 +8,9 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
+import 'admin_widgets.dart';
 
-/// Daftar mata kuliah dengan filter semester (chip) dan prodi (dropdown).
+/// Daftar mata kuliah dengan filter semester dan prodi (chip; prodi khusus admin jurusan).
 class CourseListScreen extends StatefulWidget {
   final AdminService? service;
   const CourseListScreen({super.key, this.service});
@@ -107,20 +108,8 @@ class _CourseListScreenState extends State<CourseListScreen> {
             ],
           ),
           const SizedBox(height: AppSpacing.s16),
-          DropdownButtonFormField<String?>(
-            style: AppText.body,
-            key: const Key('programFilter'),
-            initialValue: programId,
-            isExpanded: true,
-            items: [
-              const DropdownMenuItem<String?>(value: null, child: Text('Semua prodi')),
-              for (final program in programs) DropdownMenuItem<String?>(value: program['id'].toString(), child: Text(program['code'].toString())),
-            ],
-            onChanged: (value) {
-              setState(() => programId = value);
-              _load();
-            },
-          ),
+          if (AdminScopeInfo.of(context).isDepartment)
+            ProgramFilterChips(programs: programs, selectedId: programId, onChanged: (value) { setState(() => programId = value); _load(); }),
           const SizedBox(height: AppSpacing.s24),
           _list(),
         ],

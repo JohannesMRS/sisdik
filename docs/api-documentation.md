@@ -94,7 +94,7 @@ Semua rute: JWT + role `admin` + sudah mengganti password awal (`requirePassword
 |---|---|---|
 | GET | /admin/summary | `{students, lecturers, studyPrograms, courses, pendingResetRequests}` (mahasiswa/dosen aktif) |
 | GET | /admin/password-reset-requests | Permintaan Lupa Password `pending` (bukan admin), satu baris per akun (permintaan paling awal): `[{id, userId, name, identifier, role, requestedAt}]`; `pendingResetRequests` di summary menghitung akun |
-| GET | /admin/students?q= | `[{id, name, nim, studyProgram: {id, code, name}\|null, gpa, isActive}]`; `q` cari nama/NIM (maks 200 baris) |
+| GET | /admin/students?q=&studyProgramId= | `[{id, name, nim, studyProgram: {id, code, name}\|null, gpa, isActive}]`; `q` cari nama/NIM, `studyProgramId` saring per prodi (admin prodi tetap terkunci ke prodinya) (maks 200 baris) |
 | POST | /admin/students | `{fullName, nim, studyProgramId, gpa?}` → 201; password awal = NIM, wajib ganti |
 | GET | /admin/students/:id | Detail + `mustChangePassword` + `semesters: [{semester, academicTerm, courseCount, credits, courses}]` |
 | PUT | /admin/students/:id | `{fullName?, nim?, studyProgramId?, gpa?}` (minimal satu) |
@@ -115,6 +115,32 @@ Semua rute: JWT + role `admin` + sudah mengganti password awal (`requirePassword
 | DELETE | /admin/courses/:id/lecturers/:lecturerId | Lepas dosen |
 
 Rute `/admin/users/:id/*` hanya untuk mahasiswa/dosen; akun admin → 404.
+
+### Cakupan admin (Fase 1A)
+Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
+- Admin prodi hanya melihat/mengubah mahasiswa, rombel, MK (MK prodinya + MK Umum hanya-baca), dan dosen pengampu di prodinya. Data prodi lain → `404 NOT_FOUND` + audit `ACCESS_DENIED`.
+- Rute bertanda **J** khusus admin jurusan; admin prodi → `403 FORBIDDEN`. Juga khusus jurusan: tambah/ubah dosen, CRUD prodi, ubah/hapus MK Umum.
+- `gpa` tidak lagi diterima di `POST/PUT /admin/students` (IPK akan dihitung dari nilai resmi, Fase 3). `POST /admin/students` kini wajib `cohortYear`, opsional `classGroupId`; `PUT` menerima juga `status` (`aktif|cuti|lulus|keluar`) dan `semesterAdjustment` (−8…8). Daftar/detail mahasiswa menampilkan `cohortYear`, `classGroup`, `status`, `semester` (dihitung).
+- Semester = `(tahun awal periode aktif − angkatan) × 2 + (ganjil ? 1 : 2) + semesterAdjustment`.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /admin/academic-periods | Daftar periode `[{id, startYear, term, label, startsOn, endsOn, isActive}]` |
+| POST / PUT / DELETE | /admin/academic-periods[/:id] **J** | `{startYear, term: ganjil\|genap, startsOn, endsOn}`; hapus periode aktif → 409 `PERIOD_ACTIVE_LOCKED` |
+| POST | /admin/academic-periods/:id/activate **J** | Jadikan satu-satunya periode aktif |
+| GET | /admin/class-groups?studyProgramId=&cohortYear= | Rombel + `semester`, `advisor`, `studentCount`; nama mis. `TRPL 3A` |
+| POST / PUT / DELETE | /admin/class-groups[/:id] | `{studyProgramId, cohortYear, section: A–ZZZ, advisorLecturerId?}`; hapus yang punya mahasiswa → 409 `CLASS_GROUP_IN_USE` |
+| GET | /admin/class-groups/:id | Detail + daftar mahasiswa |
+| POST | /admin/class-groups/:id/status | `{status}` → ubah status seluruh mahasiswa rombel (mis. lulus) |
+| GET / POST | /admin/admins **J** | Akun admin prodi / `{identifier, fullName, studyProgramId}` → 201, password awal = ID |
+| PUT | /admin/admins/:id **J** | `{fullName?, studyProgramId?}` |
+| POST | /admin/admins/:id/{deactivate,activate,reset-password} **J** | Sama seperti `/admin/users/:id/*`, untuk admin prodi |
+| GET | /admin/positions?active=true | Jabatan dosen `[{id, position, lecturer, department\|studyProgram, startsOn, endsOn}]` |
+| POST | /admin/positions **J** | `{lecturerId, position: kajur\|sekjur\|kaprodi\|kalab, studyProgramId?}` (wajib untuk kaprodi/kalab) |
+| POST | /admin/positions/:id/end **J** | `{endsOn?}` mengakhiri jabatan |
+| POST | /admin/students/import | multipart `file` (CSV ≤ 1 MB, ≤ 1000 baris, header `nim,nama,angkatan,rombel,email`), `dryRun=true\|false`, `studyProgramId` (wajib admin jurusan). Semua-atau-tidak: satu baris salah → 400 `IMPORT_INVALID` dengan `details: [{line, field, message}]`. Sukses → `{total, created, classGroupsCreated}`; rombel yang belum ada dibuat otomatis |
+
+Kode error tambahan: 409 `PERIOD_EXISTS`, `PERIOD_ACTIVE_LOCKED`, `CLASS_GROUP_EXISTS`, `CLASS_GROUP_IN_USE`, `POSITION_OCCUPIED` (jabatan masih terisi), `POSITION_ENDED`; 400 `IMPORT_INVALID`.
 
 Kode error admin:
 | Status | Kode | Kapan |

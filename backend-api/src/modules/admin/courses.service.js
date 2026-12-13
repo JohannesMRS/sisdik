@@ -1,6 +1,20 @@
 const { query } = require('../../config/db');
 const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, mapUniqueViolation, adminAudit, notFound } = require('./helpers');
+const { programFilter, isProgramAdmin, deniedNotFound, forbidden } = require('./scope');
+
+/** MK terlihat oleh admin prodi bila milik prodinya atau MK Umum. */
+const VISIBLE = '($2::uuid IS NULL OR c.study_program_id IS NULL OR c.study_program_id = $2)';
+
+/**
+ * Admin prodi hanya boleh mengubah MK prodinya: MK Umum → 403, MK prodi lain → 404.
+ * `programId` = prodi MK saat ini atau prodi tujuan (null = MK Umum).
+ */
+async function assertCourseWritable(scope, programId, courseId = null) {
+  if (!isProgramAdmin(scope)) return;
+  if (programId === null) throw forbidden();
+  if (programId !== scope.studyProgramId) throw await deniedNotFound(scope, 'course', courseId);
+}
 
 const COURSE_COLUMNS = `
   c.id, c.code, c.name, c.credits, c.semester,
@@ -21,29 +35,31 @@ function toCourse(row) {
   };
 }
 
-async function fetchCourse(run, id) {
+async function fetchCourse(run, id, scope = null) {
   const result = await run(
-    `SELECT ${COURSE_COLUMNS} FROM courses c LEFT JOIN study_programs sp ON sp.id = c.study_program_id WHERE c.id = $1`,
-    [id],
+    `SELECT ${COURSE_COLUMNS} FROM courses c LEFT JOIN study_programs sp ON sp.id = c.study_program_id
+     WHERE c.id = $1 AND ${VISIBLE}`,
+    [id, programFilter(scope)],
   );
   return result.rows[0] ? toCourse(result.rows[0]) : null;
 }
 
-async function listCourses({ semester, studyProgramId }) {
+async function listCourses(scope, { semester, studyProgramId }) {
   const result = await query(
     `SELECT ${COURSE_COLUMNS}
      FROM courses c LEFT JOIN study_programs sp ON sp.id = c.study_program_id
      WHERE ($1::smallint IS NULL OR c.semester = $1)
-       AND ($2::uuid IS NULL OR c.study_program_id = $2)
+       AND ${VISIBLE}
+       AND ($3::uuid IS NULL OR c.study_program_id = $3)
      ORDER BY c.semester, c.code`,
-    [semester ?? null, studyProgramId ?? null],
+    [semester ?? null, programFilter(scope), studyProgramId ?? null],
   );
   return result.rows.map(toCourse);
 }
 
-async function getCourse(id) {
-  const course = await fetchCourse(query, id);
-  if (!course) throw notFound();
+async function getCourse(scope, id) {
+  const course = await fetchCourse(query, id, scope);
+  if (!course) throw isProgramAdmin(scope) ? await deniedNotFound(scope, 'course', id) : notFound();
   const lecturers = await query(
     `SELECT u.id, l.full_name, u.identifier, u.is_active
      FROM lecturer_courses lc JOIN lecturers l ON l.user_id = lc.lecturer_id JOIN users u ON u.id = l.user_id
@@ -79,7 +95,9 @@ async function assertStudyProgramExists(client, studyProgramId) {
 
 const CODE_TAKEN = ['COURSE_CODE_TAKEN', 'Kode mata kuliah sudah dipakai.'];
 
-async function createCourse(adminId, body, ipAddress) {
+async function createCourse(scope, body, ipAddress) {
+  const { adminId } = scope;
+  await assertCourseWritable(scope, body.studyProgramId);
   return withTransaction(async (client) => {
     await assertStudyProgramExists(client, body.studyProgramId);
     const result = await client.query(
@@ -94,11 +112,20 @@ async function createCourse(adminId, body, ipAddress) {
   });
 }
 
-async function updateCourse(adminId, id, body, ipAddress) {
+/** Kunci MK dan pastikan admin boleh mengubahnya; 404 bila tidak ada. */
+async function lockWritableCourse(client, scope, id, columns = 'semester, study_program_id') {
+  const current = await client.query(`SELECT ${columns}, study_program_id AS owner_program FROM courses WHERE id = $1 FOR UPDATE`, [id]);
+  if (!current.rows[0]) throw notFound();
+  await assertCourseWritable(scope, current.rows[0].owner_program, id);
+  return current.rows[0];
+}
+
+async function updateCourse(scope, id, body, ipAddress) {
+  const { adminId } = scope;
   return withTransaction(async (client) => {
     const run = (text, params) => client.query(text, params);
-    const current = await client.query('SELECT semester, study_program_id FROM courses WHERE id = $1 FOR UPDATE', [id]);
-    if (!current.rows[0]) throw notFound();
+    const current = { rows: [await lockWritableCourse(client, scope, id)] };
+    await assertCourseWritable(scope, body.studyProgramId, id);
     await assertStudyProgramExists(client, body.studyProgramId);
     const { semester, study_program_id: programId } = current.rows[0];
     const movesGroup = semester !== body.semester || (programId ?? null) !== body.studyProgramId;
@@ -116,10 +143,10 @@ async function updateCourse(adminId, id, body, ipAddress) {
   });
 }
 
-async function deleteCourse(adminId, id, ipAddress) {
+async function deleteCourse(scope, id, ipAddress) {
+  const { adminId } = scope;
   return withTransaction(async (client) => {
-    const current = await client.query('SELECT code FROM courses WHERE id = $1 FOR UPDATE', [id]);
-    if (!current.rows[0]) throw notFound();
+    const current = { rows: [await lockWritableCourse(client, scope, id, 'code')] };
     const tasks = await client.query('SELECT 1 FROM assignments WHERE course_id = $1 LIMIT 1', [id]);
     if (tasks.rows[0]) {
       throw publicError(409, 'COURSE_HAS_ASSIGNMENTS', 'Mata kuliah sudah punya tugas sehingga tidak bisa dihapus.');
@@ -132,10 +159,10 @@ async function deleteCourse(adminId, id, ipAddress) {
   });
 }
 
-async function assignLecturer(adminId, courseId, lecturerId, ipAddress) {
+async function assignLecturer(scope, courseId, lecturerId, ipAddress) {
+  const { adminId } = scope;
   return withTransaction(async (client) => {
-    const course = await client.query('SELECT 1 FROM courses WHERE id = $1 FOR UPDATE', [courseId]);
-    if (!course.rows[0]) throw notFound();
+    await lockWritableCourse(client, scope, courseId, 'id');
     const lecturer = await client.query(
       "SELECT u.is_active FROM users u JOIN lecturers l ON l.user_id = u.id WHERE u.id = $1 AND u.role = 'lecturer'",
       [lecturerId],
@@ -154,8 +181,10 @@ async function assignLecturer(adminId, courseId, lecturerId, ipAddress) {
   });
 }
 
-async function unassignLecturer(adminId, courseId, lecturerId, ipAddress) {
+async function unassignLecturer(scope, courseId, lecturerId, ipAddress) {
+  const { adminId } = scope;
   return withTransaction(async (client) => {
+    await lockWritableCourse(client, scope, courseId, 'id');
     const link = await client.query(
       'SELECT 1 FROM lecturer_courses WHERE lecturer_id = $1 AND course_id = $2 FOR UPDATE',
       [lecturerId, courseId],

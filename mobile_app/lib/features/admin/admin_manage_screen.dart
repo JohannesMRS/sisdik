@@ -7,8 +7,9 @@ import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
+import 'admin_widgets.dart';
 
-/// Tab Kelola: empat kotak menu (Mahasiswa, Dosen, Prodi, Mata Kuliah) beserta jumlahnya.
+/// Tab Kelola: menu data akademik beserta jumlahnya. Menu khusus jurusan disembunyikan untuk admin prodi.
 class AdminManageScreen extends StatefulWidget {
   final AdminService? service;
   const AdminManageScreen({super.key, this.service});
@@ -53,7 +54,9 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final isDepartment = AdminScopeInfo.of(context).isDepartment;
+    return Scaffold(
     appBar: AppBar(title: const Text('Kelola')),
     body: loading
         ? ListView(
@@ -74,13 +77,26 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
                 ListGroup(
                   children: [
                     _tile(Icons.school_outlined, 'Mahasiswa', '${summary['students'] ?? 0} aktif', '/admin/students'),
+                    _tile(Icons.groups_outlined, 'Rombel', '', '/admin/class-groups'),
                     _tile(Icons.person_outline_rounded, 'Dosen', '${summary['lecturers'] ?? 0} aktif', '/admin/lecturers'),
-                    _tile(Icons.account_balance_outlined, 'Prodi', '${summary['studyPrograms'] ?? 0} prodi', '/admin/study-programs'),
+                    if (isDepartment)
+                      _tile(Icons.account_balance_outlined, 'Prodi', '${summary['studyPrograms'] ?? 0} prodi', '/admin/study-programs'),
                     _tile(Icons.menu_book_outlined, 'Mata Kuliah', '${summary['courses'] ?? 0} MK', '/admin/courses'),
                   ],
                 ),
+                if (isDepartment) ...[
+                  const SizedBox(height: AppSpacing.s20),
+                  ListGroup(
+                    children: [
+                      _tile(Icons.event_note_outlined, 'Periode Akademik', '', '/admin/periods'),
+                      _tile(Icons.admin_panel_settings_outlined, 'Admin Prodi', '', '/admin/admins'),
+                      _tile(Icons.workspace_premium_outlined, 'Jabatan Dosen', '', '/admin/positions'),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-  );
+    );
+  }
 }

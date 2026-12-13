@@ -2,14 +2,15 @@ const { query } = require('../../config/db');
 const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, adminAudit, notFound } = require('./helpers');
 const { getStudentSemesters } = require('./accounts.service');
+const { programFilter, isProgramAdmin, deniedNotFound } = require('./scope');
 
-async function findStudent(run, studentId, lock = false) {
+async function findStudent(run, scope, studentId, lock = false) {
   const result = await run(
     `SELECT s.user_id, s.study_program_id FROM students s JOIN users u ON u.id = s.user_id
-     WHERE s.user_id = $1 AND u.role = 'student'${lock ? ' FOR UPDATE OF s' : ''}`,
-    [studentId],
+     WHERE s.user_id = $1 AND u.role = 'student' AND ($2::uuid IS NULL OR s.study_program_id = $2)${lock ? ' FOR UPDATE OF s' : ''}`,
+    [studentId, programFilter(scope)],
   );
-  if (!result.rows[0]) throw notFound();
+  if (!result.rows[0]) throw isProgramAdmin(scope) ? await deniedNotFound(scope, 'user', studentId) : notFound();
   return result.rows[0];
 }
 
@@ -17,8 +18,8 @@ async function findStudent(run, studentId, lock = false) {
  * Kandidat MK semester N: MK prodi mahasiswa + MK Umum + MK yang sedang diambil walau prodinya lain.
  * `locked` = mahasiswa sudah punya pengumpulan pada tugas MK itu (tidak boleh dilepas).
  */
-async function getCourseOptions(studentId, semester) {
-  const student = await findStudent(query, studentId);
+async function getCourseOptions(scope, studentId, semester) {
+  const student = await findStudent(query, scope, studentId);
   const result = await query(
     `SELECT c.id, c.code, c.name, c.credits, c.study_program_id,
             sc.academic_term, sc.course_id IS NOT NULL AS taken,
@@ -52,10 +53,11 @@ async function getCourseOptions(studentId, semester) {
   };
 }
 
-async function setSemesterCourses(adminId, studentId, semester, { academicTerm, courseIds }, ipAddress) {
+async function setSemesterCourses(scope, studentId, semester, { academicTerm, courseIds }, ipAddress) {
+  const { adminId } = scope;
   return withTransaction(async (client) => {
     const run = (text, params) => client.query(text, params);
-    const student = await findStudent(run, studentId, true);
+    const student = await findStudent(run, scope, studentId, true);
     if (!student.study_program_id) {
       throw publicError(400, 'STUDENT_NO_PROGRAM', 'Isi program studi mahasiswa terlebih dahulu.');
     }

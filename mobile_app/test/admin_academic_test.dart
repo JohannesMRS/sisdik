@@ -135,9 +135,7 @@ void main() {
     expect(find.text('Pemrograman Mobile'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, '3'));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byKey(const Key('programFilter')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('TRPL').last);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'TRPL'));
     await tester.pumpAndSettle();
     expect(service.courseQueries.last, [3, 'p1']);
   });

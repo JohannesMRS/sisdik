@@ -45,7 +45,7 @@ describe('Student API', () => {
   it('mengembalikan home assignments milik mahasiswa', async () => {
     query.mockResolvedValueOnce({ rows: [{
       id: '22222222-2222-4222-8222-222222222222', course_code: 'IF301', course_name: 'Mobile',
-      title: 'Layout', description: 'Buat layout', deadline: '2026-12-08T09:59:00.000Z', submitted_at: null,
+      title: 'Layout', description: 'Buat layout', deadline: new Date(Date.now() + 7 * 86400000).toISOString(), submitted_at: null,
     }] });
 
     const response = await request(app).get('/api/v1/student/home/assignments');

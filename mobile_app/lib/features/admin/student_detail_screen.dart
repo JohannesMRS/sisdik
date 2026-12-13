@@ -11,6 +11,7 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
 import 'account_actions.dart';
+import 'student_form_screen.dart' show studentStatusLabels;
 
 /// Detail mahasiswa: data akun, MK per semester, dan aksi akun.
 class StudentDetailScreen extends StatefulWidget {
@@ -75,7 +76,18 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   Text(data['name']?.toString() ?? '-', style: AppText.title),
                   const SizedBox(height: AppSpacing.s4),
                   Text(
-                    '${data['nim']} · ${data['studyProgram'] is Map ? data['studyProgram']['code'] : '-'} · IPK ${formatGpa(data['gpa'])} · ${data['isActive'] == false ? 'Nonaktif' : 'Aktif'}',
+                    '${data['nim']} · ${data['studyProgram'] is Map ? data['studyProgram']['code'] : '-'} · ${data['isActive'] == false ? 'Akun nonaktif' : 'Akun aktif'}',
+                    style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    [
+                      data['classGroup'] is Map ? data['classGroup']['name'] : 'Tanpa rombel',
+                      data['semester'] == null ? 'Semester -' : 'Semester ${data['semester']}',
+                      studentStatusLabels[data['status']] ?? 'Aktif',
+                      // IPK hanya tampil; dihitung dari nilai dosen.
+                      'IPK ${formatGpa(data['gpa'])}',
+                    ].join(' · '),
                     style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                   const SizedBox(height: AppSpacing.section),

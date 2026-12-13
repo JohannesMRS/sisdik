@@ -50,7 +50,12 @@ async function main() {
         [user.id, args.name, studyProgramId],
       );
     } else if (args.role === 'admin') {
-      await client.query('INSERT INTO admins (user_id, full_name) VALUES ($1, $2)', [user.id, args.name]);
+      // Admin dari CLI = admin jurusan KI; admin prodi dibuat lewat aplikasi (Kelola › Admin Prodi).
+      await client.query(
+        `INSERT INTO admins (user_id, full_name, scope, department_id)
+         SELECT $1, $2, 'department', id FROM departments WHERE code = 'KI'`,
+        [user.id, args.name],
+      );
     } else {
       await client.query(
         'INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2)',

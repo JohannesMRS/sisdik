@@ -12,15 +12,20 @@ const { processProfilePhoto } = require('../../utils/profilePhoto');
 const PROFILE_PHOTO_DIR = path.resolve(__dirname, '../../../uploads/profile-photos');
 const PHOTO_FILENAME_PATTERN = /^[0-9a-f-]{36}\.jpg$/;
 
+// Cakupan admin (jurusan / prodi) untuk menu aplikasi; butuh LEFT JOIN study_programs asp.
+const ADMIN_SCOPE_COLUMNS = 'a.scope AS admin_scope, asp.id AS admin_program_id, asp.code AS admin_program_code, asp.name AS admin_program_name';
+
 async function findUserWithProfile(identifier) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.password_hash, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name
+            s.full_name, s.gpa, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
+            ${ADMIN_SCOPE_COLUMNS}
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
      LEFT JOIN study_programs sp ON sp.id = s.study_program_id
      LEFT JOIN lecturers l ON l.user_id = u.id
      LEFT JOIN admins a ON a.user_id = u.id
+     LEFT JOIN study_programs asp ON asp.id = a.study_program_id
      WHERE u.identifier = $1`,
     [identifier],
   );
@@ -40,7 +45,13 @@ function buildUser(user) {
   if (user.role === 'student') {
     return { ...base, nim: user.identifier, gpa: Number(user.gpa), studyProgram: user.study_program ?? null };
   }
-  if (user.role === 'admin') return base;
+  if (user.role === 'admin') {
+    if (user.admin_scope === undefined) return base;
+    const studyProgram = user.admin_program_id
+      ? { id: user.admin_program_id, code: user.admin_program_code, name: user.admin_program_name }
+      : null;
+    return { ...base, adminScope: { scope: user.admin_scope, studyProgram } };
+  }
   return { ...base, nip: user.identifier };
 }
 
@@ -140,12 +151,13 @@ async function getProfile(userId, deviceId) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.photo_filename, u.photo_updated_at,
             s.full_name, s.gpa, sp.name AS study_program,
-            l.full_name AS lecturer_name, a.full_name AS admin_name
+            l.full_name AS lecturer_name, a.full_name AS admin_name, ${ADMIN_SCOPE_COLUMNS}
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
      LEFT JOIN study_programs sp ON sp.id = s.study_program_id
      LEFT JOIN lecturers l ON l.user_id = u.id
      LEFT JOIN admins a ON a.user_id = u.id
+     LEFT JOIN study_programs asp ON asp.id = a.study_program_id
      WHERE u.id = $1`,
     [userId],
   );

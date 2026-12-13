@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
-import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/app_text_field.dart';
@@ -11,7 +10,10 @@ import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
 import 'admin_widgets.dart';
 
-/// Form tambah (tanpa `studentId`) atau edit mahasiswa: nama, NIM, prodi, IPK.
+const studentStatusLabels = {'aktif': 'Aktif', 'cuti': 'Cuti', 'lulus': 'Lulus', 'keluar': 'Keluar'};
+
+/// Form tambah (tanpa `studentId`) atau edit mahasiswa: nama, NIM, prodi, angkatan, rombel
+/// (+ status dan penyesuaian semester saat edit). IPK tidak diisi admin: berasal dari nilai dosen.
 class StudentFormScreen extends StatefulWidget {
   final String? studentId;
   final AdminService? service;
@@ -25,9 +27,14 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   bool get isEdit => widget.studentId != null;
   final name = TextEditingController();
   final nim = TextEditingController();
-  final gpa = TextEditingController(text: '0.00');
+  final cohort = TextEditingController();
+  final adjustment = TextEditingController(text: '0');
   String? programId;
+  String? classGroupId;
+  String status = 'aktif';
   List<dynamic> programs = [];
+  List<dynamic> classGroups = [];
+  bool isDepartment = true;
   bool loading = true;
   bool saving = false;
   String? loadError;
@@ -35,22 +42,36 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   Map<String, String?> errors = {};
 
   @override
-  void initState() { super.initState(); _load(); }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (loading && programs.isEmpty && loadError == null) {
+      final scope = AdminScopeInfo.of(context);
+      isDepartment = scope.isDepartment;
+      programId = scope.studyProgram?['id']?.toString();
+      _load();
+    }
+  }
 
   @override
-  void dispose() { name.dispose(); nim.dispose(); gpa.dispose(); super.dispose(); }
+  void dispose() { name.dispose(); nim.dispose(); cohort.dispose(); adjustment.dispose(); super.dispose(); }
+
+  int? get cohortYear => int.tryParse(cohort.text.trim());
 
   Future<void> _load() async {
     setState(() { loading = true; loadError = null; });
     try {
-      programs = await service.getStudyPrograms();
+      if (isDepartment) programs = await service.getStudyPrograms();
       if (isEdit) {
         final student = await service.getStudent(widget.studentId!);
         name.text = student['name']?.toString() ?? '';
         nim.text = student['nim']?.toString() ?? '';
-        gpa.text = formatGpa(student['gpa']);
-        programId = student['studyProgram'] is Map ? student['studyProgram']['id']?.toString() : null;
+        cohort.text = student['cohortYear']?.toString() ?? '';
+        adjustment.text = (student['semesterAdjustment'] ?? 0).toString();
+        status = student['status']?.toString() ?? 'aktif';
+        programId = student['studyProgram'] is Map ? student['studyProgram']['id']?.toString() : programId;
+        classGroupId = student['classGroup'] is Map ? student['classGroup']['id']?.toString() : null;
       }
+      await _loadClassGroups();
     } on DioException catch (e) {
       loadError = ApiClient.mapError(e);
     } finally {
@@ -58,18 +79,45 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     }
   }
 
+  /// Rombel pilihan mengikuti prodi dan angkatan yang sedang diisi.
+  Future<void> _loadClassGroups() async {
+    if (programId == null || cohortYear == null) {
+      classGroups = [];
+    } else {
+      classGroups = await service.getClassGroups(studyProgramId: programId, cohortYear: cohortYear);
+    }
+    if (!classGroups.any((group) => group['id'].toString() == classGroupId)) classGroupId = null;
+  }
+
+  Future<void> _refreshGroups() async {
+    try { await _loadClassGroups(); } on DioException catch (_) { classGroups = []; }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _save() async {
+    final year = cohortYear;
+    final adjust = int.tryParse(adjustment.text.trim());
     setState(() {
       serverError = null;
       errors = {
         'name': validateRequiredText(name.text, 'Nama'),
         'nim': validateRequiredText(nim.text, 'NIM'),
-        'program': programId == null ? 'Program studi wajib dipilih.' : null,
-        'gpa': validateGpa(gpa.text),
+        'program': isDepartment && programId == null ? 'Program studi wajib dipilih.' : null,
+        'cohort': year == null || year < 2000 || year > 2100 ? 'Angkatan harus tahun, mis. 2025.' : null,
+        'adjustment': isEdit && (adjust == null || adjust < -8 || adjust > 8) ? 'Isi angka −8 sampai 8.' : null,
       };
     });
     if (errors.values.any((value) => value != null)) return;
-    final body = {'fullName': name.text.trim(), 'nim': nim.text.trim(), 'studyProgramId': programId, 'gpa': parseGpa(gpa.text)};
+    final body = <String, dynamic>{
+      'fullName': name.text.trim(),
+      'nim': nim.text.trim(),
+      'cohortYear': year,
+      if (isDepartment) 'studyProgramId': programId,
+      if (classGroupId != null) 'classGroupId': classGroupId,
+      if (isEdit && classGroupId == null) 'classGroupId': null,
+      if (isEdit) 'status': status,
+      if (isEdit) 'semesterAdjustment': adjust,
+    };
     setState(() => saving = true);
     try {
       if (isEdit) {
@@ -99,6 +147,11 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
     }
   }
 
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+    child: Text(text, style: AppText.label),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(isEdit ? 'Edit Mahasiswa' : 'Tambah Mahasiswa')),
@@ -113,30 +166,77 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               const SizedBox(height: AppSpacing.s20),
               AppTextField(label: 'NIM', controller: nim, errorText: errors['nim'], monospace: true),
               const SizedBox(height: AppSpacing.s20),
-              Text('Program studi', style: AppText.label),
-              const SizedBox(height: AppSpacing.s8),
-              DropdownButtonFormField<String>(
-                style: AppText.body,
-                key: const Key('studyProgramField'),
-                initialValue: programId,
-                isExpanded: true,
-                decoration: InputDecoration(errorText: errors['program'], hintText: 'Pilih program studi'),
-                items: [
-                  for (final program in programs)
-                    DropdownMenuItem(
-                      value: program['id'].toString(),
-                      child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (value) => setState(() => programId = value),
+              if (isDepartment) ...[
+                _label('Program studi'),
+                DropdownButtonFormField<String>(
+                  style: AppText.body,
+                  key: const Key('studyProgramField'),
+                  initialValue: programId,
+                  isExpanded: true,
+                  decoration: InputDecoration(errorText: errors['program'], hintText: 'Pilih program studi'),
+                  items: [
+                    for (final program in programs)
+                      DropdownMenuItem(
+                        value: program['id'].toString(),
+                        child: Text(program['name'].toString(), overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (value) { programId = value; _refreshGroups(); },
+                ),
+                const SizedBox(height: AppSpacing.s20),
+              ],
+              AppTextField(
+                label: 'Angkatan',
+                controller: cohort,
+                errorText: errors['cohort'],
+                hintText: 'mis. 2025',
+                keyboardType: TextInputType.number,
+                monospace: true,
+                onChanged: (_) => _refreshGroups(),
               ),
               const SizedBox(height: AppSpacing.s20),
-              AppTextField(label: 'IPK', controller: gpa, errorText: errors['gpa'], keyboardType: const TextInputType.numberWithOptions(decimal: true), monospace: true),
+              _label('Rombel'),
+              DropdownButtonFormField<String>(
+                key: ValueKey('classGroupField-${classGroups.length}-$classGroupId'),
+                style: AppText.body,
+                initialValue: classGroupId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  hintText: classGroups.isEmpty ? 'Belum ada rombel untuk angkatan ini' : 'Pilih rombel (opsional)',
+                ),
+                items: [
+                  for (final group in classGroups)
+                    DropdownMenuItem(value: group['id'].toString(), child: Text(group['name'].toString())),
+                ],
+                onChanged: (value) => setState(() => classGroupId = value),
+              ),
+              if (isEdit) ...[
+                const SizedBox(height: AppSpacing.s20),
+                _label('Status'),
+                DropdownButtonFormField<String>(
+                  style: AppText.body,
+                  initialValue: status,
+                  items: [
+                    for (final entry in studentStatusLabels.entries) DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                  ],
+                  onChanged: (value) => setState(() => status = value ?? status),
+                ),
+                const SizedBox(height: AppSpacing.s20),
+                AppTextField(
+                  label: 'Penyesuaian semester',
+                  controller: adjustment,
+                  errorText: errors['adjustment'],
+                  keyboardType: const TextInputType.numberWithOptions(signed: true),
+                  monospace: true,
+                ),
+                const SizedBox(height: AppSpacing.s4),
+                Text('Kurangi 1 untuk setiap semester cuti.', style: AppText.caption),
+              ],
               const SizedBox(height: AppSpacing.s12),
               if (!isEdit)
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s16),
-                  child: Text('Password awal = NIM. Mahasiswa wajib menggantinya saat login pertama.', style: AppText.caption),
+                  child: Text('Password awal = NIM. Mahasiswa wajib menggantinya saat login pertama. IPK terisi otomatis dari nilai dosen.', style: AppText.caption),
                 ),
               FormErrorText(message: serverError),
               PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),

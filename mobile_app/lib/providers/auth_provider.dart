@@ -12,6 +12,15 @@ class AuthProvider extends ChangeNotifier {
   // Foto profil milik pengguna yang login, hanya di memori (tidak disimpan ke perangkat).
   Uint8List? photoBytes;
 
+  /// Admin jurusan (atau bukan admin bercakupan prodi). Admin prodi hanya mengelola prodinya.
+  bool get isDepartmentAdmin => (user?['adminScope'] as Map?)?['scope'] != 'study_program';
+
+  /// Prodi milik admin prodi; null untuk admin jurusan.
+  Map<String, dynamic>? get adminStudyProgram {
+    final program = (user?['adminScope'] as Map?)?['studyProgram'];
+    return program is Map ? Map<String, dynamic>.from(program) : null;
+  }
+
   AuthProvider({FlutterSecureStorage? storage})
     : storage = storage ?? const FlutterSecureStorage();
 

@@ -10,6 +10,7 @@ const DEFAULT_PASSWORD = 'Rahasia123';
 /** Buat user + profil sesuai role. `db` = objek dari openTestTransaction. Mengembalikan id user. */
 async function createUser(db, {
   identifier, role, fullName, password = DEFAULT_PASSWORD, gpa = 0, studyProgramCode = null, mustChangePassword = false,
+  adminStudyProgramCode = null, cohortYear = null, classGroupId = null, status = 'aktif',
 }) {
   const hash = await hashPassword(password);
   const id = (await db.client.query(
@@ -19,14 +20,26 @@ async function createUser(db, {
   )).rows[0].id;
   if (role === 'student') {
     await db.client.query(
-      `INSERT INTO students (user_id, full_name, gpa, study_program_id)
-       VALUES ($1, $2, $3, (SELECT id FROM study_programs WHERE code = $4))`,
-      [id, fullName, gpa, studyProgramCode],
+      `INSERT INTO students (user_id, full_name, gpa, study_program_id, cohort_year, class_group_id, status)
+       VALUES ($1, $2, $3, (SELECT id FROM study_programs WHERE code = $4), $5, $6, $7)`,
+      [id, fullName, gpa, studyProgramCode, cohortYear, classGroupId, status],
     );
   } else if (role === 'lecturer') {
-    await db.client.query('INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2)', [id, fullName]);
+    await db.client.query(
+      "INSERT INTO lecturers (user_id, full_name, department_id) VALUES ($1, $2, (SELECT id FROM departments WHERE code = 'KI'))",
+      [id, fullName],
+    );
+  } else if (adminStudyProgramCode) {
+    await db.client.query(
+      `INSERT INTO admins (user_id, full_name, scope, study_program_id)
+       VALUES ($1, $2, 'study_program', (SELECT id FROM study_programs WHERE code = $3))`,
+      [id, fullName, adminStudyProgramCode],
+    );
   } else {
-    await db.client.query('INSERT INTO admins (user_id, full_name) VALUES ($1, $2)', [id, fullName]);
+    await db.client.query(
+      "INSERT INTO admins (user_id, full_name, department_id) VALUES ($1, $2, (SELECT id FROM departments WHERE code = 'KI'))",
+      [id, fullName],
+    );
   }
   return id;
 }
@@ -38,6 +51,28 @@ async function tokenFor(app, identifier, password = DEFAULT_PASSWORD) {
   return response.body.data.token;
 }
 
+/** Buat periode akademik; bila `active`, periode lain dinonaktifkan dulu. Mengembalikan id. */
+async function createPeriod(db, { startYear, term, active = false }) {
+  if (active) await db.client.query('UPDATE academic_periods SET is_active = false WHERE is_active');
+  const startsOn = term === 'ganjil' ? `${startYear}-08-01` : `${startYear + 1}-02-01`;
+  const endsOn = term === 'ganjil' ? `${startYear + 1}-01-31` : `${startYear + 1}-07-31`;
+  return (await db.client.query(
+    `INSERT INTO academic_periods (start_year, term, starts_on, ends_on, is_active)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (start_year, term) DO UPDATE SET is_active = EXCLUDED.is_active RETURNING id`,
+    [startYear, term, startsOn, endsOn, active],
+  )).rows[0].id;
+}
+
+/** Buat rombel di prodi `studyProgramCode`. Mengembalikan id. */
+async function createClassGroup(db, { studyProgramCode, cohortYear, section, advisorId = null }) {
+  return (await db.client.query(
+    `INSERT INTO class_groups (study_program_id, cohort_year, section, advisor_lecturer_id)
+     VALUES ((SELECT id FROM study_programs WHERE code = $1), $2, $3, $4) RETURNING id`,
+    [studyProgramCode, cohortYear, section, advisorId],
+  )).rows[0].id;
+}
+
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
-module.exports = { API, DEFAULT_PASSWORD, createUser, tokenFor, auth };
+module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, tokenFor, auth };

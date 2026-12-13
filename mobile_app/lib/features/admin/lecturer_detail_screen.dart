@@ -9,6 +9,7 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
 import 'account_actions.dart';
+import 'admin_widgets.dart';
 
 /// Detail dosen: data akun, MK yang diampu, dan aksi akun.
 class LecturerDetailScreen extends StatefulWidget {
@@ -75,16 +76,32 @@ class _LecturerDetailScreenState extends State<LecturerDetailScreen> {
                           ),
                       ],
                     ),
-                  const SizedBox(height: AppSpacing.section),
-                  AccountActions(
-                    userId: widget.lecturerId,
-                    name: data['name']?.toString() ?? '',
-                    identifierLabel: 'NIP',
-                    isActive: data['isActive'] != false,
-                    editLocation: '/admin/lecturers/${widget.lecturerId}/edit',
-                    service: service,
-                    onChanged: _load,
-                  ),
+                  if ((data['positions'] as List? ?? const []).isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.section),
+                    const SectionHeader(title: 'Jabatan'),
+                    ListGroup(
+                      children: [
+                        for (final position in data['positions'] as List)
+                          ListRow(
+                            title: Text(positionLabels[position['position']] ?? position['position'].toString()),
+                            subtitle: Text(position['scopeName']?.toString() ?? '-'),
+                          ),
+                      ],
+                    ),
+                  ],
+                  // Akun dosen milik jurusan: hanya admin jurusan yang bisa mengubah/menonaktifkan.
+                  if (AdminScopeInfo.of(context).isDepartment) ...[
+                    const SizedBox(height: AppSpacing.section),
+                    AccountActions(
+                      userId: widget.lecturerId,
+                      name: data['name']?.toString() ?? '',
+                      identifierLabel: 'NIP',
+                      isActive: data['isActive'] != false,
+                      editLocation: '/admin/lecturers/${widget.lecturerId}/edit',
+                      service: service,
+                      onChanged: _load,
+                    ),
+                  ],
                 ],
               ),
             ),

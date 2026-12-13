@@ -74,9 +74,9 @@ describe('CRUD program studi', () => {
 
   it('membuat prodi dan mencatat audit', async () => {
     const response = await asAdmin(request(app).post(`${API}/admin/study-programs`))
-      .send({ code: `ti${suffix.slice(-4)}`, name: `Teknik Informatika ${suffix}` });
+      .send({ code: `ti${suffix.slice(-4)}`, name: `Teknik Informatika ${suffix}`, degreeLevel: 'D4' });
     expect(response.status).toBe(201);
-    expect(response.body.data).toMatchObject({ code: `TI${suffix.slice(-4)}`, name: `Teknik Informatika ${suffix}` });
+    expect(response.body.data).toMatchObject({ code: `TI${suffix.slice(-4)}`, name: `Teknik Informatika ${suffix}`, degreeLevel: 'D4' });
     programId = response.body.data.id;
     const audit = await mockDb.client.query(
       "SELECT user_id FROM audit_logs WHERE action = 'ADMIN_STUDY_PROGRAM_CREATED' AND entity_id = $1",
@@ -86,15 +86,15 @@ describe('CRUD program studi', () => {
   });
 
   it('kode atau nama duplikat → 409 STUDY_PROGRAM_TAKEN', async () => {
-    const byCode = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: 'TRPL', name: `Lain ${suffix}` });
+    const byCode = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: 'TRPL', name: `Lain ${suffix}`, degreeLevel: 'D4' });
     expect(byCode.status).toBe(409);
     expect(byCode.body.error.code).toBe('STUDY_PROGRAM_TAKEN');
-    const byName = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: `X${suffix.slice(-4)}`, name: 'Teknik Komputer' });
+    const byName = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: `X${suffix.slice(-4)}`, name: 'Teknik Komputer', degreeLevel: 'D4' });
     expect(byName.status).toBe(409);
   });
 
   it('kode kosong → 400 VALIDATION_ERROR', async () => {
-    const response = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: ' ', name: 'Apa Saja' });
+    const response = await asAdmin(request(app).post(`${API}/admin/study-programs`)).send({ code: ' ', name: 'Apa Saja', degreeLevel: 'D4' });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
@@ -108,14 +108,14 @@ describe('CRUD program studi', () => {
 
   it('mengubah nama prodi', async () => {
     const response = await asAdmin(request(app).put(`${API}/admin/study-programs/${programId}`))
-      .send({ code: `TI${suffix.slice(-4)}`, name: `Informatika ${suffix}` });
+      .send({ code: `TI${suffix.slice(-4)}`, name: `Informatika ${suffix}`, degreeLevel: 'D4' });
     expect(response.status).toBe(200);
     expect(response.body.data.name).toBe(`Informatika ${suffix}`);
   });
 
   it('edit ke kode/nama prodi lain yang sudah ada → 409 STUDY_PROGRAM_TAKEN', async () => {
     const response = await asAdmin(request(app).put(`${API}/admin/study-programs/${programId}`))
-      .send({ code: 'TRPL', name: `Informatika ${suffix}` });
+      .send({ code: 'TRPL', name: `Informatika ${suffix}`, degreeLevel: 'D4' });
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe('STUDY_PROGRAM_TAKEN');
   });
@@ -136,7 +136,7 @@ describe('CRUD program studi', () => {
   });
 
   it('ID bukan UUID atau tidak dikenal → 404', async () => {
-    const bad = await asAdmin(request(app).put(`${API}/admin/study-programs/bukan-uuid`)).send({ code: 'AB', name: 'Ab' });
+    const bad = await asAdmin(request(app).put(`${API}/admin/study-programs/bukan-uuid`)).send({ code: 'AB', name: 'Ab', degreeLevel: 'D4' });
     expect(bad.status).toBe(404);
     const unknown = await asAdmin(request(app).delete(`${API}/admin/study-programs/${crypto.randomUUID()}`));
     expect(unknown.status).toBe(404);

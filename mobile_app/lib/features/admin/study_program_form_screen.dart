@@ -24,6 +24,7 @@ class _StudyProgramFormScreenState extends State<StudyProgramFormScreen> {
   bool get isEdit => widget.programId != null;
   final code = TextEditingController();
   final name = TextEditingController();
+  String degreeLevel = 'D4';
   bool loading = false;
   bool saving = false;
   String? loadError;
@@ -47,6 +48,7 @@ class _StudyProgramFormScreenState extends State<StudyProgramFormScreen> {
       } else {
         code.text = program['code']?.toString() ?? '';
         name.text = program['name']?.toString() ?? '';
+        degreeLevel = program['degreeLevel']?.toString() ?? 'D4';
       }
     } on DioException catch (e) {
       loadError = ApiClient.mapError(e);
@@ -64,9 +66,9 @@ class _StudyProgramFormScreenState extends State<StudyProgramFormScreen> {
     setState(() => saving = true);
     try {
       if (isEdit) {
-        await service.updateStudyProgram(widget.programId!, code.text.trim(), name.text.trim());
+        await service.updateStudyProgram(widget.programId!, code.text.trim(), name.text.trim(), degreeLevel: degreeLevel);
       } else {
-        await service.createStudyProgram(code.text.trim(), name.text.trim());
+        await service.createStudyProgram(code.text.trim(), name.text.trim(), degreeLevel: degreeLevel);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Program studi disimpan.')));
@@ -91,6 +93,19 @@ class _StudyProgramFormScreenState extends State<StudyProgramFormScreen> {
               AppTextField(label: 'Kode', controller: code, errorText: errors['code'], hintText: 'mis. TRPL', monospace: true),
               const SizedBox(height: AppSpacing.s20),
               AppTextField(label: 'Nama program studi', controller: name, errorText: errors['name']),
+              const SizedBox(height: AppSpacing.s20),
+              Text('Jenjang', style: AppText.label),
+              const SizedBox(height: AppSpacing.s8),
+              DropdownButtonFormField<String>(
+                key: const Key('degreeLevelField'),
+                style: AppText.body,
+                initialValue: degreeLevel,
+                items: const [
+                  DropdownMenuItem(value: 'D3', child: Text('D3 · 6 semester')),
+                  DropdownMenuItem(value: 'D4', child: Text('D4 · 8 semester')),
+                ],
+                onChanged: (value) => setState(() => degreeLevel = value ?? degreeLevel),
+              ),
               const SizedBox(height: AppSpacing.s20),
               FormErrorText(message: serverError),
               PrimaryButton(label: 'Simpan', loading: saving, onPressed: _save),

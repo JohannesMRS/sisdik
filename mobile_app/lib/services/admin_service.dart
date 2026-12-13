@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../core/api_client.dart';
 
 /// Semua panggilan API admin (`/admin/*`). Data mentah dikembalikan apa adanya dari `data`.
@@ -20,10 +21,10 @@ class AdminService {
   Future<List<dynamic>> getResetRequests() => _list(ApiClient.dio.get('/admin/password-reset-requests'));
 
   Future<List<dynamic>> getStudyPrograms() => _list(ApiClient.dio.get('/admin/study-programs'));
-  Future<Map<String, dynamic>> createStudyProgram(String code, String name) =>
-      _map(ApiClient.dio.post('/admin/study-programs', data: {'code': code, 'name': name}));
-  Future<Map<String, dynamic>> updateStudyProgram(String id, String code, String name) =>
-      _map(ApiClient.dio.put('/admin/study-programs/$id', data: {'code': code, 'name': name}));
+  Future<Map<String, dynamic>> createStudyProgram(String code, String name, {String degreeLevel = 'D4'}) =>
+      _map(ApiClient.dio.post('/admin/study-programs', data: {'code': code, 'name': name, 'degreeLevel': degreeLevel}));
+  Future<Map<String, dynamic>> updateStudyProgram(String id, String code, String name, {String degreeLevel = 'D4'}) =>
+      _map(ApiClient.dio.put('/admin/study-programs/$id', data: {'code': code, 'name': name, 'degreeLevel': degreeLevel}));
   Future<void> deleteStudyProgram(String id) => ApiClient.dio.delete('/admin/study-programs/$id');
 
   Future<List<dynamic>> getCourses({int? semester, String? studyProgramId}) => _list(ApiClient.dio.get(
@@ -40,8 +41,8 @@ class AdminService {
   Future<void> unassignLecturer(String courseId, String lecturerId) =>
       ApiClient.dio.delete('/admin/courses/$courseId/lecturers/$lecturerId');
 
-  Future<List<dynamic>> getStudents({String? q}) =>
-      _list(ApiClient.dio.get('/admin/students', queryParameters: _query({'q': q})));
+  Future<List<dynamic>> getStudents({String? q, String? studyProgramId}) =>
+      _list(ApiClient.dio.get('/admin/students', queryParameters: _query({'q': q, 'studyProgramId': studyProgramId})));
   Future<Map<String, dynamic>> getStudent(String id) => _map(ApiClient.dio.get('/admin/students/$id'));
   Future<Map<String, dynamic>> createStudent(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/students', data: body));
   Future<Map<String, dynamic>> updateStudent(String id, Map<String, dynamic> body) =>
@@ -65,4 +66,51 @@ class AdminService {
         '/admin/students/$studentId/semesters/$semester/courses',
         data: {'academicTerm': academicTerm, 'courseIds': courseIds},
       ));
+
+  // Periode akademik (ubah/aktifkan/hapus: khusus admin jurusan).
+  Future<List<dynamic>> getPeriods() => _list(ApiClient.dio.get('/admin/academic-periods'));
+  Future<Map<String, dynamic>> createPeriod(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/academic-periods', data: body));
+  Future<Map<String, dynamic>> updatePeriod(String id, Map<String, dynamic> body) =>
+      _map(ApiClient.dio.put('/admin/academic-periods/$id', data: body));
+  Future<Map<String, dynamic>> activatePeriod(String id) => _map(ApiClient.dio.post('/admin/academic-periods/$id/activate'));
+  Future<void> deletePeriod(String id) => ApiClient.dio.delete('/admin/academic-periods/$id');
+
+  // Rombel.
+  Future<List<dynamic>> getClassGroups({String? studyProgramId, int? cohortYear}) => _list(ApiClient.dio.get(
+    '/admin/class-groups',
+    queryParameters: _query({'studyProgramId': studyProgramId, 'cohortYear': cohortYear}),
+  ));
+  Future<Map<String, dynamic>> getClassGroup(String id) => _map(ApiClient.dio.get('/admin/class-groups/$id'));
+  Future<Map<String, dynamic>> createClassGroup(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/class-groups', data: body));
+  Future<Map<String, dynamic>> updateClassGroup(String id, Map<String, dynamic> body) =>
+      _map(ApiClient.dio.put('/admin/class-groups/$id', data: body));
+  Future<void> deleteClassGroup(String id) => ApiClient.dio.delete('/admin/class-groups/$id');
+  Future<Map<String, dynamic>> setClassGroupStatus(String id, String status) =>
+      _map(ApiClient.dio.post('/admin/class-groups/$id/status', data: {'status': status}));
+
+  // Akun admin prodi (khusus admin jurusan).
+  Future<List<dynamic>> getAdmins() => _list(ApiClient.dio.get('/admin/admins'));
+  Future<Map<String, dynamic>> createAdmin(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/admins', data: body));
+  Future<Map<String, dynamic>> updateAdmin(String id, Map<String, dynamic> body) => _map(ApiClient.dio.put('/admin/admins/$id', data: body));
+  Future<void> setAdminActive(String id, bool active) =>
+      ApiClient.dio.post('/admin/admins/$id/${active ? 'activate' : 'deactivate'}');
+  Future<void> resetAdminPassword(String id) => ApiClient.dio.post('/admin/admins/$id/reset-password');
+
+  // Jabatan dosen.
+  Future<List<dynamic>> getPositions({bool activeOnly = true}) =>
+      _list(ApiClient.dio.get('/admin/positions', queryParameters: {'active': '$activeOnly'}));
+  Future<Map<String, dynamic>> assignPosition(Map<String, dynamic> body) => _map(ApiClient.dio.post('/admin/positions', data: body));
+  Future<Map<String, dynamic>> endPosition(String id) => _map(ApiClient.dio.post('/admin/positions/$id/end', data: {}));
+
+  /// Import mahasiswa CSV. `dryRun` = pratinjau tanpa menyimpan.
+  Future<Map<String, dynamic>> importStudents({
+    required List<int> bytes,
+    required String filename,
+    String? studyProgramId,
+    required bool dryRun,
+  }) => _map(ApiClient.dio.post('/admin/students/import', data: FormData.fromMap({
+    'file': MultipartFile.fromBytes(bytes, filename: filename),
+    'dryRun': '$dryRun',
+    'studyProgramId': ?studyProgramId,
+  })));
 }

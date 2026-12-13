@@ -75,6 +75,7 @@ Password awal di-hash Argon2id dan akun dibuat dengan `must_change_password=true
 npm run create-user -- --role student --identifier 2301001 --name "Budi Mahasiswa" --password Awal12345 --program "Teknik Komputer"
 npm run create-user -- --role lecturer --identifier 19800101 --name "Dosen Demo" --password Awal12345
 # Admin pertama (akun mahasiswa/dosen berikutnya bisa dibuat admin dari aplikasi; password awal = NIM/NIP)
+# admin dari CLI = admin jurusan KI
 npm run create-user -- --role admin --identifier admin01 --name "Admin Akademik" --password Awal12345
 ```
 
@@ -177,26 +178,34 @@ Cek: `curl localhost:3000/api/v1/health` → `ok/db up`, `curl localhost:8001/he
 
 ### Akun demo (database `sisdik`)
 
+Dibuat oleh `npm run migrate:up && npm run seed` (`scripts/seed.js` + `db/seeds/demo.sql`). Password awal **sama dengan identifier** dan wajib diganti saat login pertama. Periode aktif: 2026/2027 Ganjil.
+
 | Akun | Role | Data |
 |---|---|---|
-| `2301001` | Mahasiswa A | Mengambil IF101, IF201, IF301 |
-| `2405102085` | Mahasiswa B | Mengambil IF101, IF201, IF301 |
-| `19800202` | Dosen | Mengampu IF101, IF201, IF301 (seed `demo.sql`) |
-| `admin01` | Admin | Dibuat dengan `create-user --role admin` (bagian 3) |
+| `ADMKI` | Admin jurusan | Semua prodi, periode, admin prodi, jabatan dosen |
+| `ADMTRPL` / `ADMMI` | Admin prodi | Hanya data prodi TRPL / MI |
+| `198001012005011001` | Dosen | Kajur |
+| `198502022010012002` | Dosen | Kaprodi TRPL, dosen wali TRPL 3A, mengampu TRPL301/302/UMM301 |
+| `199003032015041003` | Dosen | Mengampu MI301/302 |
+| `2505101001`–`003` | Mahasiswa | TRPL 3A |
+| `2505101004`–`005` | Mahasiswa | TRPL 3B |
+| `2405101001`–`002` | Mahasiswa | TRPL 5A |
+| `2502101001`–`003` | Mahasiswa | MI 3A |
 
-Password tidak ditulis di repo. Akun baru dibuat dengan `create-user` (bagian 3) dan wajib ganti password saat login pertama; lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
+Lupa password → `npm run reset-password -- --identifier <NIM/NIP>`.
 
 ### Alur demo
 
-1. **Login & kriptografi** — Login salah → pesan seragam *"NIM/NIP atau password salah."* Login benar sebagai Mahasiswa A. Tunjukkan di database bahwa password tersimpan sebagai `$argon2id$…`.
+1. **Login & kriptografi** — Login salah → pesan seragam *"NIM/NIP atau password salah."* Login benar sebagai `2505101001` (password awal = NIM, lalu ganti). Tunjukkan di database bahwa password tersimpan sebagai `$argon2id$…`.
 2. **Confidentiality (mahasiswa)** — Home menampilkan tugas MK yang diambil; Courses menampilkan jadwal `Senin · 08:00–09:40 · A101`. Data mahasiswa lain tidak bisa dibuka (dibuktikan otomatis di `tests/db/security.db.test.js`).
 3. **Integrity upload** — Buka tugas, upload file `.exe` atau PDF palsu → ditolak; upload PDF asli (mis. `Laporan—final.pdf`) → berhasil, riwayat bertambah.
-4. **Dosen** — Logout, login `19800202`. Buat tugas baru (deadline masa depan) → muncul di Home Mahasiswa A. Buka daftar pengumpulan → buka file mahasiswa (nama utuh, isi identik, SHA-256 dicek server). Coba hapus tugas yang sudah ada pengumpulan → *"Tugas sudah memiliki pengumpulan dan tidak dapat dihapus."*
+4. **Dosen** — Logout, login `198502022010012002`. Buat tugas baru (deadline masa depan) → muncul di Home `2505101001`. Buka daftar pengumpulan → buka file mahasiswa (nama utuh, isi identik, SHA-256 dicek server). Coba hapus tugas yang sudah ada pengumpulan → *"Tugas sudah memiliki pengumpulan dan tidak dapat dihapus."*
 5. **Role** — Mahasiswa tidak punya menu dosen; pemanggilan langsung endpoint dosen → 403 (test otomatis).
 6. **Biometric (Face kamera lokal)** — Login Mahasiswa A → Profil → *Daftarkan Wajah* (5 pose). Logout, isi NIM, *Masuk dengan Wajah*: foto lurus → toleh sesuai arah acak → masuk. Ulangi dengan arah salah → *"Gerakan kepala tidak sesuai instruksi"*; wajah orang lain → *"Wajah tidak dikenali"*. Tunjukkan log FastAPI (`similarity`, `yaw_delta`).
-7a. **Profil & foto** — Profil mahasiswa menampilkan NIM, Program studi, IPK. Ketuk `Ganti foto` → pilih foto → foto tampil di Profil dan Dashboard. Tunjukkan bahwa foto yang tersimpan di `backend-api/uploads/profile-photos/` berukuran 512×512 tanpa EXIF/GPS (`identify -verbose` atau `exiftool`). Hapus foto → kembali ke inisial.
+7a. **Profil & foto** — Profil mahasiswa menampilkan NIM dan Program studi. Ketuk `Ganti foto` → pilih foto → foto tampil di Profil dan Dashboard. Tunjukkan bahwa foto yang tersimpan di `backend-api/uploads/profile-photos/` berukuran 512×512 tanpa EXIF/GPS (`identify -verbose` atau `exiftool`). Hapus foto → kembali ke inisial.
 7. **Revokasi** — Ganti password dari Profil → keluar ke login; login wajah ditolak (data wajah dicabut) sampai daftar ulang. Profil → *Hapus Data Wajah* juga mencabut login wajah.
 8. **Availability** — Matikan face service → tombol wajah hilang, login password tetap jalan. `sudo systemctl stop postgresql` → aplikasi menampilkan error state *"Terjadi gangguan pada server…"* tanpa crash; `sudo systemctl start postgresql` → normal kembali tanpa me-restart Express. Tunjukkan backup terjadwal (`crontab -l`) dan hasil uji restore di `docs/security-design.md`.
 9. **Audit** — Tunjukkan `SELECT action, created_at FROM audit_logs ORDER BY id DESC LIMIT 20;` berisi `LOGIN_SUCCESS`, `LOGIN_FAILED`, `SUBMISSION_UPLOADED`, `SUBMISSION_DOWNLOADED`, `ACCESS_DENIED`, dll., tanpa password atau token.
-10. **Admin** — Login `admin01` → Kelola › Prodi: tambah prodi → Kelola › Mata Kuliah: tambah MK prodi itu (semester 1) dan MK `Umum`, tambahkan dosen pengampu → Kelola › Mahasiswa: tambah mahasiswa baru (prodi, IPK) → detail › `Atur semester` (semester 1, tahun akademik) → Simpan. Logout, login mahasiswa baru dengan **password = NIM** → wajib ganti password → Mata Kuliah menampilkan MK yang diatur admin. Coba lepas MK yang sudah ada pengumpulan → ditolak; nonaktifkan akun → sesi mahasiswa langsung berakhir.
-11. **Bukti otomatis** — `cd backend-api && npm test` (167 test) dan `cd mobile_app && flutter test` (74 test).
+10. **Admin jurusan** — Login `ADMKI` → Kelola › Periode Akademik: tambah 2027/2028 Ganjil (jangan diaktifkan saat demo) → Kelola › Admin Prodi: lihat ADMTRPL/ADMMI → Kelola › Jabatan Dosen: tunjuk Kaprodi MI → coba tunjuk Kaprodi TRPL lagi → *"Jabatan ini masih terisi…"*.
+10a. **Admin prodi** — Login `ADMTRPL` → menu Prodi/Periode/Admin Prodi/Jabatan tidak ada → Kelola › Rombel: TRPL 3A/3B/5A dengan semester otomatis, dosen wali → Mahasiswa › ikon *Import CSV*: file dengan NIM ganda → error per baris, Simpan nonaktif; file benar → pratinjau → *Simpan N mahasiswa* → rombel baru terbentuk. Mahasiswa MI tidak terlihat (akses langsung → 404, `ACCESS_DENIED` di audit). Nonaktifkan akun → sesi mahasiswa langsung berakhir.
+11. **Bukti otomatis** — `cd backend-api && npm test` (233 test) dan `cd mobile_app && flutter test` (86 test).

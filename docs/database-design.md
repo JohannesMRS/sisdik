@@ -164,6 +164,15 @@ Migrasi 7 (`7_admin_role.sql`):
 - `courses.study_program_id` (FK `ON DELETE RESTRICT`, NULL = MK Umum untuk semua prodi).
 - Down: kolom teks + CHECK dikembalikan (prodi di luar 4 asli → NULL); nilai enum `admin` tidak bisa dihapus PostgreSQL.
 
+Migrasi 8 (`8_academic_structure.sql`, Fase 1A):
+- `departments (id, code UNIQUE, name)`, diisi `KI` — Teknik Komputer dan Informatika. `study_programs` + `department_id` (FK), `degree_level` (`D3|D4`), `max_semester`; `TRMG` diganti `TMG` — Teknologi Multimedia Grafis.
+- `academic_periods (id, start_year, term ganjil|genap, starts_on, ends_on, is_active)`; UNIQUE (`start_year`, `term`), indeks unik parsial agar hanya satu `is_active`.
+- `class_groups` (rombel): `study_program_id`, `cohort_year`, `section` (`^[A-Z]{1,3}$`), `advisor_lecturer_id` (dosen wali, boleh NULL); UNIQUE per prodi+angkatan+kelas.
+- `students` + `cohort_year`, `class_group_id` (FK), `status` (`aktif|cuti|lulus|keluar`), `semester_adjustment`. Semester tidak disimpan; dihitung dari periode aktif.
+- `admins` + `scope` (`department|study_program`), `department_id`, `study_program_id`; CHECK `admins_scope_target_check` memastikan target sesuai cakupan.
+- `lecturers` + `department_id`. `lecturer_positions (lecturer_id, position kajur|sekjur|kaprodi|kalab, department_id|study_program_id, starts_on, ends_on)`; indeks unik parsial `uq_active_position` = satu pemegang aktif per jabatan per cakupan.
+- Down tersedia (kolom/tabel baru dihapus, TMG → TRMG).
+
 ## Catatan
 - `users.identifier` adalah NIM (student) atau NIP (lecturer); profil tampil dengan join ke `students`/`lecturers`.
 - Kolom role-spesifik tidak dipaku di `users` agar mudah diperluas.

@@ -31,7 +31,7 @@ class FakeAdminService extends AdminService {
   Completer<void>? slowSearchA;
 
   @override
-  Future<List<dynamic>> getStudents({String? q}) async {
+  Future<List<dynamic>> getStudents({String? q, String? studyProgramId}) async {
     searches.add(q);
     if (q == 'a' && slowSearchA != null) {
       await slowSearchA!.future;
@@ -39,8 +39,9 @@ class FakeAdminService extends AdminService {
     }
     if (q == 'ab') return [{'id': 's8', 'name': 'Hasil Baru', 'nim': '2', 'gpa': 0, 'isActive': true, 'studyProgram': null}];
     return [
-      {'id': 's1', 'name': 'Budi Santoso', 'nim': '2301001', 'gpa': 3.5, 'isActive': true, 'studyProgram': {'id': 'p1', 'code': 'TRPL', 'name': 'Teknologi Rekayasa Perangkat Lunak'}},
+      {'id': 's1', 'name': 'Budi Santoso', 'nim': '2301001', 'gpa': 3.5, 'isActive': true, 'studyProgram': {'id': 'p1', 'code': 'TRPL', 'name': 'Teknologi Rekayasa Perangkat Lunak'}, 'classGroup': {'id': 'g1', 'name': 'TRPL 3A'}, 'semester': 3, 'status': 'aktif'},
       {'id': 's2', 'name': 'Dedi Pratama', 'nim': '2301003', 'gpa': 0, 'isActive': false, 'studyProgram': null},
+      {'id': 's3', 'name': 'Eka Putri', 'nim': '2301004', 'gpa': 0, 'isActive': true, 'studyProgram': {'id': 'p1', 'code': 'TRPL', 'name': 'TRPL'}, 'classGroup': null, 'semester': 5, 'status': 'cuti'},
     ];
   }
 
@@ -66,6 +67,9 @@ class FakeAdminService extends AdminService {
   };
 
   @override
+  Future<List<dynamic>> getClassGroups({String? studyProgramId, int? cohortYear}) async => [];
+
+  @override
   Future<void> resetPassword(String userId) async => resetCalls++;
 
   @override
@@ -87,7 +91,10 @@ void main() {
     await tester.pumpWidget(app(UserListScreen(role: 'student', service: service)));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Budi Santoso'), findsOneWidget);
-    expect(find.text('2301001 · TRPL · IPK 3.50'), findsOneWidget);
+    expect(find.text('2301001 · TRPL 3A · Smt 3'), findsOneWidget);
+    expect(find.text('2301003 · Belum ada prodi'), findsOneWidget);
+    expect(find.text('2301004 · TRPL · Smt 5 · Cuti'), findsOneWidget);
+    expect(find.textContaining('IPK'), findsNothing);
     expect(find.text('Nonaktif'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'bud');
     await tester.pump(const Duration(milliseconds: 350));
@@ -108,7 +115,7 @@ void main() {
     expect(find.text('Hasil Lama'), findsNothing);
   });
 
-  testWidgets('Form mahasiswa: validasi wajib dan IPK', (tester) async {
+  testWidgets('Form mahasiswa: validasi wajib dan angkatan', (tester) async {
     // Layar ponsel tinggi agar seluruh form terbangun (ListView hanya membangun item dekat area terlihat).
     tester.view.physicalSize = const Size(412, 1400);
     tester.view.devicePixelRatio = 1;
@@ -121,31 +128,34 @@ void main() {
     expect(find.text('Nama wajib diisi.'), findsOneWidget);
     expect(find.text('NIM wajib diisi.'), findsOneWidget);
     expect(find.text('Program studi wajib dipilih.'), findsOneWidget);
-    await enterField(tester, 2, '4,5');
-    await tester.tap(find.text('Simpan'));
-    await tester.pump();
-    expect(find.text('IPK harus angka 0.00–4.00.'), findsOneWidget);
+    expect(find.text('Angkatan harus tahun, mis. 2025.'), findsOneWidget);
+    expect(find.text('IPK'), findsNothing);
   });
 
   Future<void> fillValidStudent(WidgetTester tester) async {
+    // Layar tinggi agar tombol Simpan ikut terbangun di ListView.
+    tester.view.physicalSize = const Size(412, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pump();
     await enterField(tester, 0, 'Budi Santoso');
     await enterField(tester, 1, '2301001');
     await tester.tap(find.byKey(const Key('studyProgramField')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Teknologi Rekayasa Perangkat Lunak').last);
     await tester.pumpAndSettle();
-    await enterField(tester, 2, '3,5');
+    await enterField(tester, 2, '2025');
     await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Form mahasiswa: simpan valid mengirim IPK 3.5 dan memberi tahu password awal', (tester) async {
+  testWidgets('Form mahasiswa: simpan valid mengirim angkatan (tanpa IPK) dan memberi tahu password awal', (tester) async {
     final service = FakeAdminService();
     await tester.pumpWidget(app(StudentFormScreen(service: service)));
     await tester.pump(const Duration(milliseconds: 100));
     await fillValidStudent(tester);
-    expect(service.created, {'fullName': 'Budi Santoso', 'nim': '2301001', 'studyProgramId': 'p1', 'gpa': 3.5});
+    expect(service.created, {'fullName': 'Budi Santoso', 'nim': '2301001', 'cohortYear': 2025, 'studyProgramId': 'p1'});
     expect(find.text('Akun dibuat. Password awal = NIM.'), findsOneWidget);
   });
 

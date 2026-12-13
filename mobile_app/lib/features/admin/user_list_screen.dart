@@ -3,7 +3,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
-import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/widgets/empty_state.dart';
@@ -11,6 +10,8 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../core/widgets/status_text.dart';
 import '../../services/admin_service.dart';
+import 'admin_widgets.dart';
+import 'student_form_screen.dart' show studentStatusLabels;
 
 /// Daftar akun mahasiswa (`role: 'student'`) atau dosen (`role: 'lecturer'`) dengan pencarian.
 class UserListScreen extends StatefulWidget {
@@ -30,11 +31,25 @@ class _UserListScreenState extends State<UserListScreen> {
   String query = '';
   Timer? debounce;
   List<dynamic> users = [];
+  List<dynamic> programs = [];
+  String? programId;
+  bool _scopeRead = false;
   // Nomor permintaan terakhir: hasil pencarian lama yang datang belakangan diabaikan.
   int _requestId = 0;
 
   @override
   void initState() { super.initState(); _load(); }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Chip prodi hanya untuk admin jurusan di daftar mahasiswa.
+    if (_scopeRead || !isStudent) return;
+    _scopeRead = true;
+    if (AdminScopeInfo.of(context).isDepartment) {
+      service.getStudyPrograms().then((value) { if (mounted) setState(() => programs = value); }, onError: (_) {});
+    }
+  }
 
   @override
   void dispose() { debounce?.cancel(); super.dispose(); }
@@ -43,7 +58,7 @@ class _UserListScreenState extends State<UserListScreen> {
     final requestId = ++_requestId;
     setState(() { loading = true; error = null; });
     try {
-      final result = isStudent ? await service.getStudents(q: query) : await service.getLecturers(q: query);
+      final result = isStudent ? await service.getStudents(q: query, studyProgramId: programId) : await service.getLecturers(q: query);
       if (requestId == _requestId) users = result;
     } on DioException catch (e) {
       if (requestId == _requestId) error = ApiClient.mapError(e);
@@ -68,8 +83,16 @@ class _UserListScreenState extends State<UserListScreen> {
 
   String _subtitle(Map<String, dynamic> user) {
     if (!isStudent) return '${user['nip']} · ${user['courseCount'] ?? 0} MK';
-    final program = user['studyProgram'] is Map ? user['studyProgram']['code'] : '-';
-    return '${user['nim']} · $program · IPK ${formatGpa(user['gpa'])}';
+    // Rombel sudah memuat kode prodi ("TRPL 3A"); tanpa rombel tampil kode prodi saja.
+    final group = user['classGroup'] is Map ? user['classGroup']['name'] : null;
+    final program = user['studyProgram'] is Map ? user['studyProgram']['code'] : null;
+    final status = user['status'];
+    return [
+      user['nim'],
+      group ?? program ?? 'Belum ada prodi',
+      if (user['semester'] != null) 'Smt ${user['semester']}',
+      if (status != null && status != 'aktif') studentStatusLabels[status] ?? status,
+    ].join(' · ');
   }
 
   Widget _list() {
@@ -109,8 +132,16 @@ class _UserListScreenState extends State<UserListScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(isStudent ? 'Mahasiswa' : 'Dosen')),
-    floatingActionButton: FloatingActionButton.extended(onPressed: () => _open('$basePath/new'), icon: const Icon(Icons.add_rounded), label: const Text('Tambah')),
+    appBar: AppBar(
+      title: Text(isStudent ? 'Mahasiswa' : 'Dosen'),
+      actions: [
+        if (isStudent) IconButton(tooltip: 'Import CSV', icon: const Icon(Icons.upload_file_rounded), onPressed: () => _open('/admin/students/import')),
+      ],
+    ),
+    // Dosen hanya bisa ditambah admin jurusan.
+    floatingActionButton: isStudent || AdminScopeInfo.of(context).isDepartment
+        ? FloatingActionButton.extended(onPressed: () => _open('$basePath/new'), icon: const Icon(Icons.add_rounded), label: const Text('Tambah'))
+        : null,
     body: RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -121,6 +152,10 @@ class _UserListScreenState extends State<UserListScreen> {
             style: AppText.body,
             decoration: InputDecoration(hintText: isStudent ? 'Cari nama atau NIM' : 'Cari nama atau NIP', prefixIcon: const Icon(Icons.search_rounded, size: 20)),
           ),
+          if (programs.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s12),
+            ProgramFilterChips(programs: programs, selectedId: programId, onChanged: (value) { setState(() => programId = value); _load(); }),
+          ],
           const SizedBox(height: AppSpacing.s16),
           _list(),
         ],
