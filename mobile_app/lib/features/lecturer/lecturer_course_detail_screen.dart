@@ -13,6 +13,7 @@ import '../../core/widgets/status_text.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/app_bottom_sheet.dart';
 import '../../core/widgets/meeting_link.dart';
+import '../../services/attendance_service.dart';
 import '../../services/lecturer_service.dart';
 import '../../core/formatters.dart';
 
@@ -21,16 +22,21 @@ class LecturerClassDetailScreen extends StatefulWidget {
   final String classId;
   // Dapat diganti saat pengujian.
   final LecturerService? service;
-  const LecturerClassDetailScreen({super.key, required this.classId, this.service});
+  final AttendanceService? attendanceService;
+  // Navigasi ke layar sesi; bisa diganti saat pengujian (tanpa GoRouter).
+  final Future<void> Function(String sessionId)? openSessionScreen;
+  const LecturerClassDetailScreen({super.key, required this.classId, this.service, this.attendanceService, this.openSessionScreen});
   @override
   State<LecturerClassDetailScreen> createState() => _LecturerClassDetailScreenState();
 }
 
 class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
   late final service = widget.service ?? LecturerService();
+  late final attendanceService = widget.attendanceService ?? AttendanceService();
   bool loading = true;
   String? error;
   Map<String, dynamic>? course;
+  Map<String, dynamic>? attendance;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -40,6 +46,69 @@ class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
     try { course = await service.getClass(widget.classId); }
     on DioException catch (e) { error = ApiClient.mapError(e); }
     finally { if (mounted) setState(() => loading = false); }
+    await _loadAttendance();
+  }
+
+  // Presensi dimuat terpisah: gagal memuatnya tidak menutup detail kelas.
+  Future<void> _loadAttendance() async {
+    try {
+      final data = await attendanceService.listSessions(widget.classId);
+      if (mounted) setState(() => attendance = data);
+    } catch (_) {
+      if (mounted) setState(() => attendance = null);
+    }
+  }
+
+  Future<void> _showSession(String sessionId) async {
+    final open = widget.openSessionScreen ?? (id) => context.push('/lecturer/attendance-sessions/$id');
+    await open(sessionId);
+    if (mounted) await _loadAttendance();
+  }
+
+  Future<void> _openAttendance() async {
+    final created = await AppBottomSheet.show<Map<String, dynamic>>(context, title: 'Buka presensi',
+      child: _OpenAttendanceSheet(classId: widget.classId, service: attendanceService));
+    if (created != null && mounted) await _showSession(created['id'].toString());
+  }
+
+  String _countsLabel(Map<dynamic, dynamic> counts) {
+    final parts = [
+      for (final key in ['hadir', 'izin', 'sakit', 'alpa', 'belum'])
+        if (((counts[key] as num?) ?? 0) > 0) '${counts[key]} $key',
+    ];
+    return parts.isEmpty ? 'Belum ada catatan' : parts.join(' · ');
+  }
+
+  List<Widget> _attendanceSection() {
+    final openSession = attendance?['openSession'] as Map?;
+    final sessions = List<dynamic>.from(attendance?['sessions'] as List? ?? []);
+    return [
+      SectionHeader(
+        title: 'Presensi',
+        actionLabel: sessions.isEmpty ? null : 'Rekap',
+        onAction: sessions.isEmpty ? null : () => context.push('/lecturer/classes/${widget.classId}/attendance-recap'),
+      ),
+      if (sessions.isEmpty)
+        Text('Belum ada sesi presensi.', style: AppText.body.copyWith(color: AppColors.inkMuted))
+      else
+        ListGroup(children: [
+          for (final item in sessions.reversed)
+            Builder(builder: (_) {
+              final row = Map<String, dynamic>.from(item as Map);
+              return ListRow(
+                onTap: () => _showSession(row['id'].toString()),
+                title: Text('Pertemuan ${row['meetingNumber']}'),
+                subtitle: Text(_countsLabel(Map<dynamic, dynamic>.from(row['counts'] as Map? ?? {})), style: AppText.body.copyWith(color: AppColors.inkMuted)),
+                trailing: row['isOpen'] == true ? const StatusText(text: 'Berlangsung', icon: Icons.radio_button_checked_rounded, color: AppColors.success) : null,
+              );
+            }),
+        ]),
+      const SizedBox(height: AppSpacing.s12),
+      if (openSession != null)
+        PrimaryButton(label: 'Lihat presensi berlangsung', icon: Icons.how_to_reg_rounded, onPressed: () => _showSession(openSession['id'].toString()))
+      else
+        PrimaryButton(label: 'Buka presensi', icon: Icons.how_to_reg_rounded, onPressed: _openAttendance),
+    ];
   }
 
   Future<void> _editMeetingUrl() async {
@@ -75,6 +144,8 @@ class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
                   Text('Belum ada link pertemuan.', style: AppText.body.copyWith(color: AppColors.inkMuted))
                 else
                   MeetingLinkButton(url: course!['meetingUrl'].toString()),
+                const SizedBox(height: AppSpacing.section),
+                ..._attendanceSection(),
                 const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Dosen pengampu'),
                 ListGroup(children: [
@@ -192,6 +263,73 @@ class _MeetingUrlSheetState extends State<_MeetingUrlSheet> {
       PrimaryButton(label: 'Simpan', icon: Icons.check_rounded, loading: saving, onPressed: saving ? null : _save),
       if ((widget.initialUrl ?? '').isNotEmpty)
         TextButton(onPressed: saving ? null : () => _submit(null), child: const Text('Hapus link')),
+    ]),
+  );
+}
+
+/// Isi sheet buka presensi: nomor pertemuan (kosong = berikutnya), durasi, dan opsi wajib wajah.
+class _OpenAttendanceSheet extends StatefulWidget {
+  final String classId;
+  final AttendanceService service;
+  const _OpenAttendanceSheet({required this.classId, required this.service});
+  @override
+  State<_OpenAttendanceSheet> createState() => _OpenAttendanceSheetState();
+}
+
+class _OpenAttendanceSheetState extends State<_OpenAttendanceSheet> {
+  final meetingController = TextEditingController();
+  int duration = 15;
+  bool requireFace = false;
+  bool saving = false;
+  String? error;
+
+  @override
+  void dispose() { meetingController.dispose(); super.dispose(); }
+
+  Future<void> _submit() async {
+    final text = meetingController.text.trim();
+    final meeting = text.isEmpty ? null : int.tryParse(text);
+    if (text.isNotEmpty && (meeting == null || meeting < 1 || meeting > 32)) {
+      setState(() => error = 'Pertemuan 1–32');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      final created = await widget.service.openSession(widget.classId, meetingNumber: meeting, durationMinutes: duration, requireFace: requireFace);
+      if (mounted) Navigator.of(context).pop(created);
+    } on DioException catch (e) {
+      if (mounted) setState(() { error = ApiClient.mapError(e); saving = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextField(
+        key: const Key('meetingNumberField'),
+        controller: meetingController,
+        enabled: !saving,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(labelText: 'Pertemuan ke-', hintText: 'Kosongkan untuk pertemuan berikutnya', errorText: error),
+      ),
+      const SizedBox(height: AppSpacing.s12),
+      Text('Durasi', style: AppText.bodyMedium),
+      const SizedBox(height: AppSpacing.s8),
+      Wrap(spacing: AppSpacing.s8, children: [
+        for (final minutes in [10, 15, 30])
+          ChoiceChip(label: Text('$minutes menit'), selected: duration == minutes, onSelected: saving ? null : (_) => setState(() => duration = minutes)),
+      ]),
+      SwitchListTile(
+        key: const Key('requireFaceSwitch'),
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Wajib verifikasi wajah'),
+        subtitle: const Text('Mahasiswa memasukkan kode lalu memindai wajah.'),
+        value: requireFace,
+        onChanged: saving ? null : (value) => setState(() => requireFace = value),
+      ),
+      const SizedBox(height: AppSpacing.s8),
+      PrimaryButton(label: 'Mulai presensi', icon: Icons.play_arrow_rounded, loading: saving, onPressed: saving ? null : _submit),
     ]),
   );
 }
