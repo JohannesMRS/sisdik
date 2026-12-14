@@ -4,6 +4,7 @@ const path = require('path');
 const jwt = require('jsonwebtoken');
 const { query } = require('../../config/db');
 const { hashPassword, verifyPassword, validatePasswordPolicy } = require('../../utils/password');
+const { summaryOf } = require('../grades/academic-record');
 const { writeAudit } = require('../../utils/audit');
 const { publicError } = require('../../middlewares/authenticate');
 const { processProfilePhoto } = require('../../utils/profilePhoto');
@@ -30,6 +31,12 @@ async function findUserWithProfile(identifier) {
     [identifier],
   );
   return result.rows[0] || null;
+}
+
+/** Mahasiswa: IPK & total SKS dihitung dari nilai yang disahkan (Fase 3). */
+async function withAcademicSummary(user) {
+  if (user.role !== 'student') return user;
+  return { ...user, ...(await summaryOf(user.id)) };
 }
 
 function buildUser(user) {
@@ -84,7 +91,7 @@ async function login({ identifier, password, ipAddress }) {
   );
 
   await writeAudit({ userId: validUser.id, action: 'LOGIN_SUCCESS', ipAddress });
-  return { token, expiresAt: expiresAt.toISOString(), user: buildUser(validUser) };
+  return { token, expiresAt: expiresAt.toISOString(), user: await withAcademicSummary(buildUser(validUser)) };
 }
 
 async function logout(userId, jti, ipAddress) {
@@ -164,7 +171,7 @@ async function getProfile(userId, deviceId) {
   if (!result.rows[0]) throw publicError(404, 'NOT_FOUND', 'Data tidak ditemukan.');
 
   const user = result.rows[0];
-  const profile = buildUser(user);
+  const profile = await withAcademicSummary(buildUser(user));
   let biometricEnabled = false;
   if (deviceId) {
     const biometric = await query(
@@ -186,7 +193,6 @@ async function getProfile(userId, deviceId) {
     faceEnrolled,
     hasPhoto: Boolean(user.photo_filename),
     photoUpdatedAt: user.photo_updated_at ? new Date(user.photo_updated_at).toISOString() : null,
-    gpa: null,
   };
 }
 
@@ -310,7 +316,7 @@ async function createSessionAndToken(validUser, ipAddress) {
     { algorithm: 'HS256', expiresIn: '30m' },
   );
   await writeAudit({ userId: validUser.id, action: 'BIOMETRIC_LOGIN', ipAddress });
-  return { token, expiresAt: expiresAt.toISOString(), user: buildUser(validUser) };
+  return { token, expiresAt: expiresAt.toISOString(), user: await withAcademicSummary(buildUser(validUser)) };
 }
 
 async function biometricLogin({ identifier, deviceId, token, ipAddress }) {

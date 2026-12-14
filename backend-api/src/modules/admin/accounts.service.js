@@ -1,4 +1,5 @@
 const { query } = require('../../config/db');
+const { summaries, summaryOf } = require('../grades/academic-record');
 const { hashPassword } = require('../../utils/password');
 const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, mapUniqueViolation, revokeUserCredentials, adminAudit, notFound } = require('./helpers');
@@ -63,7 +64,8 @@ async function listStudents(scope, { q, studyProgramId } = {}) {
     [searchPattern(q), programFilter(scope), studyProgramId ?? null],
   );
   const period = await getActivePeriod(query);
-  return result.rows.map((row) => toStudent(row, period));
+  const academic = await summaries(result.rows.map((row) => row.id));
+  return result.rows.map((row) => ({ ...toStudent(row, period), ...academic.get(row.id) }));
 }
 
 /** Mahasiswa di luar cakupan admin prodi → 404 + ACCESS_DENIED. */
@@ -78,7 +80,10 @@ async function getStudent(scope, id) {
   );
   if (!result.rows[0]) await studentNotFound(scope, id);
   const row = result.rows[0];
-  return { ...toStudent(row, await getActivePeriod(query)), mustChangePassword: row.must_change_password, classes: await classesOfStudent(id) };
+  return {
+    ...toStudent(row, await getActivePeriod(query)), ...(await summaryOf(id)),
+    mustChangePassword: row.must_change_password, classes: await classesOfStudent(id),
+  };
 }
 
 async function assertStudyProgramExists(client, studyProgramId) {

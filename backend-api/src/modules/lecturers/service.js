@@ -3,6 +3,7 @@
  * boleh mengelola tugas dan melihat pengumpulan. Di luar kelasnya → 404 + ACCESS_DENIED.
  */
 const fs = require('fs/promises');
+const { summaries } = require('../grades/academic-record');
 const path = require('path');
 const crypto = require('crypto');
 const { query, pool } = require('../../config/db');
@@ -432,6 +433,7 @@ async function getAdvisees(lecturerId) {
      WHERE s.class_group_id = ANY($1::uuid[]) ORDER BY s.full_name`,
     [groups.rows.map((row) => row.id)],
   );
+  const academic = await summaries(students.rows.map((row) => row.id));
   return groups.rows.map((group) => ({
     classGroup: {
       id: group.id,
@@ -443,6 +445,7 @@ async function getAdvisees(lecturerId) {
       nim: row.identifier,
       status: row.status,
       semester: computeSemester(period, { cohortYear: row.cohort_year, semesterAdjustment: row.semester_adjustment }),
+      ...academic.get(row.id),
     })),
   }));
 }
