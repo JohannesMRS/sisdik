@@ -13,6 +13,8 @@ import '../features/lecturer/lecturer_course_detail_screen.dart';
 import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/advisee_screen.dart';
 import '../features/lecturer/grading_screen.dart';
+import '../features/lecturer/attendance_session_screen.dart';
+import '../features/lecturer/attendance_recap_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
 import '../features/admin/user_list_screen.dart';
@@ -105,6 +107,8 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, StudentClassDetailScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/assignments/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!))),
       GoRoute(path: '/lecturer/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerClassDetailScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/lecturer/classes/:classId/attendance-recap', pageBuilder: (context, state) => fadeSlidePage(state, AttendanceRecapScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/lecturer/attendance-sessions/:sessionId', pageBuilder: (context, state) => fadeSlidePage(state, AttendanceSessionScreen(sessionId: state.pathParameters['sessionId']!))),
       GoRoute(path: '/lecturer/classes/:classId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/lecturer/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(assignmentId: state.pathParameters['assignmentId']))),
       GoRoute(path: '/lecturer/advisees', pageBuilder: (context, state) => fadeSlidePage(state, AdviseeScreen(advisee: Map<String, dynamic>.from(state.extra as Map? ?? {})))),
