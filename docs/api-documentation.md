@@ -137,6 +137,23 @@ Kelas = MK × rombel × periode. Admin prodi membuka kelas untuk rombel di perio
 
 Kode error kelas: 409 `CLASS_EXISTS`, `CLASS_HAS_ASSIGNMENTS`, `MEMBER_EXISTS`, `NO_ACTIVE_PERIOD`; 400 `COORDINATOR_REQUIRED`, `LECTURER_INACTIVE`, `INVALID_COURSE_SELECTION` (MK bukan semester/prodi rombel), `STUDENT_OTHER_PROGRAM`. Audit: `ADMIN_CLASS_CREATED`, `ADMIN_CLASS_DELETED`, `ADMIN_CLASS_LECTURERS_UPDATED`, `ADMIN_CLASS_MEMBER_ADDED`, `ADMIN_CLASS_MEMBER_REMOVED`.
 
+### Presensi (Fase 2B)
+Dosen membuka sesi presensi; kode 6 digit tetap selama sesi dan hanya terlihat oleh dosen pengampu (disimpan polos selama sesi terbuka untuk ditampilkan, dihapus saat tutup; dicek lewat hash SHA-256 `sessionId:kode`). Satu sesi terbuka per kelas, durasi 5–60 menit (bawaan 15). Sesi lewat `closesAt` ditutup otomatis saat diakses. Anggota tanpa catatan pada sesi tertutup = `alpa`. Persen = hadir ÷ sesi tertutup.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| POST | /lecturer/classes/:classId/attendance-sessions | `{meetingNumber?, durationMinutes?, requireFace?}` → 201 sesi + `code`; 400 `PERIOD_NOT_ACTIVE`, 409 `SESSION_ALREADY_OPEN` / `MEETING_EXISTS` |
+| GET | /lecturer/classes/:classId/attendance-sessions | `{openSession{…code}\|null, sessions[{id, meetingNumber, isOpen, counts{hadir,izin,sakit,alpa,belum}}]}` |
+| GET | /lecturer/classes/:classId/attendance-recap | `{sessions[…], students[{studentId, name, nim, hadir, izin, sakit, alpa, percent}]}` (sesi tertutup saja) |
+| GET | /lecturer/attendance-sessions/:sessionId | Sesi + `code` (hanya saat terbuka) + `students[{studentId, name, nim, status, method, recordedAt}]` |
+| POST | /lecturer/attendance-sessions/:sessionId/close | Tutup sekarang |
+| DELETE | /lecturer/attendance-sessions/:sessionId | Hapus sesi tanpa catatan (409 `SESSION_HAS_RECORDS`) |
+| PUT | /lecturer/attendance-sessions/:sessionId/students/:studentId | `{status: hadir\|izin\|sakit\|alpa}` → catatan `method: manual` |
+| GET | /student/classes/:classId/attendance | `{openSession{id, meetingNumber, requireFace, closesAt, recorded}\|null, history[{meetingNumber, openedAt, status}], summary{hadir, izin, sakit, alpa, percent}}` — tanpa kode |
+| POST | /student/attendance-sessions/:sessionId/check-in | JSON `{code}`; sesi wajib wajah: multipart `code`, `challengeId` (dari `/auth/face/challenge`), `selfie`, `selfieTurn` (JPEG/PNG ≤ 2 MB) → 201 `{status: hadir, method: code\|code_face, recordedAt}` |
+
+Urutan cek check-in: sesi terbuka (400 `SESSION_CLOSED`) → belum tercatat (409 `ALREADY_RECORDED`) → batas 5 kode salah per sesi (429 `TOO_MANY_ATTEMPTS`) → kode (400 `INVALID_CODE`, percobaan +1) → wajah bila wajib (400 `FACE_REQUIRED` / `FACE_NOT_ENROLLED`, 401 `FACE_INVALID` / `FACE_LIVENESS_FAILED`, 503 `FACE_SERVICE_UNAVAILABLE`). Gagal wajah tidak menambah percobaan kode. Embedding wajah diambil dari akun yang login. Bukan anggota / dikeluarkan → 404. Audit: `ATTENDANCE_SESSION_OPENED/CLOSED/DELETED`, `ATTENDANCE_STATUS_CHANGED {studentId, from, to}`, `ATTENDANCE_RECORDED {method}`, `ATTENDANCE_CODE_FAILED {attempts}` (kode tidak pernah masuk audit).
+
 ### Cakupan admin (Fase 1A)
 Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
 - Admin prodi hanya melihat/mengubah mahasiswa, rombel, MK (MK prodinya + MK Umum hanya-baca), dan dosen pengampu di prodinya. Data prodi lain → `404 NOT_FOUND` + audit `ACCESS_DENIED`.

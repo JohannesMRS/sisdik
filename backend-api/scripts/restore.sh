@@ -40,6 +40,8 @@ UNION ALL SELECT 'class_members', count(*) FROM class_members
 UNION ALL SELECT 'assignments', count(*) FROM assignments
 UNION ALL SELECT 'assignment_grades', count(*) FROM assignment_grades
 UNION ALL SELECT 'assignment_submissions', count(*) FROM assignment_submissions
+UNION ALL SELECT 'attendance_sessions', count(*) FROM attendance_sessions
+UNION ALL SELECT 'attendance_records', count(*) FROM attendance_records
 UNION ALL SELECT 'biometric_credentials', count(*) FROM biometric_credentials
 UNION ALL SELECT 'face_credentials', count(*) FROM face_credentials
 UNION ALL SELECT 'audit_logs', count(*) FROM audit_logs"

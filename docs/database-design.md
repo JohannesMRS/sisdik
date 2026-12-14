@@ -189,6 +189,12 @@ Migrasi 11 (`11_class_activity.sql`, Fase 2A):
 - `assignment_grades (assignment_id, student_id PK, submission_id NULL, score NUMERIC(4,1) 0–100, comment VARCHAR(2000), graded_by, graded_at)`; `submission_id` NULL = dinilai tanpa kiriman (setelah deadline).
 - Down: tabel nilai dihapus, kiriman teks saja dihapus, kolom file dikembalikan NOT NULL.
 
+Migrasi 12 (`12_attendance.sql`, Fase 2B):
+- `attendance_sessions (id, class_id, meeting_number 1–32, code_hash CHAR(64), code_plain CHAR(6) NULL, require_face, opened_by, opened_at, closes_at, closed_at)`; UNIQUE `(class_id, meeting_number)` dan indeks unik parsial `uq_attendance_open_session (class_id) WHERE closed_at IS NULL` (satu sesi terbuka per kelas). `code_plain` dikosongkan saat sesi ditutup.
+- `attendance_records (session_id, student_id PK, status hadir|izin|sakit|alpa, method code|code_face|manual, recorded_at, updated_by, updated_at)`; tidak ada baris = belum mengisi (sesi terbuka) atau alpa (sesi tertutup).
+- `attendance_attempts (session_id, student_id PK, attempts)` — penghitung kode salah, batas 5.
+- Down: ketiga tabel dihapus.
+
 Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
 
 ## Catatan
