@@ -43,7 +43,7 @@ String? authenticatedRedirect(String location, String? faceMode) {
   if (location == '/' || location == '/login' || location == '/forgot-password') {
     return '/home';
   }
-  if (location == '/face' && faceMode != 'enroll') return '/home';
+  if (location == '/face' && faceMode != 'enroll' && faceMode != 'capture') return '/home';
   return null;
 }
 

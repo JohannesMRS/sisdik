@@ -15,6 +15,7 @@ import 'package:mobile_app/features/student/courses_screen.dart';
 import 'package:mobile_app/features/student/home_screen.dart';
 import 'package:mobile_app/features/student/profile_screen.dart';
 import 'package:mobile_app/providers/auth_provider.dart';
+import 'package:mobile_app/services/attendance_service.dart';
 import 'package:mobile_app/services/biometric_service.dart';
 import 'package:mobile_app/services/student_service.dart';
 import 'package:provider/provider.dart';
@@ -276,11 +277,11 @@ void main() {
       'period': {'label': '2026/2027 Ganjil', 'isActive': true}, 'lecturers': [], 'schedules': [], 'assignments': [], 'meetingUrl': url,
     };
     final service = FakeStudentService()..classDetail = klass('https://meet.google.com/abc-defg-hij');
-    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service), auth));
+    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service, attendanceService: NoAttendance()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Buka link pertemuan'), findsOneWidget);
     service.classDetail = klass(null);
-    await tester.pumpWidget(app(StudentClassDetailScreen(key: const ValueKey('b'), classId: 'k1', service: service), auth));
+    await tester.pumpWidget(app(StudentClassDetailScreen(key: const ValueKey('b'), classId: 'k1', service: service, attendanceService: NoAttendance()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Buka link pertemuan'), findsNothing);
   });
@@ -303,4 +304,11 @@ final class FakeFile extends PlatformFile {
   Future<Uint8List> readAsBytes() async => bytes;
   @override
   Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}
+
+/// Presensi kosong: detail kelas tidak memanggil API sungguhan saat diuji.
+class NoAttendance extends AttendanceService {
+  @override
+  Future<Map<String, dynamic>> getStudentAttendance(String classId) async =>
+    {'openSession': null, 'history': [], 'summary': {'hadir': 0, 'izin': 0, 'sakit': 0, 'alpa': 0, 'percent': 0}};
 }

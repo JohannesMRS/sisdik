@@ -11,6 +11,7 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/attendance_service.dart';
 
 const faceEnrollmentPrompts = <String>[
   'Lihat lurus ke kamera',
@@ -126,6 +127,20 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
           enrollmentSamples.add(bytes);
           error = null;
         });
+      } else if (widget.mode == 'capture') {
+        // Presensi: ambil foto lurus + menoleh, lalu kembalikan ke pemanggil (server memverifikasi).
+        if (loginFrontPhoto == null) {
+          final challenge = await context.read<AuthProvider>().createFaceChallenge();
+          if (!mounted) return;
+          setState(() { loginFrontPhoto = bytes; loginChallenge = challenge; error = null; });
+          return;
+        }
+        Navigator.of(context).pop(FaceCapture(
+          challengeId: loginChallenge!['challengeId'].toString(),
+          selfie: loginFrontPhoto!,
+          selfieTurn: bytes,
+        ));
+        return;
       } else {
         final identifier = widget.identifier?.trim() ?? '';
         if (identifier.isEmpty) {
@@ -236,7 +251,7 @@ class _FaceCameraScreenState extends State<FaceCameraScreen> {
         : (loginFrontPhoto == null ? 'Ambil Foto Lurus' : 'Ambil Foto Menoleh');
 
     return Scaffold(
-      appBar: AppBar(title: Text(enroll ? 'Daftarkan Wajah' : 'Masuk dengan Wajah')),
+      appBar: AppBar(title: Text(enroll ? 'Daftarkan Wajah' : widget.mode == 'capture' ? 'Verifikasi Wajah' : 'Masuk dengan Wajah')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
