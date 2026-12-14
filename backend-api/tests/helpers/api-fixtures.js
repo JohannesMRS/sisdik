@@ -108,4 +108,20 @@ async function createSubmission(db, { assignmentId, studentId, answerText = null
   return { id: result.rows[0].id };
 }
 
-module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, tokenFor, auth };
+/** Sesi presensi langsung di DB. `closed` = sudah ditutup (kode polos dihapus). */
+async function createAttendanceSession(db, { classId, lecturerId, meetingNumber, code = '123456', requireFace = false, closed = false }) {
+  const id = crypto.randomUUID();
+  const hash = crypto.createHash('sha256').update(`${id}:${code}`).digest('hex');
+  await db.client.query(
+    `INSERT INTO attendance_sessions (id, class_id, meeting_number, code_hash, code_plain, require_face, opened_by, opened_at, closes_at, closed_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now() - interval '30 minutes',
+             CASE WHEN $8 THEN now() - interval '15 minutes' ELSE now() + interval '15 minutes' END,
+             CASE WHEN $8 THEN now() - interval '15 minutes' END)`,
+    [id, classId, meetingNumber, hash, closed ? null : code, requireFace, lecturerId, closed],
+  );
+  return { id, code };
+}
+
+module.exports = {
+  API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, createAttendanceSession, tokenFor, auth,
+};
