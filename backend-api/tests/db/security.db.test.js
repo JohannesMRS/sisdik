@@ -33,7 +33,7 @@ async function db(text, params) {
   return mockDb.client.query(text, params);
 }
 
-async function createUser(identifier, role, fullName, gpa = 3.25) {
+async function createUser(identifier, role, fullName) {
   const hash = await hashPassword(PASSWORD);
   const id = (await db(
     `INSERT INTO users (identifier, role, password_hash, must_change_password)
@@ -41,7 +41,7 @@ async function createUser(identifier, role, fullName, gpa = 3.25) {
     [identifier, role, hash],
   )).rows[0].id;
   if (role === 'student') {
-    await db('INSERT INTO students (user_id, full_name, gpa) VALUES ($1, $2, $3)', [id, fullName, gpa]);
+    await db('INSERT INTO students (user_id, full_name) VALUES ($1, $2)', [id, fullName]);
   } else {
     await db('INSERT INTO lecturers (user_id, full_name) VALUES ($1, $2)', [id, fullName]);
   }
@@ -256,9 +256,9 @@ describe('Integrity', () => {
       .attach('file', pdfBuffer, { filename: 'laporan.pdf', contentType: 'application/pdf' });
     expect(response.status).toBeLessThan(300);
     const user = (await db(
-      'SELECT u.role, s.gpa FROM users u JOIN students s ON s.user_id = u.id WHERE u.id = $1', [ids.studentA],
+      'SELECT u.role FROM users u JOIN students s ON s.user_id = u.id WHERE u.id = $1', [ids.studentA],
     )).rows[0];
-    expect(user).toEqual({ role: 'student', gpa: '3.25' });
+    expect(user).toEqual({ role: 'student' });
     const submission = (await db(
       'SELECT student_id FROM assignment_submissions WHERE assignment_id = $1 AND is_latest', [ids.assignmentA],
     )).rows;

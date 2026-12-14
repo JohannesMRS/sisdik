@@ -100,10 +100,10 @@ describe('mahasiswa', () => {
     const created = await as('dept')(request(app).post(`${API}/admin/students`)
       .send({ fullName: 'Ber IPK', nim: id('N4'), studyProgramId: programIds.TRPL, cohortYear: 2025, gpa: 3.9 }));
     expect(created.status).toBe(201);
-    expect(created.body.data.gpa).toBe(0);
+    expect(created.body.data.gpa).toBeNull();
     const updated = await as('dept')(request(app).put(`${API}/admin/students/${created.body.data.id}`).send({ fullName: 'Ber IPK 2', gpa: 3.9 }));
     expect(updated.status).toBe(200);
-    expect(updated.body.data.gpa).toBe(0);
+    expect(updated.body.data.gpa).toBeNull();
   });
 
   it('admin jurusan melihat mahasiswa semua prodi', async () => {

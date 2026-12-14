@@ -10,7 +10,7 @@ const DEFAULT_PASSWORD = 'Rahasia123';
 
 /** Buat user + profil sesuai role. `db` = objek dari openTestTransaction. Mengembalikan id user. */
 async function createUser(db, {
-  identifier, role, fullName, password = DEFAULT_PASSWORD, gpa = 0, studyProgramCode = null, mustChangePassword = false,
+  identifier, role, fullName, password = DEFAULT_PASSWORD, studyProgramCode = null, mustChangePassword = false,
   adminStudyProgramCode = null, cohortYear = null, classGroupId = null, status = 'aktif',
 }) {
   const hash = await hashPassword(password);
@@ -21,9 +21,9 @@ async function createUser(db, {
   )).rows[0].id;
   if (role === 'student') {
     await db.client.query(
-      `INSERT INTO students (user_id, full_name, gpa, study_program_id, cohort_year, class_group_id, status)
-       VALUES ($1, $2, $3, (SELECT id FROM study_programs WHERE code = $4), $5, $6, $7)`,
-      [id, fullName, gpa, studyProgramCode, cohortYear, classGroupId, status],
+      `INSERT INTO students (user_id, full_name, study_program_id, cohort_year, class_group_id, status)
+       VALUES ($1, $2, (SELECT id FROM study_programs WHERE code = $3), $4, $5, $6)`,
+      [id, fullName, studyProgramCode, cohortYear, classGroupId, status],
     );
   } else if (role === 'lecturer') {
     await db.client.query(
@@ -122,6 +122,34 @@ async function createAttendanceSession(db, { classId, lecturerId, meetingNumber,
   return { id, code };
 }
 
+const { letterFor, pointsFor } = require('../../src/modules/grades/scale');
+
+/** Batch nilai (Fase 3). `studyProgramCode` = prodi pemilik batch. */
+async function createGradeBatch(db, { kind = 'class', classId = null, studyProgramCode, periodId = null, status = 'draft', createdBy }) {
+  const reviewed = status === 'approved' || status === 'returned';
+  const result = await db.client.query(
+    `INSERT INTO grade_batches (kind, class_id, study_program_id, academic_period_id, status, created_by,
+       submitted_by, submitted_at, reviewed_at)
+     VALUES ($1, $2, (SELECT id FROM study_programs WHERE code = $3), $4, $5, $6,
+       CASE WHEN $7 THEN $6::uuid END, CASE WHEN $7 THEN now() END, CASE WHEN $8 THEN now() END)
+     RETURNING id`,
+    [kind, classId, studyProgramCode, periodId, status, createdBy, status !== 'draft', reviewed],
+  );
+  return result.rows[0].id;
+}
+
+/** Nilai MK; huruf & bobot dihitung dari angka, atau dari `letter` bila angka kosong (impor). */
+async function createCourseGrade(db, { batchId, studentId, courseId, periodId, score = null, letter = null, source = 'class' }) {
+  const graded = score === null ? { letter, points: pointsFor(letter) } : letterFor(score);
+  const result = await db.client.query(
+    `INSERT INTO course_grades (batch_id, student_id, course_id, academic_period_id, score, letter, points, source)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [batchId, studentId, courseId, periodId, score, graded.letter, graded.points, source],
+  );
+  return result.rows[0].id;
+}
+
 module.exports = {
+  createGradeBatch, createCourseGrade,
   API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, createAttendanceSession, tokenFor, auth,
 };

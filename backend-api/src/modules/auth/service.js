@@ -18,7 +18,7 @@ const ADMIN_SCOPE_COLUMNS = 'a.scope AS admin_scope, asp.id AS admin_program_id,
 async function findUserWithProfile(identifier) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.password_hash, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
+            s.full_name, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
             ${ADMIN_SCOPE_COLUMNS}
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -43,7 +43,7 @@ function buildUser(user) {
     mustChangePassword: user.must_change_password,
   };
   if (user.role === 'student') {
-    return { ...base, nim: user.identifier, gpa: Number(user.gpa), studyProgram: user.study_program ?? null };
+    return { ...base, nim: user.identifier, gpa: null, studyProgram: user.study_program ?? null };
   }
   if (user.role === 'admin') {
     if (user.admin_scope === undefined) return base;
@@ -150,7 +150,7 @@ async function forgotPassword(identifier, ipAddress) {
 async function getProfile(userId, deviceId) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.photo_filename, u.photo_updated_at,
-            s.full_name, s.gpa, sp.name AS study_program,
+            s.full_name, sp.name AS study_program,
             l.full_name AS lecturer_name, a.full_name AS admin_name, ${ADMIN_SCOPE_COLUMNS}
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -186,7 +186,7 @@ async function getProfile(userId, deviceId) {
     faceEnrolled,
     hasPhoto: Boolean(user.photo_filename),
     photoUpdatedAt: user.photo_updated_at ? new Date(user.photo_updated_at).toISOString() : null,
-    gpa: profile.gpa,
+    gpa: null,
   };
 }
 
@@ -316,7 +316,7 @@ async function createSessionAndToken(validUser, ipAddress) {
 async function biometricLogin({ identifier, deviceId, token, ipAddress }) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
+            s.full_name, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
             bc.id AS biometric_id, bc.token_hash, bc.expires_at, bc.revoked_at
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
@@ -479,7 +479,7 @@ async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddre
   const direction = consumeFaceChallenge(challengeId);
   const credential = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.is_active,
-            s.full_name, s.gpa, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
+            s.full_name, sp.name AS study_program, l.full_name AS lecturer_name, a.full_name AS admin_name,
             fc.embedding, fc.model_version
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
