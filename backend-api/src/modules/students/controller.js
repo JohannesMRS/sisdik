@@ -1,4 +1,4 @@
-const { assignmentParamsSchema, classParamsSchema } = require('./schema');
+const { assignmentParamsSchema, classParamsSchema, submissionBodySchema } = require('./schema');
 const { decodeUploadFilename, contentDisposition } = require('../../utils/filename');
 const service = require('./service');
 const { publicError } = require('../../middlewares/authenticate');
@@ -50,7 +50,11 @@ async function uploadSubmission(req, res, next) {
     validate(assignmentParamsSchema, req.params);
     // Nama file UTF-8 dari multipart dibaca multer sebagai latin1; kembalikan ke UTF-8.
     if (req.file) req.file.originalname = decodeUploadFilename(req.file.originalname);
-    const data = await service.uploadSubmission(req.user.id, req.params.assignmentId, req.file, req.ip);
+    const body = submissionBodySchema.safeParse(req.body ?? {});
+    if (!body.success) {
+      throw publicError(400, 'VALIDATION_ERROR', 'Data permintaan tidak valid.', body.error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message })));
+    }
+    const data = await service.uploadSubmission(req.user.id, req.params.assignmentId, { answerText: body.data.answerText, file: req.file }, req.ip);
     res.status(201).json({ data });
   } catch (error) {
     if (error.code === 'LIMIT_FILE_SIZE') return next(publicError(413, 'FILE_TOO_LARGE', 'Ukuran file maksimal 10 MB.'));

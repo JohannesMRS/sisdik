@@ -42,17 +42,18 @@ class StudentService {
     return List<dynamic>.from(response.data['data'] as List);
   }
 
-  Future<void> uploadSubmission(String assignmentId, PlatformFile file, {required void Function(int, int) onProgress}) async {
-    final bytes = await file.readAsBytes();
-
+  /// Pengumpulan sekali (Fase 2A): jawaban teks dan/atau file; kiriman kedua ditolak server (409).
+  Future<Map<String, dynamic>> submit(String assignmentId, {String? answerText, PlatformFile? file, void Function(int, int)? onProgress}) async {
     final formData = FormData.fromMap({
-      'file': MultipartFile.fromBytes(bytes, filename: file.name),
+      if (answerText != null && answerText.trim().isNotEmpty) 'answerText': answerText,
+      if (file != null) 'file': MultipartFile.fromBytes(await file.readAsBytes(), filename: file.name),
     });
-    await ApiClient.dio.post(
+    final response = await ApiClient.dio.post(
       '/student/assignments/$assignmentId/submissions',
       data: formData,
       onSendProgress: onProgress,
     );
+    return Map<String, dynamic>.from(response.data['data']);
   }
 
   Future<Map<String, dynamic>> getProfile() async {

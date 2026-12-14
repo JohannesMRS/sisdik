@@ -85,4 +85,24 @@ class LecturerService {
       'filename': filenameFromContentDisposition(response.headers.value('content-disposition')),
     };
   }
+
+  /// Link pertemuan daring kelas; `null` menghapus.
+  Future<String?> setMeetingUrl(String classId, String? meetingUrl) async {
+    final response = await ApiClient.dio.put('/lecturer/classes/$classId/meeting-url', data: {'meetingUrl': meetingUrl});
+    return response.data['data']['meetingUrl'] as String?;
+  }
+
+  /// Jawaban lengkap, file, dan nilai satu mahasiswa untuk satu tugas.
+  Future<Map<String, dynamic>> getStudentSubmission(String assignmentId, String studentId) async {
+    final response = await ApiClient.dio.get('/lecturer/assignments/$assignmentId/students/$studentId');
+    return Map<String, dynamic>.from(response.data['data']);
+  }
+
+  Future<Map<String, dynamic>> saveGrade(String assignmentId, String studentId, double score, String? comment) async {
+    final response = await ApiClient.dio.put('/lecturer/assignments/$assignmentId/students/$studentId/grade', data: {
+      'score': score,
+      'comment': comment,
+    });
+    return Map<String, dynamic>.from(response.data['data']);
+  }
 }

@@ -183,6 +183,12 @@ Migrasi 10 (`10_drop_legacy_enrollments.sql`, Fase 1B):
 - Menghapus `student_courses`, `lecturer_courses`, dan `assignments.course_id`; `assignments.class_id` menjadi NOT NULL. Migrasi sengaja gagal bila masih ada tugas tanpa `class_id` (DB demo lama harus dikosongkan dan di-seed ulang).
 - Down membuat ulang tabel/kolom lama (tanpa data).
 
+Migrasi 11 (`11_class_activity.sql`, Fase 2A):
+- `classes.meeting_url VARCHAR(500)` (CHECK diawali `https://`), link pertemuan daring per kelas.
+- `assignment_submissions.answer_text TEXT` (≤ 20.000 karakter); kolom file menjadi opsional dengan CHECK `submission_file_complete` (kelima kolom terisi semua atau kosong semua) dan `submission_has_content` (ada teks tidak kosong atau file). Pengumpulan baru hanya sekali: insert tanpa mematikan `is_latest` kiriman lama sehingga indeks unik `uq_submission_latest` menolak kiriman kedua.
+- `assignment_grades (assignment_id, student_id PK, submission_id NULL, score NUMERIC(4,1) 0–100, comment VARCHAR(2000), graded_by, graded_at)`; `submission_id` NULL = dinilai tanpa kiriman (setelah deadline).
+- Down: tabel nilai dihapus, kiriman teks saja dihapus, kolom file dikembalikan NOT NULL.
+
 Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
 
 ## Catatan

@@ -126,3 +126,19 @@ String passwordChangeLabel(Object? type) => switch (type?.toString()) {
   'admin_reset' => 'Reset oleh admin',
   final other => other ?? '-',
 };
+
+/// Skor tugas dengan koma desimal Indonesia: 87.5 → "87,5", 90 → "90".
+String formatScore(Object? score) {
+  final value = score is num ? score.toDouble() : double.tryParse(score?.toString() ?? '');
+  if (value == null) return '-';
+  final text = value == value.roundToDouble() ? value.toInt().toString() : value.toStringAsFixed(1);
+  return text.replaceAll('.', ',');
+}
+
+/// Teks skor dari pengguna ("87,5" atau "87.5") → angka 0–100 dengan maksimal satu desimal; selain itu `null`.
+double? parseScore(String input) {
+  final text = input.trim().replaceAll(',', '.');
+  if (!RegExp(r'^\d{1,3}(\.\d)?$').hasMatch(text)) return null;
+  final value = double.parse(text);
+  return value <= 100 ? value : null;
+}

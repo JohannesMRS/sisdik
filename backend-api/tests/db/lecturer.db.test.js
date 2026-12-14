@@ -115,7 +115,9 @@ describe('tugas oleh semua pengampu', () => {
     );
     await mockDb.client.query('UPDATE class_members SET removed_at = now() WHERE class_id = $1', [ids.class]);
     const response = await as('L1')(request(app).get(`${API}/lecturer/assignments/${ids.assignment}/submissions`));
-    expect(response.body.data.submissions).toHaveLength(1);
+    // Semua anggota dikeluarkan: hanya yang punya kiriman yang tetap tampil.
+    expect(response.body.data.students.filter((row) => row.submission)).toHaveLength(1);
+    expect(response.body.data.students.every((row) => row.removed)).toBe(true);
     await mockDb.client.query('UPDATE class_members SET removed_at = NULL WHERE class_id = $1', [ids.class]);
   });
 });

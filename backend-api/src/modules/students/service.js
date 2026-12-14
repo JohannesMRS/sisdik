@@ -62,7 +62,7 @@ async function getHomeAssignments(studentId) {
 }
 
 const CLASS_SELECT = `
-  SELECT c.id, c.course_id, co.code, co.name, co.credits, co.semester,
+  SELECT c.id, c.course_id, c.meeting_url, co.code, co.name, co.credits, co.semester,
          cg.cohort_year, cg.section, sp.code AS program_code,
          ap.id AS period_id, ap.start_year, ap.term, ap.is_active AS period_active
   FROM class_members m
@@ -86,6 +86,7 @@ async function classExtras(rows) {
     course: { code: row.code, name: row.name, credits: row.credits, semester: row.semester },
     classGroupName: classGroupName(row.program_code, computeSemester({ startYear: row.start_year, term: row.term }, { cohortYear: row.cohort_year }), row.section, row.cohort_year),
     period: { id: row.period_id, label: periodLabel({ startYear: row.start_year, term: row.term }), isActive: row.period_active },
+    meetingUrl: row.meeting_url,
     lecturers: lecturers.rows.filter((item) => item.class_id === row.id).map((item) => ({ name: item.full_name, isCoordinator: item.is_coordinator })),
     schedules: schedules.rows.filter((item) => item.course_id === row.course_id)
       .map((item) => ({ dayOfWeek: item.day_of_week, startTime: item.start_time, endTime: item.end_time, room: item.room })),
@@ -138,10 +139,16 @@ async function memberAssignment(studentId, assignmentId, ipAddress) {
 
 async function getAssignmentDetail(studentId, assignmentId, ipAddress) {
   const row = await memberAssignment(studentId, assignmentId, ipAddress);
-  const latest = await query(
-    'SELECT submitted_at FROM assignment_submissions WHERE assignment_id = $1 AND student_id = $2 AND is_latest',
-    [assignmentId, studentId],
-  );
+  const [latest, grade] = await Promise.all([
+    query(
+      `SELECT answer_text, original_filename, size_bytes, submitted_at FROM assignment_submissions
+       WHERE assignment_id = $1 AND student_id = $2 AND is_latest`,
+      [assignmentId, studentId],
+    ),
+    query('SELECT score, comment, graded_at FROM assignment_grades WHERE assignment_id = $1 AND student_id = $2', [assignmentId, studentId]),
+  ]);
+  const sub = latest.rows[0];
+  const graded = grade.rows[0];
   return {
     id: row.id,
     classId: row.class_id,
@@ -151,7 +158,13 @@ async function getAssignmentDetail(studentId, assignmentId, ipAddress) {
     description: row.description,
     deadline: row.deadline,
     attachment: toAttachment(row),
-    status: assignmentStatus({ deadline: row.deadline, submitted_at: latest.rows[0]?.submitted_at }),
+    status: assignmentStatus({ deadline: row.deadline, submitted_at: sub?.submitted_at }),
+    submission: sub ? {
+      answerText: sub.answer_text,
+      file: sub.original_filename ? { filename: sub.original_filename, sizeBytes: sub.size_bytes } : null,
+      submittedAt: sub.submitted_at,
+    } : null,
+    grade: graded ? { score: Number(graded.score), comment: graded.comment, gradedAt: graded.graded_at } : null,
   };
 }
 
@@ -180,40 +193,69 @@ async function getSubmissionHistory(studentId, assignmentId, ipAddress) {
   }));
 }
 
-async function uploadSubmission(studentId, assignmentId, file, ipAddress) {
-  validateUpload(file, SUBMISSION_KINDS);
+/**
+ * Pengumpulan sekali (Fase 2A): jawaban teks dan/atau file. Kiriman kedua → 409 ALREADY_SUBMITTED,
+ * dijamin atomik oleh indeks unik `uq_submission_latest` (kiriman lama tidak pernah dimatikan `is_latest`-nya).
+ */
+async function uploadSubmission(studentId, assignmentId, { answerText, file }, ipAddress) {
+  const text = answerText && answerText.trim() ? answerText : null;
+  if (!text && !file) {
+    throw publicError(400, 'SUBMISSION_EMPTY', 'Isi jawaban atau pilih file terlebih dahulu.');
+  }
+  if (file) validateUpload(file, SUBMISSION_KINDS);
   const owned = await memberAssignment(studentId, assignmentId, ipAddress);
   if (new Date(owned.deadline) <= new Date()) {
     throw publicError(400, 'DEADLINE_PASSED', 'Pengumpulan ditolak karena deadline telah lewat.');
   }
+  const alreadySubmitted = () => publicError(409, 'ALREADY_SUBMITTED', 'Tugas ini sudah dikumpulkan dan tidak dapat dikirim ulang.');
+  const existing = await query('SELECT 1 FROM assignment_submissions WHERE assignment_id = $1 AND student_id = $2 LIMIT 1', [assignmentId, studentId]);
+  if (existing.rowCount) throw alreadySubmitted();
 
-  const ext = path.extname(file.originalname).toLowerCase();
-  const storedFilename = `${crypto.randomUUID()}${ext}`;
-  const storedPath = path.resolve(__dirname, '../../../uploads', storedFilename);
-  const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
+  const stored = file ? {
+    filename: `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`,
+    sha256: crypto.createHash('sha256').update(file.buffer).digest('hex'),
+  } : null;
+  const storedPath = stored && path.resolve(__dirname, '../../../uploads', stored.filename);
 
   const client = await pool.connect();
+  let written = false;
+  let submittedAt;
   try {
     await client.query('BEGIN');
-    await client.query('UPDATE assignment_submissions SET is_latest = false WHERE assignment_id = $1 AND student_id = $2 AND is_latest = true', [assignmentId, studentId]);
-    await client.query(`
-      INSERT INTO assignment_submissions
-        (assignment_id, student_id, original_filename, stored_filename, mime_type, size_bytes, sha256, is_latest)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, true)
-    `, [assignmentId, studentId, file.originalname, storedFilename, file.mimetype, file.size, sha256]);
-    await fs.mkdir(path.dirname(storedPath), { recursive: true });
-    await fs.writeFile(storedPath, file.buffer);
+    try {
+      const inserted = await client.query(`
+        INSERT INTO assignment_submissions
+          (assignment_id, student_id, answer_text, original_filename, stored_filename, mime_type, size_bytes, sha256, is_latest)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true) RETURNING submitted_at
+      `, [assignmentId, studentId, text, file?.originalname ?? null, stored?.filename ?? null,
+        file?.mimetype ?? null, file?.size ?? null, stored?.sha256 ?? null]);
+      submittedAt = inserted.rows[0].submitted_at;
+    } catch (error) {
+      if (error.code === '23505') throw alreadySubmitted();
+      throw error;
+    }
+    if (stored) {
+      await fs.mkdir(path.dirname(storedPath), { recursive: true });
+      await fs.writeFile(storedPath, file.buffer);
+      written = true;
+    }
     await client.query(`INSERT INTO audit_logs (user_id, action, entity_type, entity_id, ip_address, metadata)
-      VALUES ($1, 'SUBMISSION_UPLOADED', 'assignment', $2, $3, '{}'::jsonb)`, [studentId, assignmentId, ipAddress]);
+      VALUES ($1, 'SUBMISSION_UPLOADED', 'assignment', $2, $3, $4::jsonb)`,
+    [studentId, assignmentId, ipAddress, JSON.stringify({ hasAnswer: Boolean(text), hasFile: Boolean(file) })]);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
+    if (written) await fs.rm(storedPath, { force: true });
     throw error;
   } finally {
     client.release();
   }
 
-  return { originalFilename: file.originalname, sizeBytes: file.size, isLatest: true, submittedAt: new Date().toISOString() };
+  return {
+    answerText: text,
+    file: file ? { filename: file.originalname, sizeBytes: file.size } : null,
+    submittedAt,
+  };
 }
 
 module.exports = {

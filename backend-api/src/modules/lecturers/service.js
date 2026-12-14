@@ -28,7 +28,7 @@ const toAttachment = (row) => (row.attachment_original_filename
   : null);
 
 const CLASS_SELECT = `
-  SELECT c.id, c.course_id, co.code, co.name, co.credits, co.semester,
+  SELECT c.id, c.course_id, c.meeting_url, co.code, co.name, co.credits, co.semester,
          cg.cohort_year, cg.section, sp.code AS program_code,
          ap.start_year, ap.term, ap.is_active AS period_active, cl.is_coordinator,
          (SELECT COUNT(*) FROM class_members m WHERE m.class_id = c.id AND m.removed_at IS NULL) AS member_count
@@ -78,6 +78,7 @@ function toClass(row, team, schedules) {
     isCoordinator: row.is_coordinator,
     lecturers: team.get(row.id) ?? [],
     memberCount: Number(row.member_count),
+    meetingUrl: row.meeting_url,
     schedules: schedules.get(row.course_id) ?? [],
   };
 }
@@ -89,6 +90,22 @@ async function getClasses(lecturerId) {
     schedulesOf(result.rows.map((row) => row.course_id)),
   ]);
   return result.rows.map((row) => toClass(row, team, schedules));
+}
+
+/** Link pertemuan daring kelas; `null` menghapus. Hanya dosen pengampu. */
+async function setMeetingUrl(lecturerId, classId, meetingUrl, ipAddress) {
+  const result = await query(
+    `UPDATE classes c SET meeting_url = $3
+     WHERE c.id = $2 AND EXISTS (SELECT 1 FROM class_lecturers cl WHERE cl.class_id = c.id AND cl.lecturer_id = $1)
+     RETURNING c.meeting_url`,
+    [lecturerId, classId, meetingUrl],
+  );
+  if (!result.rows[0]) throw await denied(lecturerId, ipAddress, 'class', classId, 'Kelas tidak ditemukan.');
+  await writeAudit({
+    userId: lecturerId, action: 'CLASS_MEETING_URL_UPDATED', entityType: 'class', entityId: classId, ipAddress,
+    metadata: { cleared: meetingUrl === null },
+  });
+  return { meetingUrl: result.rows[0].meeting_url };
 }
 
 const ASSIGNMENT_SELECT = `
@@ -280,19 +297,32 @@ async function downloadAttachment(lecturerId, assignmentId, ipAddress) {
   return file;
 }
 
+/**
+ * Mahasiswa yang relevan untuk satu tugas: anggota aktif kelas + anggota yang sudah dikeluarkan tetapi punya kiriman.
+ * Kiriman = versi terbaru (`is_latest`); nilai dari `assignment_grades`.
+ */
+const STUDENT_ROWS = `
+  SELECT st.user_id AS student_id, st.full_name, u.identifier AS nim, (m.removed_at IS NOT NULL) AS removed,
+         s.id AS submission_id, s.answer_text, s.original_filename, s.size_bytes, s.submitted_at,
+         g.score, g.comment, g.graded_at, gl.full_name AS grader_name
+  FROM assignments a
+  JOIN class_members m ON m.class_id = a.class_id
+  JOIN students st ON st.user_id = m.student_id
+  JOIN users u ON u.id = st.user_id
+  LEFT JOIN assignment_submissions s ON s.assignment_id = a.id AND s.student_id = st.user_id AND s.is_latest
+  LEFT JOIN assignment_grades g ON g.assignment_id = a.id AND g.student_id = st.user_id
+  LEFT JOIN lecturers gl ON gl.user_id = g.graded_by
+  WHERE a.id = $1 AND (m.removed_at IS NULL OR s.id IS NOT NULL)`;
+
+const toGrade = (row) => (row.score === null ? null : {
+  score: Number(row.score), comment: row.comment, gradedAt: row.graded_at, gradedBy: { name: row.grader_name },
+});
+const toFile = (row) => (row.original_filename ? { filename: row.original_filename, sizeBytes: row.size_bytes } : null);
+
 async function getSubmissions(lecturerId, assignmentId, ipAddress) {
   const owned = await requireAssignment(lecturerId, assignmentId, ipAddress);
-  // Pengumpulan anggota yang sudah dikeluarkan tetap tampil (riwayat).
-  const result = await query(
-    `SELECT s.id, s.original_filename, s.mime_type, s.size_bytes, s.submitted_at, s.is_latest,
-            u.identifier AS nim, st.full_name
-     FROM assignment_submissions s
-     JOIN users u ON u.id = s.student_id
-     JOIN students st ON st.user_id = s.student_id
-     WHERE s.assignment_id = $1
-     ORDER BY s.submitted_at DESC`,
-    [assignmentId],
-  );
+  const result = await query(`${STUDENT_ROWS} ORDER BY st.full_name`, [assignmentId]);
+  const rows = result.rows;
   return {
     assignment: {
       id: owned.id,
@@ -304,18 +334,64 @@ async function getSubmissions(lecturerId, assignmentId, ipAddress) {
       deadline: owned.deadline,
       attachment: toAttachment(owned),
     },
-    submissions: result.rows.map((row) => ({
-      id: row.id,
-      studentName: row.full_name,
+    summary: {
+      memberCount: rows.filter((row) => !row.removed).length,
+      submittedCount: rows.filter((row) => row.submission_id).length,
+      gradedCount: rows.filter((row) => row.score !== null).length,
+    },
+    // Jawaban teks lengkap hanya di detail per mahasiswa agar daftar tetap ringan.
+    students: rows.map((row) => ({
+      studentId: row.student_id,
+      name: row.full_name,
       nim: row.nim,
-      originalFilename: row.original_filename,
-      mimeType: row.mime_type,
-      sizeBytes: row.size_bytes,
-      submittedAt: row.submitted_at,
-      isLatest: row.is_latest,
-      status: 'Sudah dikumpulkan',
+      removed: row.removed,
+      submission: row.submission_id ? {
+        id: row.submission_id, submittedAt: row.submitted_at, hasAnswer: Boolean(row.answer_text), file: toFile(row),
+      } : null,
+      grade: toGrade(row),
     })),
   };
+}
+
+async function studentRow(lecturerId, assignmentId, studentId, ipAddress) {
+  const owned = await requireAssignment(lecturerId, assignmentId, ipAddress);
+  const result = await query(`${STUDENT_ROWS} AND st.user_id = $2`, [assignmentId, studentId]);
+  if (!result.rows[0]) throw publicError(404, 'NOT_FOUND', 'Mahasiswa tidak ditemukan di kelas ini.');
+  return { owned, row: result.rows[0] };
+}
+
+async function getStudentSubmission(lecturerId, assignmentId, studentId, ipAddress) {
+  const { row } = await studentRow(lecturerId, assignmentId, studentId, ipAddress);
+  return {
+    student: { id: row.student_id, name: row.full_name, nim: row.nim, removed: row.removed },
+    submission: row.submission_id ? {
+      id: row.submission_id, submittedAt: row.submitted_at, answerText: row.answer_text, file: toFile(row),
+    } : null,
+    grade: toGrade(row),
+  };
+}
+
+/** Simpan/ubah nilai (upsert). Tanpa kiriman hanya setelah deadline. Audit GRADE_SAVED {studentId, from, to}. */
+async function saveGrade(lecturerId, assignmentId, studentId, { score, comment }, ipAddress) {
+  const { owned, row } = await studentRow(lecturerId, assignmentId, studentId, ipAddress);
+  if (!row.submission_id && new Date(owned.deadline) > new Date()) {
+    throw publicError(400, 'NOT_SUBMITTED_YET', 'Mahasiswa belum mengumpulkan dan deadline belum lewat.');
+  }
+  const saved = await query(
+    `INSERT INTO assignment_grades (assignment_id, student_id, submission_id, score, comment, graded_by, graded_at)
+     VALUES ($1, $2, $3, $4, $5, $6, now())
+     ON CONFLICT (assignment_id, student_id) DO UPDATE
+       SET submission_id = EXCLUDED.submission_id, score = EXCLUDED.score, comment = EXCLUDED.comment,
+           graded_by = EXCLUDED.graded_by, graded_at = now()
+     RETURNING score, comment, graded_at`,
+    [assignmentId, studentId, row.submission_id, score, comment ?? null, lecturerId],
+  );
+  await writeAudit({
+    userId: lecturerId, action: 'GRADE_SAVED', entityType: 'assignment', entityId: assignmentId, ipAddress,
+    metadata: { studentId, from: row.score === null ? null : Number(row.score), to: score },
+  });
+  const result = saved.rows[0];
+  return { score: Number(result.score), comment: result.comment, gradedAt: result.graded_at };
 }
 
 async function downloadSubmission(lecturerId, submissionId, ipAddress) {
@@ -329,6 +405,8 @@ async function downloadSubmission(lecturerId, submissionId, ipAddress) {
   );
   if (!result.rows[0]) throw await denied(lecturerId, ipAddress, 'submission', submissionId, 'File pengumpulan tidak ditemukan.');
   const row = result.rows[0];
+  // Kiriman teks saja tidak punya file.
+  if (!row.stored_filename) throw publicError(404, 'NOT_FOUND', 'Pengumpulan ini tidak memiliki file.');
   let buffer;
   try { buffer = await fs.readFile(path.join(UPLOAD_DIR, row.stored_filename)); }
   catch (_) { throw publicError(404, 'FILE_NOT_FOUND', 'File pengumpulan tidak ditemukan.'); }
@@ -370,6 +448,9 @@ async function getAdvisees(lecturerId) {
 }
 
 module.exports = {
+  getStudentSubmission,
+  saveGrade,
+  setMeetingUrl,
   getHomeAssignments,
   getClasses,
   getClass,

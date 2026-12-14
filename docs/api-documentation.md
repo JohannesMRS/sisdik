@@ -43,19 +43,20 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | GET | /student/home/assignments | S | Tugas terbaru sesuai D-12 | ✅ |
-| GET | /student/classes | S | Kelas yang diikuti (periode aktif dulu, lalu riwayat): `[{id, course{code,name,credits,semester}, classGroupName, period{id,label,isActive}, lecturers[{name,isCoordinator}], schedules}]` | ✅ |
+| GET | /student/classes | S | Kelas yang diikuti (periode aktif dulu, lalu riwayat): `[{id, course{code,name,credits,semester}, classGroupName, period{id,label,isActive}, lecturers[{name,isCoordinator}], meetingUrl\|null, schedules}]` | ✅ |
 | GET | /student/classes/:classId | S | Detail kelas + `assignments[{id,title,deadline,status,attachment\|null}]` | ✅ |
-| GET | /student/assignments/:assignmentId | S | Detail tugas: `classId`, soal (`description`), `attachment{filename,sizeBytes}\|null`, status | ✅ |
+| GET | /student/assignments/:assignmentId | S | Detail tugas: `classId`, soal (`description`), `attachment{filename,sizeBytes}\|null`, status, `submission{answerText, file{filename,sizeBytes}\|null, submittedAt}\|null`, `grade{score, comment, gradedAt}\|null` | ✅ |
 | GET | /student/assignments/:assignmentId/attachment | S | Unduh lampiran soal (SHA-256 dicek; audit `ASSIGNMENT_ATTACHMENT_DOWNLOADED`) | ✅ |
-| POST | /student/assignments/:assignmentId/submissions | S | Upload (`multipart/form-data`, field `file`; PDF/DOCX/PPTX/ZIP ≤ 10 MB) | ✅ |
-| GET | /student/assignments/:assignmentId/submissions | S | Riwayat pengumpulan sendiri | ✅ |
+| POST | /student/assignments/:assignmentId/submissions | S | Pengumpulan **sekali** (`multipart/form-data`): `answerText` (≤ 20.000 karakter) dan/atau `file` (PDF/DOCX/PPTX/ZIP ≤ 10 MB), minimal salah satu → 201 `{answerText, file\|null, submittedAt}` | ✅ |
+| GET | /student/assignments/:assignmentId/submissions | S | Riwayat pengumpulan sendiri (berversi hanya untuk data sebelum Fase 2A) | ✅ |
 
 ## Dosen (Phase 4)
 | Method | Path | Auth | Fungsi | Status |
 |---|---|---|---|---|
 | GET | /lecturer/home/assignments | L | Tugas buatannya + jumlah pengumpulan | ✅ |
 | GET | /lecturer/classes | L | Kelas yang diampu: `[{id, course, classGroupName, period, isCoordinator, lecturers, memberCount, schedules}]` | ✅ |
-| GET | /lecturer/classes/:classId | L | Detail kelas + `assignments[{id,title,description,deadline,submissionCount,attachment\|null,createdBy}]` | ✅ |
+| PUT | /lecturer/classes/:classId/meeting-url | L | `{meetingUrl: "https://…"\|null}` (≤ 500 karakter) → `{meetingUrl}`; audit `CLASS_MEETING_URL_UPDATED` | ✅ |
+| GET | /lecturer/classes/:classId | L | Detail kelas (+ `meetingUrl`) + `assignments[{id,title,description,deadline,submissionCount,attachment\|null,createdBy}]` | ✅ |
 | POST | /lecturer/classes/:classId/assignments | L | Buat tugas `{title, description (soal, ≤ 20.000 karakter), deadline}` | ✅ |
 | PUT | /lecturer/assignments/:assignmentId/attachment | L | Unggah/ganti lampiran soal (multipart `file`; PDF/DOCX/PPTX ≤ 10 MB; satu file per tugas) → `{filename, sizeBytes}`; tipe salah → 400 `FILE_TYPE_NOT_ALLOWED`, terlalu besar → 413 `FILE_TOO_LARGE` | ✅ |
 | DELETE | /lecturer/assignments/:assignmentId/attachment | L | Hapus lampiran | ✅ |
@@ -63,7 +64,9 @@ Kolom **Auth**: `-` publik, `JWT` butuh token, `S` mahasiswa, `L` dosen. Semua e
 | GET | /lecturer/advisees | L | Rombel perwalian: `[{classGroup{id,name}, students[{id,name,nim,status,semester}]}]` | ✅ |
 | PUT | /lecturer/assignments/:assignmentId | L | Ubah tugas | ✅ |
 | DELETE | /lecturer/assignments/:assignmentId | L | Hapus (ditolak bila sudah ada pengumpulan) | ✅ |
-| GET | /lecturer/assignments/:assignmentId/submissions | L | Daftar pengumpulan (nama, NIM, waktu, status) | ✅ |
+| GET | /lecturer/assignments/:assignmentId/submissions | L | `{assignment, summary{memberCount, submittedCount, gradedCount}, students[{studentId, name, nim, removed, submission{id, submittedAt, hasAnswer, file\|null}\|null, grade{score, comment, gradedAt, gradedBy}\|null}]}`: anggota aktif + anggota dikeluarkan yang punya kiriman | ✅ |
+| GET | /lecturer/assignments/:assignmentId/students/:studentId | L | Detail satu mahasiswa: `student`, `submission` (jawaban teks lengkap + file), `grade` | ✅ |
+| PUT | /lecturer/assignments/:assignmentId/students/:studentId/grade | L | `{score: 0–100 (≤ 1 desimal), comment?: ≤ 2.000}` → upsert; tanpa kiriman hanya setelah deadline (`NOT_SUBMITTED_YET`); audit `GRADE_SAVED {studentId, from, to}` | ✅ |
 | GET | /lecturer/submissions/:submissionId/file | L | Unduh file (cek dosen pengampu kelas) | ✅ |
 
 Semua dosen pengampu sebuah kelas (tim teaching) boleh membuat, mengubah, dan menghapus tugas kelas itu serta melihat seluruh pengumpulannya. Kelas/tugas di luar kelas yang diampu → 404 + audit `ACCESS_DENIED`.
@@ -224,11 +227,13 @@ curl -X POST http://localhost:3000/api/v1/auth/change-password -H 'Authorization
 ### Upload pengumpulan (mahasiswa)
 ```bash
 curl -X POST http://localhost:3000/api/v1/student/assignments/<assignmentId>/submissions \
-  -H 'Authorization: Bearer <token-mahasiswa>' -F 'file=@laporan.pdf;type=application/pdf'
+  -H 'Authorization: Bearer <token-mahasiswa>' -F 'answerText=Jawaban essay saya…' -F 'file=@laporan.pdf;type=application/pdf'
 ```
 ```json
-201 {"data": {"originalFilename": "laporan.pdf", "sizeBytes": 18234, "isLatest": true, "submittedAt": "2026-12-02T08:15:00.000Z"}}
-400 {"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "File harus berupa PDF, DOCX, atau ZIP yang valid.", "details": []}}
+201 {"data": {"answerText": "Jawaban essay saya…", "file": {"filename": "laporan.pdf", "sizeBytes": 18234}, "submittedAt": "2026-12-14T08:15:00.000Z"}}
+400 {"error": {"code": "SUBMISSION_EMPTY", "message": "Isi jawaban atau pilih file terlebih dahulu.", "details": []}}
+409 {"error": {"code": "ALREADY_SUBMITTED", "message": "Tugas ini sudah dikumpulkan dan tidak dapat dikirim ulang.", "details": []}}
+400 {"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "File harus berupa PDF, DOCX, PPTX, atau ZIP yang valid.", "details": []}}
 400 {"error": {"code": "DEADLINE_PASSED", "message": "Pengumpulan ditolak karena deadline telah lewat.", "details": []}}
 413 {"error": {"code": "FILE_TOO_LARGE", "message": "Ukuran file maksimal 10 MB.", "details": []}}
 404 {"error": {"code": "NOT_FOUND", "message": "Tugas tidak ditemukan.", "details": []}}

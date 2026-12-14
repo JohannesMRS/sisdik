@@ -103,3 +103,27 @@ JOIN academic_periods ap ON ap.is_active
 JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
 JOIN users u ON u.identifier = '198502022010012002'
 WHERE NOT EXISTS (SELECT 1 FROM assignments x WHERE x.class_id = k.id AND x.title = a.title);
+
+-- Fase 2A: link pertemuan TRPL301 TRPL 3A, satu jawaban teks dari 2505101002, dan nilainya.
+UPDATE classes k SET meeting_url = 'https://meet.google.com/sis-dikx-trp'
+FROM courses c, class_groups cg, study_programs sp, academic_periods ap
+WHERE k.course_id = c.id AND c.code = 'TRPL301' AND k.class_group_id = cg.id AND cg.study_program_id = sp.id
+  AND sp.code = 'TRPL' AND cg.cohort_year = 2025 AND cg.section = 'A' AND k.academic_period_id = ap.id AND ap.is_active
+  AND k.meeting_url IS NULL;
+
+INSERT INTO assignment_submissions (assignment_id, student_id, answer_text, is_latest)
+SELECT a.id, u.id,
+  E'1. Stack bersifat LIFO (terakhir masuk, pertama keluar), contohnya tombol undo. Queue bersifat FIFO, contohnya antrean cetak.\n\n2. push/pop dan enqueue/dequeue sama-sama O(1).\n\n3. Stack dengan array: simpan indeks top, push menaikkan top lalu mengisi elemen, pop mengambil elemen lalu menurunkan top.',
+  true
+FROM assignments a
+JOIN users u ON u.identifier = '2505101002'
+WHERE a.title = 'Essay: Stack dan Queue'
+  AND NOT EXISTS (SELECT 1 FROM assignment_submissions s WHERE s.assignment_id = a.id AND s.student_id = u.id);
+
+INSERT INTO assignment_grades (assignment_id, student_id, submission_id, score, comment, graded_by)
+SELECT s.assignment_id, s.student_id, s.id, 87.5, 'Penjelasan jelas. Tambahkan potongan kode pada nomor 3.', l.id
+FROM assignment_submissions s
+JOIN assignments a ON a.id = s.assignment_id AND a.title = 'Essay: Stack dan Queue'
+JOIN users st ON st.id = s.student_id AND st.identifier = '2505101002'
+JOIN users l ON l.identifier = '198502022010012002'
+ON CONFLICT (assignment_id, student_id) DO NOTHING;

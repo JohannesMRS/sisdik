@@ -1,7 +1,7 @@
 const { publicError } = require('../../middlewares/authenticate');
 const { contentDisposition, decodeUploadFilename } = require('../../utils/filename');
 const service = require('./service');
-const { classParamsSchema, assignmentParamsSchema, submissionParamsSchema, assignmentBodySchema } = require('./schema');
+const { studentParamsSchema, gradeBodySchema, meetingUrlSchema, classParamsSchema, assignmentParamsSchema, submissionParamsSchema, assignmentBodySchema } = require('./schema');
 
 function validate(schema, value) {
   const parsed = schema.safeParse(value);
@@ -28,6 +28,18 @@ const assignmentId = (req) => validate(assignmentParamsSchema, req.params).assig
 module.exports = {
   getHomeAssignments: handle((req) => service.getHomeAssignments(req.user.id)),
   getClasses: handle((req) => service.getClasses(req.user.id)),
+  getStudentSubmission: handle((req) => {
+    const { assignmentId: aId, studentId } = validate(studentParamsSchema, req.params);
+    return service.getStudentSubmission(req.user.id, aId, studentId, req.ip);
+  }),
+  saveGrade: handle((req) => {
+    const { assignmentId: aId, studentId } = validate(studentParamsSchema, req.params);
+    return service.saveGrade(req.user.id, aId, studentId, validate(gradeBodySchema, req.body), req.ip);
+  }),
+  setMeetingUrl: handle((req) => {
+    const { classId } = validate(classParamsSchema, req.params);
+    return service.setMeetingUrl(req.user.id, classId, validate(meetingUrlSchema, req.body).meetingUrl, req.ip);
+  }),
   getClass: handle((req) => service.getClass(req.user.id, validate(classParamsSchema, req.params).classId, req.ip)),
   createAssignment: handle((req) => {
     const { classId } = validate(classParamsSchema, req.params);

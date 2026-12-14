@@ -121,17 +121,19 @@ describe('Student API', () => {
     ['tugas.pdf', 'application/pdf', Buffer.from('%PDF-1.4\n%%EOF')],
     ['tugas.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', Buffer.from([0x50, 0x4b, 0x03, 0x04])],
     ['tugas.zip', 'application/zip', Buffer.from([0x50, 0x4b, 0x03, 0x04])],
-  ])('menerima %s valid sebagai revisi tugas dan menandai versi lama', async (filename, contentType, buffer) => {
+  ])('menerima %s valid sebagai pengumpulan pertama tanpa mematikan versi lama', async (filename, contentType, buffer) => {
     query.mockResolvedValueOnce({ rows: [{ deadline: '2099-12-08T09:59:00.000Z' }] });
+    query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    __client.query.mockResolvedValue({ rows: [{ submitted_at: '2026-12-14T08:00:00.000Z' }] });
 
     const response = await request(app)
       .post('/api/v1/student/assignments/44444444-4444-4444-8444-444444444444/submissions')
       .attach('file', buffer, { filename, contentType });
 
     expect(response.status).toBe(201);
-    expect(response.body.data.isLatest).toBe(true);
+    expect(response.body.data.file.filename).toBe(filename);
     const calls = __client.query.mock.calls.map((call) => call[0]);
-    expect(calls.join(' ')).toContain('UPDATE assignment_submissions SET is_latest = false');
+    expect(calls.join(' ')).not.toContain('SET is_latest = false');
     expect(calls.join(' ')).toContain('INSERT INTO assignment_submissions');
   });
 

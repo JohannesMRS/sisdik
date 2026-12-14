@@ -1,9 +1,16 @@
+import 'dart:typed_data';
+// XFile hanya dibutuhkan untuk memalsukan PlatformFile; cross_file ikut lewat file_picker.
+// ignore: depend_on_referenced_packages
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/formatters.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:mobile_app/features/student/assignment_detail_screen.dart';
+import 'package:mobile_app/features/student/course_detail_screen.dart';
+import 'package:mobile_app/features/student/submission_review_screen.dart';
 import 'package:mobile_app/features/student/courses_screen.dart';
 import 'package:mobile_app/features/student/home_screen.dart';
 import 'package:mobile_app/features/student/profile_screen.dart';
@@ -33,6 +40,15 @@ class FakeStudentService extends StudentService {
   Future<Map<String, dynamic>> getAssignmentDetail(String assignmentId) async => assignmentDetail!;
   @override
   Future<List<dynamic>> getSubmissionHistory(String assignmentId) async => [];
+  final submitted = <String>[];
+  @override
+  Future<Map<String, dynamic>> submit(String assignmentId, {String? answerText, PlatformFile? file, void Function(int, int)? onProgress}) async {
+    submitted.add('$assignmentId:$answerText:${file?.name}');
+    return {'answerText': answerText, 'file': null, 'submittedAt': '2026-12-14T08:00:00.000Z'};
+  }
+  @override
+  Future<Map<String, dynamic>> getClassDetail(String classId) async => classDetail!;
+  Map<String, dynamic>? classDetail;
 }
 
 class NoFaceBiometric extends BiometricService {
@@ -156,7 +172,7 @@ void main() {
   Map<String, dynamic> detail({Map<String, dynamic>? attachment}) => {
     'id': 'a1', 'classId': 'k1', 'courseCode': 'TRPL301', 'courseName': 'Pemrograman Mobile', 'title': 'Essay 1',
     'description': 'Paragraf pertama.\n\nParagraf kedua yang panjang.', 'deadline': '2026-12-20T09:00:00.000Z',
-    'status': 'belum', 'attachment': attachment,
+    'status': 'belum', 'attachment': attachment, 'submission': null, 'grade': null,
   };
 
   testWidgets('Detail tugas menampilkan soal utuh dan tombol lampiran bila ada', (tester) async {
@@ -176,4 +192,115 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Unduh lampiran'), findsNothing);
   });
+
+  void bigView(WidgetTester tester) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1800);
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('Periksa & Kirim nonaktif saat jawaban dan file kosong', (tester) async {
+    bigView(tester);
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final service = FakeStudentService()..assignmentDetail = detail();
+    await tester.pumpWidget(app(AssignmentDetailScreen(assignmentId: 'a1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    ElevatedButton? reviewButton() => tester.widget<ElevatedButton>(find.descendant(of: find.byKey(const Key('reviewButton')), matching: find.byType(ElevatedButton)));
+    expect(reviewButton()!.onPressed, isNull);
+    await tester.enterText(find.byKey(const Key('answerField')), 'Jawaban saya.');
+    await tester.pump();
+    expect(find.text('13/20000'), findsOneWidget);
+    expect(reviewButton()!.onPressed, isNotNull);
+  });
+
+  testWidgets('Review: Kirim final aktif setelah dicentang dan mengirim teks sekali', (tester) async {
+    bigView(tester);
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final service = FakeStudentService();
+    await tester.pumpWidget(app(SubmissionReviewScreen(assignmentId: 'a1', answerText: 'Jawaban final.\n\nBaris dua.', service: service), auth));
+    await tester.pump();
+    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == 'Jawaban final.\n\nBaris dua.'), findsOneWidget);
+    final send = find.descendant(of: find.byKey(const Key('finalSubmit')), matching: find.byType(ElevatedButton));
+    expect(tester.widget<ElevatedButton>(send).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('confirmCheck')));
+    await tester.pump();
+    expect(tester.widget<ElevatedButton>(send).onPressed, isNotNull);
+    await tester.tap(send);
+    await tester.tap(send, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(service.submitted, ['a1:Jawaban final.\n\nBaris dua.:null']);
+  });
+
+  testWidgets('Review dengan file: wajib dibuka sebelum Kirim final aktif', (tester) async {
+    bigView(tester);
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final opened = <String>[];
+    await tester.pumpWidget(app(SubmissionReviewScreen(
+      assignmentId: 'a1', file: FakeFile('jawaban.pdf'), service: FakeStudentService(),
+      openFile: (file) async => opened.add(file.name),
+    ), auth));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('confirmCheck')));
+    await tester.pump();
+    final send = find.descendant(of: find.byKey(const Key('finalSubmit')), matching: find.byType(ElevatedButton));
+    expect(tester.widget<ElevatedButton>(send).onPressed, isNull);
+    await tester.tap(find.text('Buka file'));
+    await tester.pump();
+    expect(opened, ['jawaban.pdf']);
+    expect(tester.widget<ElevatedButton>(send).onPressed, isNotNull);
+  });
+
+  testWidgets('Sudah mengumpulkan: tanpa tombol kirim; jawaban, skor, komentar tampil', (tester) async {
+    bigView(tester);
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    final service = FakeStudentService()..assignmentDetail = {
+      ...detail(),
+      'status': 'sudah',
+      'submission': {'answerText': 'Jawaban terkirim.', 'file': {'filename': 'lampiran.pdf', 'sizeBytes': 2048}, 'submittedAt': '2026-12-14T08:00:00.000Z'},
+      'grade': {'score': 87.5, 'comment': 'Bagus, perjelas contoh.', 'gradedAt': '2026-12-15T08:00:00.000Z'},
+    };
+    await tester.pumpWidget(app(AssignmentDetailScreen(assignmentId: 'a1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('reviewButton')), findsNothing);
+    expect(find.byKey(const Key('answerField')), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == 'Jawaban terkirim.'), findsOneWidget);
+    expect(find.text('lampiran.pdf'), findsOneWidget);
+    expect(find.text('87,5'), findsOneWidget);
+    expect(find.text('Bagus, perjelas contoh.'), findsOneWidget);
+  });
+
+  testWidgets('Detail kelas: tombol link pertemuan hanya bila ada', (tester) async {
+    final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
+    Map<String, dynamic> klass(String? url) => {
+      'id': 'k1', 'course': {'code': 'TRPL301', 'name': 'Mobile', 'credits': 3, 'semester': 3}, 'classGroupName': 'TRPL 3A',
+      'period': {'label': '2026/2027 Ganjil', 'isActive': true}, 'lecturers': [], 'schedules': [], 'assignments': [], 'meetingUrl': url,
+    };
+    final service = FakeStudentService()..classDetail = klass('https://meet.google.com/abc-defg-hij');
+    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Buka link pertemuan'), findsOneWidget);
+    service.classDetail = klass(null);
+    await tester.pumpWidget(app(StudentClassDetailScreen(key: const ValueKey('b'), classId: 'k1', service: service), auth));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Buka link pertemuan'), findsNothing);
+  });
+}
+
+final class FakeFile extends PlatformFile {
+  @override
+  final String name;
+  FakeFile(this.name);
+  final Uint8List bytes = Uint8List.fromList([0x25, 0x50, 0x44, 0x46]);
+  @override
+  Uri get uri => Uri.parse('memory:///$name');
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name);
+  @override
+  int? lengthSync() => bytes.length;
+  @override
+  Future<int?> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
 }

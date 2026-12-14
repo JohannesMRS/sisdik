@@ -8,6 +8,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/lecturer/assignment_form_screen.dart';
+import 'package:mobile_app/features/lecturer/grading_screen.dart';
+import 'package:mobile_app/features/lecturer/lecturer_course_detail_screen.dart';
 import 'package:mobile_app/features/lecturer/lecturer_courses_screen.dart';
 import 'package:mobile_app/features/lecturer/lecturer_home_screen.dart';
 import 'package:mobile_app/features/lecturer/lecturer_profile_screen.dart';
@@ -32,8 +34,23 @@ class FakeLecturerService extends LecturerService {
   @override
   Future<Map<String, dynamic>> getSubmissions(String assignmentId) async => {
     'assignment': {'id': assignmentId, 'classId': 'k1', 'title': 'Tugas 1', 'description': 'Jelaskan arsitektur.', 'courseCode': 'IF301', 'courseName': 'Mobile', 'deadline': '2026-12-08T09:59:00.000Z', 'attachment': {'filename': 'soal-uts.pdf', 'sizeBytes': 2048}},
-    'submissions': [],
+    'summary': {'memberCount': students.length, 'submittedCount': students.where((s) => s['submission'] != null).length, 'gradedCount': students.where((s) => s['grade'] != null).length},
+    'students': students,
   };
+  List<Map<String, dynamic>> students = [];
+
+  @override
+  Future<Map<String, dynamic>> getStudentSubmission(String assignmentId, String studentId) async => {
+    'student': {'id': studentId, 'name': 'Ani', 'nim': '2505101001', 'removed': false},
+    'submission': {'id': 'sub1', 'submittedAt': '2026-12-07T09:00:00.000Z', 'answerText': 'Jawaban essay Ani.\n\nParagraf dua.', 'file': null},
+    'grade': null,
+  };
+  final grades = <String>[];
+  @override
+  Future<Map<String, dynamic>> saveGrade(String assignmentId, String studentId, double score, String? comment) async {
+    grades.add('$assignmentId:$studentId:$score:$comment');
+    return {'score': score, 'comment': comment};
+  }
 
   final calls = <String>[];
   String? sentDescription;
@@ -64,6 +81,17 @@ final class FakePickedFile extends PlatformFile {
   Future<Uint8List> readAsBytes() async => bytes;
   @override
   Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+}
+
+class MeetingFake extends LecturerService {
+  String? url = 'https://meet.google.com/lama';
+  @override
+  Future<Map<String, dynamic>> getClass(String classId) async => {
+    'id': 'k1', 'course': {'code': 'TRPL301', 'name': 'Mobile', 'credits': 3, 'semester': 3}, 'classGroupName': 'TRPL 3A',
+    'memberCount': 3, 'lecturers': [], 'schedules': [], 'assignments': [], 'meetingUrl': url,
+  };
+  @override
+  Future<String?> setMeetingUrl(String classId, String? meetingUrl) async => url = meetingUrl;
 }
 
 class FakeProfileService extends StudentService {
@@ -103,7 +131,7 @@ void main() {
     await tester.pumpWidget(app(LecturerSubmissionListScreen(assignmentId: 'a1', service: FakeLecturerService())));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Tugas 1'), findsOneWidget);
-    expect(find.text('Belum ada mahasiswa yang mengumpulkan.'), findsOneWidget);
+    expect(find.text('Belum ada anggota kelas.'), findsOneWidget);
     // Detail tugas menampilkan soal dan nama lampiran.
     expect(find.text('Jelaskan arsitektur.'), findsOneWidget);
     expect(find.text('soal-uts.pdf'), findsOneWidget);
@@ -160,5 +188,69 @@ void main() {
     expect(find.text('Program studi'), findsNothing);
     expect(find.text('Ganti foto'), findsOneWidget);
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('Daftar pengumpulan menampilkan status per mahasiswa dan ringkasan', (tester) async {
+    final service = FakeLecturerService()
+      ..students = [
+        {'studentId': 's1', 'name': 'Ani', 'nim': '2505101001', 'removed': false, 'submission': {'id': 'x1', 'submittedAt': '2026-12-07T09:00:00.000Z', 'hasAnswer': true, 'file': null}, 'grade': {'score': 87.5, 'comment': null}},
+        {'studentId': 's2', 'name': 'Budi', 'nim': '2505101002', 'removed': false, 'submission': {'id': 'x2', 'submittedAt': '2026-12-07T10:00:00.000Z', 'hasAnswer': false, 'file': {'filename': 'b.pdf', 'sizeBytes': 10}}, 'grade': null},
+        {'studentId': 's3', 'name': 'Cici', 'nim': '2505101003', 'removed': false, 'submission': null, 'grade': null},
+      ];
+    await tester.pumpWidget(app(LecturerSubmissionListScreen(assignmentId: 'a1', service: service)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('2/3 mengumpulkan · 1 dinilai'), findsOneWidget);
+    expect(find.text('Nilai 87,5'), findsOneWidget);
+    expect(find.text('Belum dinilai'), findsOneWidget);
+    expect(find.text('Belum mengumpulkan'), findsOneWidget);
+  });
+
+  testWidgets('Layar penilaian menampilkan jawaban dan menyimpan skor 87,5', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1600);
+    addTearDown(tester.view.reset);
+    final service = FakeLecturerService();
+    await tester.pumpWidget(app(GradingScreen(assignmentId: 'a1', studentId: 's1', service: service)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byWidgetPredicate((w) => w is SelectableText && w.data == 'Jawaban essay Ani.\n\nParagraf dua.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('scoreField')), '87,5');
+    await tester.enterText(find.byKey(const Key('commentField')), 'Bagus.');
+    await tester.ensureVisible(find.text('Simpan nilai'));
+    await tester.tap(find.text('Simpan nilai'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(service.grades, ['a1:s1:87.5:Bagus.']);
+  });
+
+  testWidgets('Skor di luar 0–100 ditolak tanpa memanggil service', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1600);
+    addTearDown(tester.view.reset);
+    final service = FakeLecturerService();
+    await tester.pumpWidget(app(GradingScreen(assignmentId: 'a1', studentId: 's1', service: service)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.enterText(find.byKey(const Key('scoreField')), '120');
+    await tester.ensureVisible(find.text('Simpan nilai'));
+    await tester.tap(find.text('Simpan nilai'));
+    await tester.pump();
+    expect(find.text('Skor harus 0–100 dengan maksimal satu desimal.'), findsOneWidget);
+    expect(service.grades, isEmpty);
+  });
+
+  testWidgets('Ubah link pertemuan lalu Simpan: sheet tertutup tanpa error dan link baru tampil', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 1600);
+    addTearDown(tester.view.reset);
+    final service = MeetingFake();
+    await tester.pumpWidget(app(LecturerClassDetailScreen(classId: 'k1', service: service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ubah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('meetingUrlField')), 'https://meet.google.com/baru');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(service.url, 'https://meet.google.com/baru');
+    expect(find.byKey(const Key('meetingUrlField')), findsNothing);
+    expect(find.text('meet.google.com'), findsOneWidget);
   });
 }

@@ -44,17 +44,6 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
     finally { if (mounted) setState(() => loading = false); }
   }
 
-  Future<void> _openFile(Map<String, dynamic> submission) async {
-    try {
-      final downloaded = await service.downloadSubmission(submission['id'].toString());
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/${downloaded['filename']}');
-      await file.writeAsBytes(List<int>.from(downloaded['bytes']));
-      await OpenFilex.open(file.path);
-    } on DioException catch (e) { setState(() => error = ApiClient.mapError(e)); }
-    catch (_) { setState(() => error = 'File tidak dapat dibuka.'); }
-  }
-
   Future<void> _openAttachment() async {
     try {
       final downloaded = await service.downloadAttachment(widget.assignmentId);
@@ -124,36 +113,43 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
                 ],
                 const SizedBox(height: AppSpacing.section),
                 Builder(builder: (_) {
-                  final submissions = List<dynamic>.from(data!['submissions'] as List? ?? []);
+                  final students = List<dynamic>.from(data!['students'] as List? ?? []);
+                  final summary = Map<String, dynamic>.from(data!['summary'] as Map? ?? {});
                   return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    SectionHeader(title: 'Mahasiswa mengumpulkan (${submissions.length})'),
-                    if (submissions.isEmpty)
-                      const EmptyState(icon: Icons.hourglass_empty_rounded, title: 'Belum ada mahasiswa yang mengumpulkan.', description: '')
+                    const SectionHeader(title: 'Pengumpulan mahasiswa'),
+                    Text('${summary['submittedCount'] ?? 0}/${summary['memberCount'] ?? 0} mengumpulkan · ${summary['gradedCount'] ?? 0} dinilai', style: _metaStyle),
+                    const SizedBox(height: AppSpacing.s8),
+                    if (students.isEmpty)
+                      const EmptyState(icon: Icons.groups_2_outlined, title: 'Belum ada anggota kelas.', description: '')
                     else
                       ListGroup(children: [
-                        for (final item in submissions)
+                        for (final item in students)
                           Builder(builder: (_) {
-                            final submission = Map<String, dynamic>.from(item);
+                            final row = Map<String, dynamic>.from(item);
+                            final submission = row['submission'] is Map ? Map<String, dynamic>.from(row['submission']) : null;
+                            final grade = row['grade'] is Map ? Map<String, dynamic>.from(row['grade']) : null;
+                            final (String label, IconData icon, Color color) status = grade != null
+                              ? ('Nilai ${formatScore(grade['score'])}', Icons.grade_rounded, AppColors.success)
+                              : submission != null
+                                ? ('Belum dinilai', Icons.pending_actions_rounded, AppColors.amber)
+                                : ('Belum mengumpulkan', Icons.hourglass_empty_rounded, AppColors.inkMuted);
                             return ListRow(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              onTap: () => _openFile(submission),
-                              leading: ProfileAvatar(name: submission['studentName']?.toString(), size: 32),
-                              title: Text(submission['studentName']?.toString() ?? ''),
+                              onTap: () async {
+                                final saved = await context.push<bool>('/lecturer/assignments/${widget.assignmentId}/students/${row['studentId']}');
+                                if (saved == true && mounted) await _load();
+                              },
+                              leading: ProfileAvatar(name: row['name']?.toString(), size: 32),
+                              title: Text(row['name']?.toString() ?? ''),
                               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                // Dipecah di batas " · " agar tanggal dan jam tidak terpisah saat baris membungkus.
                                 Wrap(spacing: AppSpacing.s4, children: [
-                                  Text('NIM ${submission['nim']} ·', style: _metaStyle),
-                                  Text(formatDateTime(parseDeadline(submission['submittedAt'])), style: _metaStyle),
+                                  Text('NIM ${row['nim']}${submission == null ? '' : ' ·'}', style: _metaStyle),
+                                  if (submission != null) Text(formatDateTime(parseDeadline(submission['submittedAt'])), style: _metaStyle),
                                 ]),
+                                if (row['removed'] == true) Text('Sudah dikeluarkan dari kelas', style: _metaStyle),
                                 const SizedBox(height: AppSpacing.s4),
-                                Text(submission['originalFilename']?.toString() ?? '', style: AppText.label, overflow: TextOverflow.ellipsis),
-                                if (submission['isLatest'] == true) ...[
-                                  const SizedBox(height: AppSpacing.s4),
-                                  const StatusText(text: 'Versi terbaru', icon: Icons.verified_rounded, color: AppColors.success),
-                                ],
+                                StatusText(text: status.$1, icon: status.$2, color: status.$3),
                               ]),
-                              // Ikon unduh menggantikan chevron: ketuk baris membuka file.
-                              trailing: const Icon(Icons.download_rounded, color: AppColors.inkMuted, size: 20, semanticLabel: 'Unduh file'),
                             );
                           }),
                       ]),

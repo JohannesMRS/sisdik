@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -18,6 +17,7 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/key_value.dart';
 import '../../core/widgets/list_group.dart';
 import '../../services/student_service.dart';
+import 'submission_review_screen.dart';
 import '../../core/formatters.dart';
 
 class AssignmentDetailScreen extends StatefulWidget {
@@ -33,15 +33,22 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   late final service = widget.service ?? StudentService();
   bool downloading = false;
   bool loading = true;
-  bool uploading = false;
-  double progress = 0;
   String? error;
+  final answerController = TextEditingController();
   Map<String, dynamic>? assignment;
   List<dynamic> history = [];
   PlatformFile? file;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    // Jawaban yang diketik tetap ada saat kembali dari layar review; tombol ikut diperbarui.
+    answerController.addListener(() => setState(() {}));
+    _load();
+  }
+
+  @override
+  void dispose() { answerController.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
@@ -76,25 +83,99 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     finally { if (mounted) setState(() => downloading = false); }
   }
 
-  Future<void> _submit() async {
-    if (file == null) return;
-    final confirmed = await ConfirmDialog.show(context, title: 'Kirim tugas', content: 'Kirim file "${file!.name}"?', actionLabel: 'Kirim');
-    if (!confirmed) return;
-    setState(() { uploading = true; progress = 0; error = null; });
-    try {
-      await service.uploadSubmission(widget.assignmentId, file!, onProgress: (sent, total) {
-        if (total > 0 && mounted) setState(() => progress = sent / total);
-      });
+  bool get _canReview => answerController.text.trim().isNotEmpty || file != null;
+
+  /// Ke layar review; bila terkirim, muat ulang dan kosongkan isian.
+  Future<void> _review() async {
+    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SubmissionReviewScreen(
+        assignmentId: widget.assignmentId,
+        answerText: answerController.text,
+        file: file,
+        service: service,
+      ),
+    ));
+    if (sent == true && mounted) {
       file = null;
+      answerController.clear();
       await _load();
-    } on DioException catch (e) {
-      error = ApiClient.mapError(e);
-    } catch (_) {
-      error = 'File tidak dapat dibaca.';
-    } finally {
-      if (mounted) setState(() => uploading = false);
     }
   }
+
+  /// Kiriman final: waktu, jawaban, file, lalu nilai bila sudah ada.
+  List<Widget> _submitted(Map<String, dynamic> submission) {
+    final fileInfo = submission['file'] is Map ? Map<String, dynamic>.from(submission['file']) : null;
+    final answer = submission['answerText']?.toString() ?? '';
+    final grade = assignment!['grade'] is Map ? Map<String, dynamic>.from(assignment!['grade']) : null;
+    return [
+      const SectionHeader(title: 'Pengumpulan Anda'),
+      StatusText(
+        text: 'Terkirim ${formatDateTime(parseDeadline(submission['submittedAt']))}',
+        icon: Icons.check_circle_outline_rounded,
+        color: AppColors.success,
+      ),
+      const SizedBox(height: AppSpacing.s12),
+      if (answer.isNotEmpty) SelectableText(answer, style: AppText.body),
+      if (fileInfo != null) ...[
+        const SizedBox(height: AppSpacing.s12),
+        ListGroup(children: [
+          ListRow(
+            leading: const Icon(Icons.insert_drive_file_outlined, color: AppColors.inkMuted),
+            title: Text(fileInfo['filename']?.toString() ?? '', overflow: TextOverflow.ellipsis),
+            subtitle: Text(formatFileSize(fileInfo['sizeBytes']), style: AppText.dataCaption),
+          ),
+        ]),
+      ],
+      const SizedBox(height: AppSpacing.section),
+      const SectionHeader(title: 'Nilai'),
+      if (grade == null)
+        Text('Belum dinilai.', style: AppText.body.copyWith(color: AppColors.inkMuted))
+      else
+        AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(formatScore(grade['score']), style: AppText.display),
+          Text('dari 100', style: AppText.caption),
+          if ((grade['comment']?.toString() ?? '').isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s12),
+            Text(grade['comment'].toString(), style: AppText.body),
+          ],
+        ])),
+    ];
+  }
+
+  /// Isian jawaban teks + file opsional, lalu ke layar review.
+  List<Widget> _answerForm() => [
+    const SectionHeader(title: 'Kumpulkan Tugas'),
+    TextField(
+      key: const Key('answerField'),
+      controller: answerController,
+      minLines: 6,
+      maxLines: null,
+      maxLength: 20000,
+      keyboardType: TextInputType.multiline,
+      decoration: const InputDecoration(hintText: 'Ketik jawaban Anda di sini (opsional bila melampirkan file)', alignLabelWithHint: true),
+    ),
+    const SizedBox(height: AppSpacing.s12),
+    AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('File (opsional) · PDF, DOCX, PPTX, atau ZIP · maksimal 10 MB', style: AppText.caption),
+      const SizedBox(height: AppSpacing.s12),
+      if (file != null) ...[
+        Row(children: [
+          const Icon(Icons.description_outlined, color: AppColors.inkMuted, size: 20),
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(child: Text(file!.name, style: AppText.bodyMedium, overflow: TextOverflow.ellipsis)),
+          IconButton(tooltip: 'Hapus file', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => file = null)),
+        ]),
+        const SizedBox(height: AppSpacing.s8),
+      ],
+      SecondaryButton(label: file == null ? 'Pilih File' : 'Ganti File', icon: Icons.attach_file_rounded, onPressed: _pickFile),
+    ])),
+    if (error != null) ...[
+      const SizedBox(height: AppSpacing.s12),
+      StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.danger),
+    ],
+    const SizedBox(height: AppSpacing.s16),
+    PrimaryButton(key: const Key('reviewButton'), label: 'Periksa & Kirim', icon: Icons.fact_check_outlined, onPressed: _canReview ? _review : null),
+  ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -130,37 +211,20 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
               SecondaryButton(label: 'Unduh lampiran', icon: Icons.download_rounded, onPressed: downloading ? null : _openAttachment),
             ],
             const SizedBox(height: AppSpacing.section),
-            const SectionHeader(title: 'Kumpulkan Tugas'),
-            AppCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('PDF, DOCX, PPTX, atau ZIP · maksimal 10 MB', style: AppText.caption),
-              const SizedBox(height: AppSpacing.s12),
-              if (file != null) ...[
-                Row(children: [
-                  const Icon(Icons.description_outlined, color: AppColors.inkMuted, size: 20),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(child: Text(file!.name, style: AppText.bodyMedium, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: AppSpacing.s8),
-                  Text(formatFileSize(file!.lengthSync()), style: AppText.dataCaption),
-                ]),
-                const SizedBox(height: AppSpacing.s12),
-              ],
-              if (error != null) ...[
-                StatusText(text: error!, icon: Icons.error_outline_rounded, color: AppColors.danger),
-                const SizedBox(height: AppSpacing.s12),
-              ],
-              if (uploading) ...[
-                ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(value: progress, minHeight: 4)),
-                const SizedBox(height: AppSpacing.s12),
-              ],
-              SecondaryButton(label: file == null ? 'Pilih File' : 'Ganti File', icon: Icons.attach_file_rounded, onPressed: uploading ? null : _pickFile),
-              const SizedBox(height: AppSpacing.s8),
-              PrimaryButton(label: 'Kirim', icon: Icons.upload_rounded, loading: uploading, onPressed: file == null || uploading ? null : _submit),
-            ])),
-            const SizedBox(height: AppSpacing.section),
-            const SectionHeader(title: 'Riwayat Pengumpulan'),
-            if (history.isEmpty)
-              Text('Belum ada file dikumpulkan.', style: AppText.body.copyWith(color: AppColors.inkMuted))
-            else
+            Builder(builder: (_) {
+              final submission = assignment!['submission'] is Map ? Map<String, dynamic>.from(assignment!['submission']) : null;
+              final closed = parseDeadline(assignment!['deadline'])?.isBefore(DateTime.now()) ?? false;
+              final List<Widget> children = submission != null
+                ? _submitted(submission)
+                : closed
+                  ? [Text('Deadline sudah lewat; tugas tidak dapat dikumpulkan.', style: AppText.body.copyWith(color: AppColors.inkMuted))]
+                  : _answerForm();
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+            }),
+            // Riwayat berversi hanya ada pada data sebelum Fase 2A.
+            if (history.length > 1) ...[
+              const SizedBox(height: AppSpacing.section),
+              const SectionHeader(title: 'Riwayat Pengumpulan'),
               ListGroup(children: [
                 for (final item in history)
                   Builder(builder: (_) {
@@ -168,17 +232,12 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
                     return ListRow(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       leading: const Icon(Icons.insert_drive_file_outlined),
-                      title: Text(row['originalFilename']?.toString() ?? '', style: AppText.bodyMedium, overflow: TextOverflow.ellipsis),
-                      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${formatFileSize(row['sizeBytes'])} · ${formatDateTime(parseDeadline(row['submittedAt']))}', style: AppText.dataCaption),
-                        if (row['isLatest'] == true) ...[
-                          const SizedBox(height: AppSpacing.s4),
-                          const StatusText(text: 'Versi terbaru', icon: Icons.verified_rounded, color: AppColors.success),
-                        ],
-                      ]),
+                      title: Text(row['originalFilename']?.toString() ?? 'Jawaban teks', style: AppText.bodyMedium, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(formatDateTime(parseDeadline(row['submittedAt'])), style: AppText.dataCaption),
                     );
                   }),
               ]),
+            ],
           ]),
   );
 }

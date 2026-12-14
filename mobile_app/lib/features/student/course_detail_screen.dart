@@ -10,19 +10,22 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/assignment_status.dart';
+import '../../core/widgets/meeting_link.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
 
 /// Detail satu kelas yang diikuti mahasiswa: dosen, jadwal, dan tugas.
 class StudentClassDetailScreen extends StatefulWidget {
   final String classId;
-  const StudentClassDetailScreen({super.key, required this.classId});
+  // Dapat diganti saat pengujian.
+  final StudentService? service;
+  const StudentClassDetailScreen({super.key, required this.classId, this.service});
   @override
   State<StudentClassDetailScreen> createState() => _StudentClassDetailScreenState();
 }
 
 class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
-  final service = StudentService();
+  late final service = widget.service ?? StudentService();
   bool loading = true;
   String? error;
   Map<String, dynamic>? data;
@@ -63,6 +66,10 @@ class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
               KeyValue(label: 'Dosen', value: lecturers.isEmpty ? '-' : lecturers),
               KeyValue(label: 'Beban & semester', value: '${course['credits']} SKS · Semester ${course['semester']}'),
             ]),
+            if ((data!['meetingUrl'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.s16),
+              MeetingLinkButton(url: data!['meetingUrl'].toString()),
+            ],
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Jadwal'),
             if (schedules.isEmpty)

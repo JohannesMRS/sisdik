@@ -48,6 +48,7 @@ dependencies:
   uuid: ^4.6.0
   camera: ^0.12.2
   image_picker: ^1.2.4
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

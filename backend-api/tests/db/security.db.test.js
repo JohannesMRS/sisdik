@@ -91,6 +91,9 @@ beforeAll(async () => {
   )).rows[0].id;
   ids.assignmentA = await assignment(ids.classA, ids.lecturerA, 'Tugas A');
   ids.assignmentB = await assignment(ids.classB, ids.lecturerB, 'Tugas B');
+  // Pengumpulan hanya sekali (Fase 2A): tiap skenario upload memakai tugasnya sendiri.
+  ids.assignmentSha = await assignment(ids.classA, ids.lecturerA, 'Tugas SHA');
+  ids.assignmentUtf8 = await assignment(ids.classA, ids.lecturerA, 'Tugas UTF-8');
 });
 
 afterAll(async () => {
@@ -291,12 +294,12 @@ describe('Integrity', () => {
 
   it('SHA-256 file yang diunduh dosen sama dengan file yang diupload mahasiswa', async () => {
     const tokenA = await tokenFor(`T${suffix}SA`);
-    const uploaded = await request(app).post(`${API}/student/assignments/${ids.assignmentA}/submissions`)
+    const uploaded = await request(app).post(`${API}/student/assignments/${ids.assignmentSha}/submissions`)
       .set(auth(tokenA)).attach('file', pdfBuffer, { filename: 'integritas.pdf', contentType: 'application/pdf' });
     expect(uploaded.status).toBeLessThan(300);
     const submission = (await db(
       'SELECT id, sha256 FROM assignment_submissions WHERE assignment_id = $1 AND student_id = $2 AND is_latest',
-      [ids.assignmentA, ids.studentA],
+      [ids.assignmentSha, ids.studentA],
     )).rows[0];
 
     const tokenLA = await tokenFor(`T${suffix}LA`);
@@ -345,14 +348,14 @@ describe('Nama file non-ASCII', () => {
   it('upload "Laporan—final.pdf" tersimpan utuh dan bisa diunduh dosen (bukan 500)', async () => {
     const name = 'Laporan—final.pdf';
     const tokenA = await tokenFor(`T${suffix}SA`);
-    const uploaded = await request(app).post(`${API}/student/assignments/${ids.assignmentA}/submissions`)
+    const uploaded = await request(app).post(`${API}/student/assignments/${ids.assignmentUtf8}/submissions`)
       .set(auth(tokenA)).attach('file', pdfBuffer, { filename: name, contentType: 'application/pdf' });
     expect(uploaded.status).toBeLessThan(300);
-    expect(uploaded.body.data.originalFilename).toBe(name);
+    expect(uploaded.body.data.file.filename).toBe(name);
 
     const submission = (await db(
       'SELECT id, original_filename FROM assignment_submissions WHERE assignment_id = $1 AND student_id = $2 AND is_latest',
-      [ids.assignmentA, ids.studentA],
+      [ids.assignmentUtf8, ids.studentA],
     )).rows[0];
     expect(submission.original_filename).toBe(name);
 

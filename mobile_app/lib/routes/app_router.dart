@@ -12,6 +12,7 @@ import '../features/student/assignment_detail_screen.dart';
 import '../features/lecturer/lecturer_course_detail_screen.dart';
 import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/advisee_screen.dart';
+import '../features/lecturer/grading_screen.dart';
 import '../features/lecturer/submission_list_screen.dart';
 import '../features/auth/face_camera_screen.dart';
 import '../features/admin/user_list_screen.dart';
@@ -107,6 +108,7 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/lecturer/classes/:classId/assignments/create', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/lecturer/assignments/:assignmentId/edit', pageBuilder: (context, state) => fadeSlidePage(state, LecturerAssignmentFormScreen(assignmentId: state.pathParameters['assignmentId']))),
       GoRoute(path: '/lecturer/advisees', pageBuilder: (context, state) => fadeSlidePage(state, AdviseeScreen(advisee: Map<String, dynamic>.from(state.extra as Map? ?? {})))),
+      GoRoute(path: '/lecturer/assignments/:assignmentId/students/:studentId', pageBuilder: (context, state) => fadeSlidePage(state, GradingScreen(assignmentId: state.pathParameters['assignmentId']!, studentId: state.pathParameters['studentId']!))),
       GoRoute(path: '/lecturer/submissions/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerSubmissionListScreen(assignmentId: state.pathParameters['assignmentId']!))),
       // Rute admin (dijaga roleRedirect). `/new` didaftarkan sebelum `/:id`.
       GoRoute(path: '/admin/students', pageBuilder: (context, state) => fadeSlidePage(state, const UserListScreen(role: 'student'))),

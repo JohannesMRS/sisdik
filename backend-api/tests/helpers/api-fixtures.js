@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 /**
  * Pembuat data uji untuk test HTTP (supertest) di atas transaksi `openTestTransaction`.
  */
@@ -93,4 +94,18 @@ async function createClass(db, { courseId, classGroupId, periodId, lecturerIds =
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
-module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, tokenFor, auth };
+/** Pengumpulan langsung di DB: teks saja, file saja (`withFile`), atau keduanya. */
+async function createSubmission(db, { assignmentId, studentId, answerText = null, withFile = false, isLatest = true }) {
+  const file = withFile
+    ? ['jawaban.pdf', `${crypto.randomUUID()}.pdf`, 'application/pdf', 1024, 'a'.repeat(64)]
+    : [null, null, null, null, null];
+  const result = await db.client.query(
+    `INSERT INTO assignment_submissions
+       (assignment_id, student_id, answer_text, original_filename, stored_filename, mime_type, size_bytes, sha256, is_latest)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [assignmentId, studentId, answerText, ...file, isLatest],
+  );
+  return { id: result.rows[0].id };
+}
+
+module.exports = { API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, tokenFor, auth };
