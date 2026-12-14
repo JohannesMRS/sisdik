@@ -127,3 +127,37 @@ JOIN assignments a ON a.id = s.assignment_id AND a.title = 'Essay: Stack dan Que
 JOIN users st ON st.id = s.student_id AND st.identifier = '2505101002'
 JOIN users l ON l.identifier = '198502022010012002'
 ON CONFLICT (assignment_id, student_id) DO NOTHING;
+
+-- Fase 2B: dua sesi presensi tertutup TRPL301 TRPL 3A (pertemuan 1–2) agar rekap langsung terlihat.
+-- Kode sesi lama tidak disimpan (code_plain NULL); hash diisi nilai acak yang tidak bisa dipakai.
+INSERT INTO attendance_sessions (class_id, meeting_number, code_hash, require_face, opened_by, opened_at, closes_at, closed_at)
+SELECT k.id, m.n, encode(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 'hex'), false, l.id,
+  now() - (m.days || ' days')::interval,
+  now() - (m.days || ' days')::interval + interval '15 minutes',
+  now() - (m.days || ' days')::interval + interval '15 minutes'
+FROM classes k
+JOIN courses c ON c.id = k.course_id AND c.code = 'TRPL301'
+JOIN class_groups cg ON cg.id = k.class_group_id AND cg.cohort_year = 2025 AND cg.section = 'A'
+JOIN study_programs sp ON sp.id = cg.study_program_id AND sp.code = 'TRPL'
+JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
+JOIN users l ON l.identifier = '198502022010012002'
+CROSS JOIN (VALUES (1, 14), (2, 7)) AS m(n, days)
+ON CONFLICT (class_id, meeting_number) DO NOTHING;
+
+-- Pertemuan 1: 001 hadir, 002 hadir, 003 izin. Pertemuan 2: 001 hadir, 002 sakit, 003 tanpa catatan (= alpa).
+INSERT INTO attendance_records (session_id, student_id, status, method, recorded_at, updated_by)
+SELECT s.id, st.id, r.status, r.method, s.opened_at + interval '3 minutes',
+  CASE WHEN r.method = 'manual' THEN s.opened_by END
+FROM (VALUES
+  (1, '2505101001', 'hadir', 'code'), (1, '2505101002', 'hadir', 'code'), (1, '2505101003', 'izin', 'manual'),
+  (2, '2505101001', 'hadir', 'code'), (2, '2505101002', 'sakit', 'manual')
+) AS r(meeting, nim, status, method)
+JOIN users st ON st.identifier = r.nim
+JOIN attendance_sessions s ON s.meeting_number = r.meeting
+JOIN classes k ON k.id = s.class_id
+JOIN courses c ON c.id = k.course_id AND c.code = 'TRPL301'
+JOIN class_groups cg ON cg.id = k.class_group_id AND cg.cohort_year = 2025 AND cg.section = 'A'
+JOIN study_programs sp ON sp.id = cg.study_program_id AND sp.code = 'TRPL'
+JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
+JOIN class_members cm ON cm.class_id = k.id AND cm.student_id = st.id
+ON CONFLICT (session_id, student_id) DO NOTHING;
