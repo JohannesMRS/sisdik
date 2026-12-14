@@ -21,7 +21,7 @@ function toProgram(row) {
 }
 
 const STUDENT_SELECT = `
-  SELECT u.id, u.identifier, u.is_active, u.must_change_password, s.full_name, s.gpa, s.cohort_year,
+  SELECT u.id, u.identifier, u.is_active, u.must_change_password, s.full_name, s.cohort_year,
          s.status, s.semester_adjustment, s.class_group_id,
          sp.id AS program_id, sp.code AS program_code, sp.name AS program_name, sp.max_semester,
          cg.section AS group_section, cg.cohort_year AS group_cohort
@@ -38,7 +38,7 @@ function toStudent(row, period) {
     name: row.full_name,
     nim: row.identifier,
     studyProgram: toProgram(row),
-    gpa: Number(row.gpa),
+    gpa: null,
     cohortYear: row.cohort_year,
     classGroup: row.class_group_id
       ? { id: row.class_group_id, name: classGroupName(row.program_code, groupSemester, row.group_section, row.group_cohort) }

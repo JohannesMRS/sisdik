@@ -40,7 +40,7 @@ describe('Akun mahasiswa', () => {
     ids.student = response.body.data.id;
     const loggedIn = await login(id('S1'), id('S1'));
     expect(loggedIn.status).toBe(200);
-    expect(loggedIn.body.data.user).toMatchObject({ mustChangePassword: true, gpa: 0, studyProgram: 'Teknologi Rekayasa Perangkat Lunak' });
+    expect(loggedIn.body.data.user).toMatchObject({ mustChangePassword: true, gpa: null, studyProgram: 'Teknologi Rekayasa Perangkat Lunak' });
   });
 
   it('prodi wajib (admin jurusan), NIM bentrok → 409', async () => {
@@ -69,7 +69,7 @@ describe('Akun mahasiswa', () => {
     expect(edited.status).toBe(200);
     expect((await login(id('S3'), id('S1'))).status).toBe(200);
     const detail = await asAdmin(request(app).get(`${API}/admin/students/${ids.student}`));
-    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: 0, name: 'Budi Santoso', isActive: true, classes: [] });
+    expect(detail.body.data).toMatchObject({ nim: id('S3'), gpa: null, name: 'Budi Santoso', isActive: true, classes: [] });
     const audit = await db("SELECT metadata FROM audit_logs WHERE action = 'ADMIN_USER_UPDATED' AND entity_id = $1", [ids.student]);
     expect(audit.rows[0].metadata.fields).toEqual(['nim']);
     expect(JSON.stringify(audit.rows[0].metadata)).not.toMatch(/password|hash/i);
@@ -97,7 +97,7 @@ describe('Akun mahasiswa', () => {
     const byName = await asAdmin(request(app).get(`${API}/admin/students?q=bUdI`));
     expect(byName.body.data.map((s) => s.id)).toContain(ids.student);
     expect(byName.body.data.find((s) => s.id === ids.student))
-      .toMatchObject({ name: 'Budi Santoso', nim: id('S3'), gpa: 0, isActive: true, studyProgram: { code: 'TRPL' } });
+      .toMatchObject({ name: 'Budi Santoso', nim: id('S3'), gpa: null, isActive: true, studyProgram: { code: 'TRPL' } });
     const byNim = await asAdmin(request(app).get(`${API}/admin/students?q=${suffix}S3`));
     expect(byNim.body.data.map((s) => s.id)).toEqual([ids.student]);
   });
