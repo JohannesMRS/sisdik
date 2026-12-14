@@ -1,7 +1,7 @@
 const { publicError } = require('../../middlewares/authenticate');
 const service = require('./service');
 const {
-  classParamsSchema, sessionParamsSchema, sessionStudentParamsSchema, openSessionSchema, statusSchema,
+  classParamsSchema, sessionParamsSchema, sessionStudentParamsSchema, openSessionSchema, statusSchema, checkInSchema,
 } = require('./schema');
 
 function validate(schema, value) {
@@ -33,4 +33,14 @@ module.exports = {
     return service.setStatus(req.user.id, params.sessionId, params.studentId, validate(statusSchema, req.body).status, req.ip);
   }),
   getRecap: handle((req) => service.getRecap(req.user.id, classId(req), req.ip)),
+  checkIn: handle((req) => {
+    const body = validate(checkInSchema, req.body);
+    return service.checkIn(req.user.id, sessionId(req), {
+      code: body.code,
+      challengeId: body.challengeId,
+      selfie: req.files?.selfie?.[0]?.buffer,
+      selfieTurn: req.files?.selfieTurn?.[0]?.buffer,
+    }, req.ip);
+  }, 201),
+  getStudentAttendance: handle((req) => service.getStudentAttendance(req.user.id, classId(req), req.ip)),
 };

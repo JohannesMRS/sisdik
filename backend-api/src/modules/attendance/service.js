@@ -6,6 +6,9 @@ const crypto = require('crypto');
 const { query, pool } = require('../../config/db');
 const { publicError } = require('../../middlewares/authenticate');
 const { writeAudit } = require('../../utils/audit');
+const { matchFaceForUser } = require('../auth/service');
+
+const MAX_CODE_ATTEMPTS = 5;
 
 const hashCode = (sessionId, code) => crypto.createHash('sha256').update(`${sessionId}:${code}`).digest('hex');
 const newCode = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
@@ -257,7 +260,107 @@ async function getRecap(lecturerId, classId, ipAddress) {
   };
 }
 
+/* ---------- Mahasiswa ---------- */
+
+async function memberClass(studentId, classId, ipAddress) {
+  const found = await query(
+    'SELECT 1 FROM class_members WHERE class_id = $1 AND student_id = $2 AND removed_at IS NULL',
+    [classId, studentId],
+  );
+  if (!found.rowCount) throw await denied(studentId, ipAddress, 'class', classId, 'Kelas tidak ditemukan.');
+}
+
+async function memberSession(studentId, sessionId, ipAddress) {
+  const found = await query(
+    `SELECT s.class_id FROM attendance_sessions s
+     JOIN class_members cm ON cm.class_id = s.class_id AND cm.student_id = $1 AND cm.removed_at IS NULL
+     WHERE s.id = $2`,
+    [studentId, sessionId],
+  );
+  if (!found.rows[0]) throw await denied(studentId, ipAddress, 'attendance_session', sessionId, 'Sesi presensi tidak ditemukan.');
+  await expireSessions(found.rows[0].class_id);
+  return (await query('SELECT * FROM attendance_sessions WHERE id = $1', [sessionId])).rows[0];
+}
+
+const alreadyRecorded = () => publicError(409, 'ALREADY_RECORDED', 'Presensi Anda untuk sesi ini sudah tercatat.');
+
+/**
+ * Urutan: sesi terbuka → belum tercatat → batas percobaan → kode → wajah (bila wajib).
+ * Kode dicek sebelum wajah, sehingga gagal wajah tidak menambah percobaan kode.
+ */
+async function checkIn(studentId, sessionId, { code, challengeId, selfie, selfieTurn }, ipAddress) {
+  const session = await memberSession(studentId, sessionId, ipAddress);
+  if (!isOpen(session)) throw publicError(400, 'SESSION_CLOSED', 'Sesi presensi sudah ditutup.');
+  const existing = await query('SELECT 1 FROM attendance_records WHERE session_id = $1 AND student_id = $2', [sessionId, studentId]);
+  if (existing.rowCount) throw alreadyRecorded();
+  const tried = await query('SELECT attempts FROM attendance_attempts WHERE session_id = $1 AND student_id = $2', [sessionId, studentId]);
+  if ((tried.rows[0]?.attempts ?? 0) >= MAX_CODE_ATTEMPTS) {
+    throw publicError(429, 'TOO_MANY_ATTEMPTS', 'Terlalu banyak kode salah. Hubungi dosen untuk dicatat manual.');
+  }
+
+  const given = hashCode(sessionId, code);
+  if (!crypto.timingSafeEqual(Buffer.from(given), Buffer.from(session.code_hash))) {
+    const counted = await query(
+      `INSERT INTO attendance_attempts (session_id, student_id, attempts) VALUES ($1, $2, 1)
+       ON CONFLICT (session_id, student_id) DO UPDATE SET attempts = attendance_attempts.attempts + 1
+       RETURNING attempts`,
+      [sessionId, studentId],
+    );
+    await writeAudit({
+      userId: studentId, action: 'ATTENDANCE_CODE_FAILED', entityType: 'attendance_session', entityId: sessionId, ipAddress,
+      metadata: { attempts: counted.rows[0].attempts },
+    });
+    throw publicError(400, 'INVALID_CODE', 'Kode presensi salah.');
+  }
+
+  let method = 'code';
+  if (session.require_face) {
+    if (!challengeId || !selfie || !selfieTurn) {
+      throw publicError(400, 'FACE_REQUIRED', 'Sesi ini mewajibkan verifikasi wajah.');
+    }
+    await matchFaceForUser(studentId, challengeId, selfie, selfieTurn);
+    method = 'code_face';
+  }
+
+  const row = await withTransaction(async (client) => {
+    const inserted = await client.query(
+      `INSERT INTO attendance_records (session_id, student_id, status, method) VALUES ($1, $2, 'hadir', $3)
+       ON CONFLICT (session_id, student_id) DO NOTHING RETURNING status, method, recorded_at`,
+      [sessionId, studentId, method],
+    );
+    return inserted.rows[0];
+  });
+  if (!row) throw alreadyRecorded();
+  await writeAudit({
+    userId: studentId, action: 'ATTENDANCE_RECORDED', entityType: 'attendance_session', entityId: sessionId, ipAddress,
+    metadata: { method },
+  });
+  return { status: row.status, method: row.method, recordedAt: row.recorded_at };
+}
+
+async function getStudentAttendance(studentId, classId, ipAddress) {
+  await memberClass(studentId, classId, ipAddress);
+  await expireSessions(classId);
+  const open = (await query('SELECT * FROM attendance_sessions WHERE class_id = $1 AND closed_at IS NULL', [classId])).rows[0];
+  const sessions = await closedSessionsOf(classId);
+  const ids = sessions.map((row) => row.id).concat(open ? [open.id] : []);
+  const records = await recordsFor(ids);
+  const summary = summarize(sessions, records, studentId);
+  return {
+    openSession: open ? {
+      id: open.id,
+      meetingNumber: open.meeting_number,
+      requireFace: open.require_face,
+      closesAt: open.closes_at,
+      recorded: records.get(`${open.id}:${studentId}`)?.status ?? null,
+    } : null,
+    history: sessions.map((row) => ({ meetingNumber: row.meeting_number, openedAt: row.opened_at, status: summary.statuses[row.id] })),
+    summary: { hadir: summary.hadir, izin: summary.izin, sakit: summary.sakit, alpa: summary.alpa, percent: summary.percent },
+  };
+}
+
 module.exports = {
   hashCode, expireSessions, effectiveStatus, summarize, closedSessionsOf, recordsFor, withTransaction,
   openSession, listSessions, getSession, closeSession, deleteSession, setStatus, getRecap,
+  checkIn, getStudentAttendance,
 };

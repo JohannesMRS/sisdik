@@ -446,6 +446,34 @@ async function disableFace(userId, ipAddress) {
   return null;
 }
 
+function compareFace(embedding, direction, selfie, selfieTurn) {
+  return callFaceService(
+    '/verify',
+    [{ field: 'file', buffer: selfie }, { field: 'turn_file', buffer: selfieTurn }],
+    { embedding: Buffer.from(embedding).toString('hex'), direction },
+  );
+}
+
+/**
+ * Verifikasi wajah + liveness untuk pengguna yang SUDAH login (mis. presensi).
+ * Embedding diambil dari userId sesi, bukan dari isi permintaan.
+ */
+async function matchFaceForUser(userId, challengeId, selfie, selfieTurn) {
+  const direction = consumeFaceChallenge(challengeId);
+  const credential = await query(
+    `SELECT embedding, model_version FROM face_credentials
+     WHERE user_id = $1 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`,
+    [userId],
+  );
+  if (!credential.rows[0]) throw publicError(400, 'FACE_NOT_ENROLLED', 'Wajah belum didaftarkan. Daftarkan wajah di menu Profil.');
+  const result = await compareFace(credential.rows[0].embedding, direction, selfie, selfieTurn);
+  if (!result.verified) throw publicError(401, 'FACE_INVALID', 'Wajah tidak cocok dengan akun ini.');
+  if (!result.liveness) {
+    throw publicError(401, 'FACE_LIVENESS_FAILED', 'Gerakan kepala tidak sesuai instruksi. Ulangi dengan instruksi baru.');
+  }
+  return { modelVersion: credential.rows[0].model_version };
+}
+
 async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddress }) {
   // Tantangan dihabiskan lebih dulu agar tidak bisa dipakai ulang, apa pun hasilnya.
   const direction = consumeFaceChallenge(challengeId);
@@ -470,11 +498,7 @@ async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddre
     throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
   }
 
-  const result = await callFaceService(
-    '/verify',
-    [{ field: 'file', buffer: selfie }, { field: 'turn_file', buffer: selfieTurn }],
-    { embedding: Buffer.from(user.embedding).toString('hex'), direction },
-  );
+  const result = await compareFace(user.embedding, direction, selfie, selfieTurn);
   if (!result.verified) {
     await writeAudit({ userId: user.id, action: 'FACE_LOGIN_FAILED', ipAddress });
     throw publicError(401, 'FACE_INVALID', 'Wajah tidak dikenali. Gunakan password.');
@@ -489,6 +513,7 @@ async function verifyFace({ identifier, challengeId, selfie, selfieTurn, ipAddre
 }
 
 module.exports = {
+  matchFaceForUser,
   login,
   logout,
   changePassword,
