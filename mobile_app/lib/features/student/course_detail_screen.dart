@@ -11,7 +11,9 @@ import '../../core/widgets/skeleton_box.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/assignment_status.dart';
 import '../../core/widgets/meeting_link.dart';
+import '../../services/attendance_service.dart';
 import '../../services/student_service.dart';
+import 'attendance_card.dart';
 import '../../core/formatters.dart';
 
 /// Detail satu kelas yang diikuti mahasiswa: dosen, jadwal, dan tugas.
@@ -19,7 +21,8 @@ class StudentClassDetailScreen extends StatefulWidget {
   final String classId;
   // Dapat diganti saat pengujian.
   final StudentService? service;
-  const StudentClassDetailScreen({super.key, required this.classId, this.service});
+  final AttendanceService? attendanceService;
+  const StudentClassDetailScreen({super.key, required this.classId, this.service, this.attendanceService});
   @override
   State<StudentClassDetailScreen> createState() => _StudentClassDetailScreenState();
 }
@@ -70,6 +73,8 @@ class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
               const SizedBox(height: AppSpacing.s16),
               MeetingLinkButton(url: data!['meetingUrl'].toString()),
             ],
+            const SizedBox(height: AppSpacing.section),
+            AttendanceSection(classId: widget.classId, service: widget.attendanceService),
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'Jadwal'),
             if (schedules.isEmpty)

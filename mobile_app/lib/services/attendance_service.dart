@@ -1,4 +1,13 @@
+import 'package:dio/dio.dart';
 import '../core/api_client.dart';
+
+/// Hasil kamera mode capture: tantangan liveness + foto lurus dan foto menoleh.
+class FaceCapture {
+  final String challengeId;
+  final List<int> selfie;
+  final List<int> selfieTurn;
+  const FaceCapture({required this.challengeId, required this.selfie, required this.selfieTurn});
+}
 
 /// Presensi (Fase 2B). Sisi dosen: buka/tutup sesi, ubah status, rekap.
 class AttendanceService {
@@ -31,6 +40,24 @@ class AttendanceService {
 
   Future<Map<String, dynamic>> getRecap(String classId) async =>
     _data(await ApiClient.dio.get('/lecturer/classes/$classId/attendance-recap'));
+
+  // ---- Mahasiswa ----
+
+  Future<Map<String, dynamic>> getStudentAttendance(String classId) async =>
+    _data(await ApiClient.dio.get('/student/classes/$classId/attendance'));
+
+  /// Tanpa wajah dikirim sebagai JSON; dengan wajah sebagai multipart.
+  Future<Map<String, dynamic>> checkIn(String sessionId, String code, {FaceCapture? face}) async {
+    final Object body = face == null
+      ? {'code': code}
+      : FormData.fromMap({
+          'code': code,
+          'challengeId': face.challengeId,
+          'selfie': MultipartFile.fromBytes(face.selfie, filename: 'selfie.jpg', contentType: DioMediaType('image', 'jpeg')),
+          'selfieTurn': MultipartFile.fromBytes(face.selfieTurn, filename: 'selfie-turn.jpg', contentType: DioMediaType('image', 'jpeg')),
+        });
+    return _data(await ApiClient.dio.post('/student/attendance-sessions/$sessionId/check-in', data: body));
+  }
 }
 
 /// Label tampilan status presensi.
