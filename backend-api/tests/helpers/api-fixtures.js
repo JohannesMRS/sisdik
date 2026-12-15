@@ -175,7 +175,17 @@ async function createAnnouncement(db, {
   return result.rows[0].id;
 }
 
+/** Agenda kalender langsung di DB. Mengembalikan id. */
+async function createAcademicEvent(db, { periodId, title, kind = 'lainnya', startsOn, endsOn, createdBy }) {
+  const result = await db.client.query(
+    `INSERT INTO academic_events (academic_period_id, title, kind, starts_on, ends_on, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [periodId, title, kind, startsOn, endsOn, createdBy],
+  );
+  return result.rows[0].id;
+}
+
 module.exports = {
-  createGradeBatch, createCourseGrade, createClassSchedule, createAnnouncement,
+  createGradeBatch, createCourseGrade, createClassSchedule, createAnnouncement, createAcademicEvent,
   API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, createAttendanceSession, tokenFor, auth,
 };
