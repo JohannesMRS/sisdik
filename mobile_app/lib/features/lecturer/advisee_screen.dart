@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/list_group.dart';
@@ -31,6 +32,8 @@ class AdviseeScreen extends StatelessWidget {
                     title: Text(student['name']?.toString() ?? ''),
                     subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${student['nim'] ?? ''}${student['semester'] == null ? '' : ' · Smt ${student['semester']}'}', style: AppText.dataCaption),
+                      Text('IPK ${student['gpa'] == null ? '-' : formatGpa(student['gpa'])} · ${student['totalCredits'] ?? 0} SKS',
+                        style: AppText.caption.copyWith(color: AppColors.inkMuted)),
                       if (status != null) StatusText(text: status, icon: Icons.info_outline_rounded, color: AppColors.amber),
                     ]),
                   );
