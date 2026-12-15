@@ -8,6 +8,7 @@ const classService = require('./classes.service');
 const adminAccountService = require('./adminAccounts.service');
 const positionService = require('./positions.service');
 const studentImportService = require('./studentImport.service');
+const securityAlertService = require('./security-alerts.service');
 const { publicError } = require('../../middlewares/authenticate');
 const {
   validate, validateId, studyProgramBodySchema, courseBodySchema, courseFilterSchema,
@@ -38,6 +39,7 @@ module.exports = {
   }),
 
   getSummary: handle((req) => summaryService.getSummary(req.adminScope)),
+  listSecurityAlerts: handle((req) => securityAlertService.listSecurityAlerts(req.adminScope, validate(securityAlertService.alertsQuerySchema, req.query))),
   listResetRequests: handle((req) => summaryService.listResetRequests(req.adminScope)),
 
   listStudents: handle((req) => accountService.listStudents(req.adminScope, validate(studentSearchSchema, req.query))),

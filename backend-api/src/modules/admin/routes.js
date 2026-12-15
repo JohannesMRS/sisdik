@@ -14,6 +14,7 @@ const adminGuard = [authenticate, requireRole('admin'), requirePasswordChanged, 
 const deptGuard = [...adminGuard, requireDepartmentAdmin];
 
 router.get('/admin/summary', ...adminGuard, controller.getSummary);
+router.get('/admin/security-alerts', ...adminGuard, controller.listSecurityAlerts);
 router.get('/admin/password-reset-requests', ...adminGuard, controller.listResetRequests);
 
 router.get('/admin/students', ...adminGuard, controller.listStudents);

@@ -83,7 +83,9 @@ async function login({ identifier, password, ipAddress }) {
   }
 
   if (!validUser) {
-    await writeAudit({ action: 'LOGIN_FAILED', ipAddress, metadata: { identifier } });
+    // Alasan hanya untuk audit/peringatan admin; respons ke klien tetap generik.
+    const reason = !user ? 'unknown' : user.is_active ? 'password' : 'inactive';
+    await writeAudit({ action: 'LOGIN_FAILED', ipAddress, metadata: { identifier, reason } });
     throw publicError(401, 'INVALID_CREDENTIALS', 'NIM/NIP atau password salah.');
   }
 
