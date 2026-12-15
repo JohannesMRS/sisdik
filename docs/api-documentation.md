@@ -154,6 +154,26 @@ Dosen membuka sesi presensi; kode 6 digit tetap selama sesi dan hanya terlihat o
 
 Urutan cek check-in: sesi terbuka (400 `SESSION_CLOSED`) → belum tercatat (409 `ALREADY_RECORDED`) → batas 5 kode salah per sesi (429 `TOO_MANY_ATTEMPTS`) → kode (400 `INVALID_CODE`, percobaan +1) → wajah bila wajib (400 `FACE_REQUIRED` / `FACE_NOT_ENROLLED`, 401 `FACE_INVALID` / `FACE_LIVENESS_FAILED`, 503 `FACE_SERVICE_UNAVAILABLE`). Gagal wajah tidak menambah percobaan kode. Embedding wajah diambil dari akun yang login. Bukan anggota / dikeluarkan → 404. Audit: `ATTENDANCE_SESSION_OPENED/CLOSED/DELETED`, `ATTENDANCE_STATUS_CHANGED {studentId, from, to}`, `ATTENDANCE_RECORDED {method}`, `ATTENDANCE_CODE_FAILED {attempts}` (kode tidak pernah masuk audit).
 
+### Nilai akhir, pengesahan, transkrip (Fase 3)
+Skala: A ≥ 81 (4), B ≥ 71 (3), C ≥ 61 (2), D ≥ 41 (1), E (0). Nilai berstatus mengikuti batch (`draft → submitted → approved`, atau `returned` lalu diajukan ulang). IPS/IPK = Σ(bobot × SKS) ÷ ΣSKS, dibulatkan 2 desimal, **hanya dari batch `approved`**; MK diulang memakai nilai periode terbaru untuk IPK. `students.gpa` dihapus; login, `GET /me`, dan daftar akun admin menyertakan `gpa` dan `totalCredits` hasil hitung (`null` bila belum ada nilai).
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /student/transcript | `{gpa, totalCredits, semesters[{period{id,label}, ips, credits, courses[{code, name, credits, score, letter, points, repeated}]}]}` |
+| GET | /lecturer/classes/:classId/final-grades | Daftar anggota + rekap tugas/presensi + `score/letter`, status batch, `isCoordinator` |
+| PUT | /lecturer/classes/:classId/final-grades/:studentId | `{score}` 0–100 (1 desimal) → simpan draft; 409 `BATCH_LOCKED` bila sudah diajukan/disahkan |
+| POST | /lecturer/classes/:classId/final-grades/submit | Koordinator saja (403 `COORDINATOR_ONLY`); semua anggota wajib bernilai (400 `GRADES_INCOMPLETE`) |
+| POST | /lecturer/classes/:classId/final-grades/:studentId/revisions | `{score, reason}` untuk nilai yang sudah disahkan (409 `GRADE_NOT_APPROVED` / `REVISION_PENDING`) |
+| GET | /lecturer/grade-approvals | Kaprodi aktif (403 `NOT_KAPRODI`): batch `submitted` dan revisi `pending` prodinya |
+| GET | /lecturer/grade-approvals/batches/:batchId | Detail batch + daftar nilai |
+| POST | /lecturer/grade-approvals/batches/:batchId/approve \| return | `return` wajib `{note}` (400 `NOTE_REQUIRED`); 409 `BATCH_NOT_SUBMITTED` |
+| POST | /lecturer/grade-approvals/revisions/:revisionId/approve \| reject | 409 `REVISION_DECIDED` bila sudah diputuskan |
+| POST | /admin/grade-imports | Multipart `file` (CSV) + `dryRun` (`true` = pratinjau). Header `nim,kode_mk,tahun_akademik,periode,nilai_angka,nilai_huruf`; semua-atau-tidak, 400 `IMPORT_INVALID` dengan `errors[{line, field, message}]`; hasil satu batch `submitted` per periode menunggu Kaprodi |
+| GET | /admin/grade-imports | Riwayat import (sesuai cakupan admin) |
+| DELETE | /admin/grade-imports/:id | Hapus import yang belum disahkan (409 `BATCH_APPROVED`) |
+
+Audit: `FINAL_GRADE_SAVED {from, to}`, `GRADE_BATCH_SUBMITTED/APPROVED/RETURNED`, `GRADE_REVISION_REQUESTED/REJECTED`, `GRADE_REVISED {from, to}`, `GRADE_IMPORT_CREATED/DELETED`. Contoh CSV: `docs/contoh-import-nilai.csv`.
+
 ### Cakupan admin (Fase 1A)
 Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
 - Admin prodi hanya melihat/mengubah mahasiswa, rombel, MK (MK prodinya + MK Umum hanya-baca), dan dosen pengampu di prodinya. Data prodi lain → `404 NOT_FOUND` + audit `ACCESS_DENIED`.
