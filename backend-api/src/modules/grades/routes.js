@@ -14,4 +14,12 @@ router.post('/lecturer/classes/:classId/final-grades/submit', ...lecturerGuard, 
 router.put('/lecturer/classes/:classId/final-grades/:studentId', ...lecturerGuard, controller.saveFinalGrade);
 router.post('/lecturer/classes/:classId/final-grades/:studentId/revisions', ...lecturerGuard, controller.requestRevision);
 
+// Pengesahan Kaprodi (dosen dengan jabatan kaprodi aktif; dicek di service).
+router.get('/lecturer/grade-approvals', ...lecturerGuard, controller.listApprovals);
+router.get('/lecturer/grade-approvals/batches/:batchId', ...lecturerGuard, controller.getBatch);
+router.post('/lecturer/grade-approvals/batches/:batchId/approve', ...lecturerGuard, controller.approveBatch);
+router.post('/lecturer/grade-approvals/batches/:batchId/return', ...lecturerGuard, controller.returnBatch);
+router.post('/lecturer/grade-approvals/revisions/:revisionId/approve', ...lecturerGuard, controller.approveRevision);
+router.post('/lecturer/grade-approvals/revisions/:revisionId/reject', ...lecturerGuard, controller.rejectRevision);
+
 module.exports = router;

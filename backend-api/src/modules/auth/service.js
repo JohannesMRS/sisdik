@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const { query } = require('../../config/db');
 const { hashPassword, verifyPassword, validatePasswordPolicy } = require('../../utils/password');
 const { summaryOf } = require('../grades/academic-record');
+const { activePositions } = require('../grades/kaprodi.service');
 const { writeAudit } = require('../../utils/audit');
 const { publicError } = require('../../middlewares/authenticate');
 const { processProfilePhoto } = require('../../utils/profilePhoto');
@@ -35,6 +36,8 @@ async function findUserWithProfile(identifier) {
 
 /** Mahasiswa: IPK & total SKS dihitung dari nilai yang disahkan (Fase 3). */
 async function withAcademicSummary(user) {
+  // Dosen: jabatan aktif (mis. kaprodi) untuk menu Pengesahan Nilai.
+  if (user.role === 'lecturer') return { ...user, positions: await activePositions(user.id) };
   if (user.role !== 'student') return user;
   return { ...user, ...(await summaryOf(user.id)) };
 }
