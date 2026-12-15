@@ -159,7 +159,23 @@ async function createClassSchedule(db, { classId, dayOfWeek, startTime, endTime,
   return result.rows[0].id;
 }
 
+/** Pengumuman langsung di DB. `scope` department memakai jurusan KI. Mengembalikan id. */
+async function createAnnouncement(db, {
+  authorId, scope, studyProgramCode = null, classId = null, audience = 'all', cohortYear = null, classGroupId = null,
+  title = 'Pengumuman', body = 'Isi pengumuman.', pinned = false, expiresAt = null, createdAt = null,
+}) {
+  const result = await db.client.query(
+    `INSERT INTO announcements (author_id, scope, department_id, study_program_id, class_id, audience, cohort_year, class_group_id,
+       title, body, pinned, expires_at, created_at)
+     VALUES ($1, $2::varchar, CASE WHEN $2::varchar = 'department' THEN (SELECT id FROM departments WHERE code = 'KI') END,
+       (SELECT id FROM study_programs WHERE code = $3), $4, $5, $6, $7, $8, $9, $10, $11, COALESCE($12::timestamptz, now()))
+     RETURNING id`,
+    [authorId, scope, studyProgramCode, classId, audience, cohortYear, classGroupId, title, body, pinned, expiresAt, createdAt],
+  );
+  return result.rows[0].id;
+}
+
 module.exports = {
-  createGradeBatch, createCourseGrade, createClassSchedule,
+  createGradeBatch, createCourseGrade, createClassSchedule, createAnnouncement,
   API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, createAttendanceSession, tokenFor, auth,
 };

@@ -10,6 +10,7 @@ const adminRoutes = require('./modules/admin/routes');
 const attendanceRoutes = require('./modules/attendance/routes');
 const gradeRoutes = require('./modules/grades/routes');
 const scheduleRoutes = require('./modules/schedules/routes');
+const announcementRoutes = require('./modules/announcements/routes');
 const { notFoundHandler, errorHandler } = require('../src/middlewares/errorHandler');
 
 const app = express();
@@ -35,6 +36,7 @@ app.use('/api/v1', adminRoutes);
 app.use('/api/v1', attendanceRoutes);
 app.use('/api/v1', gradeRoutes);
 app.use('/api/v1', scheduleRoutes);
+app.use('/api/v1', announcementRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
