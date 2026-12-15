@@ -161,3 +161,87 @@ JOIN study_programs sp ON sp.id = cg.study_program_id AND sp.code = 'TRPL'
 JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
 JOIN class_members cm ON cm.class_id = k.id AND cm.student_id = st.id
 ON CONFLICT (session_id, student_id) DO NOTHING;
+
+-- Fase 3: periode lama (nonaktif) untuk riwayat nilai angkatan 2024.
+INSERT INTO academic_periods (start_year, term, starts_on, ends_on, is_active) VALUES
+  (2024, 'ganjil', '2024-08-01', '2025-01-31', false),
+  (2024, 'genap', '2025-02-01', '2025-07-31', false),
+  (2025, 'ganjil', '2025-08-01', '2026-01-31', false),
+  (2025, 'genap', '2026-02-01', '2026-07-31', false)
+ON CONFLICT (start_year, term) DO NOTHING;
+
+-- MK kurikulum TRPL semester 1–4 yang dipakai riwayat.
+INSERT INTO courses (code, name, credits, semester, study_program_id)
+SELECT c.code, c.name, c.credits, c.semester, sp.id
+FROM (VALUES
+  ('TRPL102', 'Matematika Diskrit', 2, 1),
+  ('TRPL201', 'Pemrograman Berorientasi Objek', 3, 2),
+  ('TRPL202', 'Sistem Basis Data', 3, 2),
+  ('TRPL401', 'Pemrograman Web Lanjut', 3, 4),
+  ('TRPL402', 'Analisis dan Desain Sistem', 2, 4)
+) AS c(code, name, credits, semester)
+JOIN study_programs sp ON sp.code = 'TRPL'
+ON CONFLICT (code) DO NOTHING;
+
+-- Satu batch impor per periode lama, sudah disahkan Kaprodi TRPL.
+INSERT INTO grade_batches (kind, study_program_id, academic_period_id, status, submitted_by, submitted_at,
+  reviewed_by, reviewed_at, created_by)
+SELECT 'import', sp.id, ap.id, 'approved', adm.id, now(), kp.id, now(), adm.id
+FROM academic_periods ap
+JOIN study_programs sp ON sp.code = 'TRPL'
+JOIN users adm ON adm.identifier = 'ADMTRPL'
+JOIN users kp ON kp.identifier = '198502022010012002'
+WHERE ap.start_year IN (2024, 2025) AND NOT ap.is_active
+  AND NOT EXISTS (SELECT 1 FROM grade_batches b WHERE b.kind = 'import'
+    AND b.academic_period_id = ap.id AND b.study_program_id = sp.id);
+
+-- Riwayat semester 1–4 untuk 2405101001–002 (TRPL101 diulang oleh 002 di semester 3).
+INSERT INTO course_grades (batch_id, student_id, course_id, academic_period_id, score, letter, points, source, updated_by)
+SELECT b.id, st.id, c.id, ap.id, g.score,
+  CASE WHEN g.score >= 81 THEN 'A' WHEN g.score >= 71 THEN 'B' WHEN g.score >= 61 THEN 'C' WHEN g.score >= 41 THEN 'D' ELSE 'E' END,
+  CASE WHEN g.score >= 81 THEN 4 WHEN g.score >= 71 THEN 3 WHEN g.score >= 61 THEN 2 WHEN g.score >= 41 THEN 1 ELSE 0 END,
+  'import', b.created_by
+FROM (VALUES
+  ('2405101001', 'TRPL101', 2024, 'ganjil', 85.0), ('2405101001', 'TRPL102', 2024, 'ganjil', 78.5),
+  ('2405101001', 'TRPL201', 2024, 'genap', 82.0), ('2405101001', 'TRPL202', 2024, 'genap', 74.0),
+  ('2405101001', 'TRPL301', 2025, 'ganjil', 88.0), ('2405101001', 'TRPL302', 2025, 'ganjil', 80.0),
+  ('2405101001', 'TRPL401', 2025, 'genap', 76.5), ('2405101001', 'TRPL402', 2025, 'genap', 83.0),
+  ('2405101002', 'TRPL101', 2024, 'ganjil', 55.0), ('2405101002', 'TRPL102', 2024, 'ganjil', 70.0),
+  ('2405101002', 'TRPL201', 2024, 'genap', 72.5), ('2405101002', 'TRPL202', 2024, 'genap', 66.0),
+  ('2405101002', 'TRPL101', 2025, 'ganjil', 79.0), ('2405101002', 'TRPL301', 2025, 'ganjil', 71.0),
+  ('2405101002', 'TRPL302', 2025, 'ganjil', 84.0), ('2405101002', 'TRPL401', 2025, 'genap', 68.5),
+  ('2405101002', 'TRPL402', 2025, 'genap', 77.0)
+) AS g(nim, code, year, term, score)
+JOIN users st ON st.identifier = g.nim
+JOIN courses c ON c.code = g.code
+JOIN academic_periods ap ON ap.start_year = g.year AND ap.term = g.term
+JOIN study_programs sp ON sp.code = 'TRPL'
+JOIN grade_batches b ON b.kind = 'import' AND b.academic_period_id = ap.id AND b.study_program_id = sp.id
+ON CONFLICT (student_id, course_id, academic_period_id) DO NOTHING;
+
+-- Nilai akhir kelas periode aktif: TRPL301 TRPL 3A draft sebagian, TRPL301 TRPL 3B diajukan ke Kaprodi.
+INSERT INTO grade_batches (kind, class_id, study_program_id, academic_period_id, status, submitted_by, submitted_at, created_by)
+SELECT 'class', k.id, sp.id, ap.id, t.status,
+  CASE WHEN t.status = 'submitted' THEN l.id END, CASE WHEN t.status = 'submitted' THEN now() END, l.id
+FROM (VALUES ('A', 'draft'), ('B', 'submitted')) AS t(section, status)
+JOIN courses c ON c.code = 'TRPL301'
+JOIN study_programs sp ON sp.code = 'TRPL'
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = 2025 AND cg.section = t.section
+JOIN academic_periods ap ON ap.is_active
+JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
+JOIN users l ON l.identifier = '198502022010012002'
+ON CONFLICT (class_id) WHERE class_id IS NOT NULL DO NOTHING;
+
+INSERT INTO course_grades (batch_id, student_id, course_id, academic_period_id, score, letter, points, source, updated_by)
+SELECT b.id, st.id, k.course_id, k.academic_period_id, g.score,
+  CASE WHEN g.score >= 81 THEN 'A' WHEN g.score >= 71 THEN 'B' WHEN g.score >= 61 THEN 'C' WHEN g.score >= 41 THEN 'D' ELSE 'E' END,
+  CASE WHEN g.score >= 81 THEN 4 WHEN g.score >= 71 THEN 3 WHEN g.score >= 61 THEN 2 WHEN g.score >= 41 THEN 1 ELSE 0 END,
+  'class', b.created_by
+FROM (VALUES ('2505101001', 86.0), ('2505101002', 78.5), ('2505101004', 81.0), ('2505101005', 69.5)) AS g(nim, score)
+JOIN users st ON st.identifier = g.nim
+JOIN class_members cm ON cm.student_id = st.id
+JOIN classes k ON k.id = cm.class_id
+JOIN courses c ON c.id = k.course_id AND c.code = 'TRPL301'
+JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
+JOIN grade_batches b ON b.class_id = k.id
+ON CONFLICT (student_id, course_id, academic_period_id) DO NOTHING;

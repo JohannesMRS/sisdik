@@ -195,6 +195,12 @@ Migrasi 12 (`12_attendance.sql`, Fase 2B):
 - `attendance_attempts (session_id, student_id PK, attempts)` — penghitung kode salah, batas 5.
 - Down: ketiga tabel dihapus.
 
+Migrasi 13 (`13_grades.sql`, Fase 3):
+- `grade_batches (kind class|import, class_id, study_program_id, academic_period_id, status draft|submitted|approved|returned, submitted_by/at, reviewed_by/at, review_note, created_by)`; CHECK `kind='class'` ⇔ `class_id` terisi, indeks unik parsial `uq_grade_batch_class` (satu batch per kelas).
+- `course_grades (batch_id ON DELETE CASCADE, student_id, course_id, academic_period_id, score NUMERIC(4,1) 0–100 NULL, letter, points, source class|import, updated_by)`; UNIQUE (`student_id`, `course_id`, `academic_period_id`); CHECK `course_grade_letter_points` (huruf ↔ bobot) dan `course_grade_score_letter` (huruf sesuai angka bila ada).
+- `grade_revisions (course_grade_id, old/new score & letter, reason, requested_by, status pending|approved|rejected, decided_by/at, decision_note)`; indeks unik parsial = satu revisi `pending` per nilai.
+- `students.gpa` dihapus (IPK dihitung dari nilai yang disahkan). Down mengembalikan kolom beserta CHECK-nya (tanpa data).
+
 Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
 
 ## Catatan
