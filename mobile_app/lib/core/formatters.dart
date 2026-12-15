@@ -167,3 +167,23 @@ String formatMonthYear(Object? date) {
   final value = DateTime.tryParse(date?.toString() ?? '');
   return value == null ? '-' : '${_monthLong[value.month - 1]} ${value.year}';
 }
+
+/// No. WA `62…` → "+62 812-3456-7890"; '-' bila kosong.
+String formatPhone(Object? phone) {
+  final value = phone?.toString() ?? '';
+  if (value.isEmpty) return '-';
+  if (!value.startsWith('62') || value.length < 8) return value;
+  final rest = value.substring(2);
+  final parts = [rest.substring(0, 3), rest.substring(3, 7), if (rest.length > 7) rest.substring(7)];
+  return '+62 ${parts.join('-')}';
+}
+
+/// Nama dengan gelar: "Dr. Budi, S.Kom., M.Kom."; bagian kosong dilewati.
+String displayNameWithTitle(Object? prefix, Object? name, Object? suffix) {
+  final pre = prefix?.toString().trim() ?? '';
+  final post = suffix?.toString().trim() ?? '';
+  final base = [if (pre.isNotEmpty) pre, name?.toString() ?? ''].join(' ');
+  return post.isEmpty ? base : '$base, $post';
+}
+
+String genderLabel(Object? gender) => switch (gender) { 'L' => 'Laki-laki', 'P' => 'Perempuan', _ => '-' };

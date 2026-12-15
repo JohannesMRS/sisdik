@@ -56,7 +56,8 @@ class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
       final schedules = List<dynamic>.from(data!['schedules'] as List? ?? []);
       final assignments = List<dynamic>.from(data!['assignments'] as List? ?? []);
       final course = Map<String, dynamic>.from(data!['course'] as Map? ?? {});
-      final lecturers = List<dynamic>.from(data!['lecturers'] as List? ?? [])
+      final lecturerList = List<dynamic>.from(data!['lecturers'] as List? ?? []);
+      final lecturers = lecturerList
           .map((l) => l['isCoordinator'] == true ? '${l['name']} (koordinator)' : '${l['name']}').join(', ');
       body = RefreshIndicator(
         onRefresh: _load,
@@ -71,6 +72,15 @@ class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
             KeyValueRow(flex: const [3, 2], children: [
               KeyValue(label: 'Dosen', value: lecturers.isEmpty ? '-' : lecturers),
               KeyValue(label: 'Beban & semester', value: '${course['credits']} SKS · Semester ${course['semester']}'),
+            ]),
+            // Fase 4B: buka profil dosen (kontak tampil bila mengampu kelas ini).
+            Wrap(spacing: AppSpacing.s8, children: [
+              for (final l in lecturerList.where((l) => l['id'] != null))
+                TextButton.icon(
+                  onPressed: () => context.push('/users/${l['id']}'),
+                  icon: const Icon(Icons.person_outline_rounded, size: 18),
+                  label: Text('Profil ${l['name']}'),
+                ),
             ]),
             // Nilai akhir hanya dikirim server setelah disahkan Kaprodi.
             if (data!['finalGrade'] is Map) ...[

@@ -87,7 +87,7 @@ it('daftar kelas: periode aktif dulu, riwayat periode lama, kelas yang dikeluark
   expect(response.status).toBe(200);
   const rows = response.body.data;
   expect(rows.map((row) => row.id)).toEqual([ids.active.classId, ids.old.classId]);
-  expect(rows[0]).toMatchObject({ period: { isActive: true }, lecturers: [{ name: 'Dosen Koordinator', isCoordinator: true }] });
+  expect(rows[0]).toMatchObject({ period: { isActive: true }, lecturers: [{ id: ids.lecturer, name: 'Dosen Koordinator', isCoordinator: true }] });
   expect(rows[1].period).toMatchObject({ isActive: false, label: '2092/2093 Genap' });
 });
 

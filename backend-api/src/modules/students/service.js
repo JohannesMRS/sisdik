@@ -77,7 +77,7 @@ const CLASS_SELECT = `
 async function classExtras(rows) {
   const classIds = rows.map((row) => row.id);
   const [lecturers, schedules] = await Promise.all([
-    query(`SELECT cl.class_id, l.full_name, cl.is_coordinator FROM class_lecturers cl JOIN lecturers l ON l.user_id = cl.lecturer_id
+    query(`SELECT cl.class_id, cl.lecturer_id, l.full_name, cl.is_coordinator FROM class_lecturers cl JOIN lecturers l ON l.user_id = cl.lecturer_id
            WHERE cl.class_id = ANY($1::uuid[]) ORDER BY cl.is_coordinator DESC, l.full_name`, [classIds]),
     schedulesForClasses(classIds),
   ]);
@@ -87,7 +87,7 @@ async function classExtras(rows) {
     classGroupName: classGroupName(row.program_code, computeSemester({ startYear: row.start_year, term: row.term }, { cohortYear: row.cohort_year }), row.section, row.cohort_year),
     period: { id: row.period_id, label: periodLabel({ startYear: row.start_year, term: row.term }), isActive: row.period_active },
     meetingUrl: row.meeting_url,
-    lecturers: lecturers.rows.filter((item) => item.class_id === row.id).map((item) => ({ name: item.full_name, isCoordinator: item.is_coordinator })),
+    lecturers: lecturers.rows.filter((item) => item.class_id === row.id).map((item) => ({ id: item.lecturer_id, name: item.full_name, isCoordinator: item.is_coordinator })),
     schedules: schedules.get(row.id) ?? [],
   });
 }

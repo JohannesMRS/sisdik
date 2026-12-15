@@ -15,6 +15,8 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final String? hintText;
   final bool monospace;
+  final int maxLines;
+  final int? maxLength;
 
   const AppTextField({
     super.key,
@@ -28,6 +30,8 @@ class AppTextField extends StatelessWidget {
     this.onChanged,
     this.hintText,
     this.monospace = false,
+    this.maxLines = 1,
+    this.maxLength,
   });
 
   @override
@@ -40,6 +44,8 @@ class AppTextField extends StatelessWidget {
         controller: controller,
         obscureText: obscureText,
         keyboardType: keyboardType,
+        maxLines: obscureText ? 1 : maxLines,
+        maxLength: maxLength,
         onChanged: onChanged,
         style: monospace ? AppText.data.copyWith(fontSize: 16, height: 24 / 16) : AppText.body,
         decoration: InputDecoration(

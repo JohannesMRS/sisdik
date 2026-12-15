@@ -63,3 +63,20 @@ String? validateAssignmentForm(String title, DateTime? deadline) {
 /// Teks wajib diisi (spasi saja dianggap kosong).
 String? validateRequiredText(String input, String label) =>
     input.trim().isEmpty ? '$label wajib diisi.' : null;
+
+/// Email profil: kosong boleh (berarti dihapus); selain itu format sederhana nama@domain.tld.
+String? validateEmail(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return null;
+  final ok = text.length <= 120 && RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text);
+  return ok ? null : 'Format email tidak valid.';
+}
+
+/// No. WA: kosong boleh; 08…/+62…/62… dinormalisasi seperti server lalu 10–15 digit.
+String? validatePhone(String value) {
+  var digits = value.replaceAll(RegExp(r'[\s.\-()]'), '');
+  if (digits.isEmpty) return null;
+  if (digits.startsWith('+')) digits = digits.substring(1);
+  if (digits.startsWith('0')) digits = '62${digits.substring(1)}';
+  return RegExp(r'^62\d{8,13}$').hasMatch(digits) ? null : 'Nomor WA tidak valid.';
+}

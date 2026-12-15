@@ -7,6 +7,8 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
+import '../../core/formatters.dart';
+import '../profile/profile_about_section.dart';
 import '../profile/profile_widgets.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
@@ -109,9 +111,20 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
-                ProfileHeader(name: profile!['name']?.toString(), roleLabel: widget.roleLabel),
+                ProfileHeader(
+                  name: displayNameWithTitle(profile!['academicTitlePrefix'], profile!['name'], profile!['academicTitleSuffix']),
+                  roleLabel: widget.roleLabel,
+                ),
                 const SizedBox(height: AppSpacing.s24),
                 KeyValue(label: widget.identifierLabel, value: (profile!['nip'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
+                const SizedBox(height: AppSpacing.section),
+                ProfileAboutSection(
+                  profile: profile!,
+                  onUpdated: (saved) {
+                    setState(() => profile = {...profile!, ...saved});
+                    context.read<AuthProvider>().applyProfile(saved);
+                  },
+                ),
                 const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Keamanan'),
                 // Satu grup: password, biometric, dan wajah.

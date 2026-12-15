@@ -7,6 +7,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
+import '../profile/profile_about_section.dart';
 import '../profile/profile_widgets.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
@@ -112,6 +113,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   KeyValue(label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-'),
                   KeyValue(label: 'IPK', value: formatGpa(profile!['gpa']), isData: true),
                 ]),
+                const SizedBox(height: AppSpacing.section),
+                ProfileAboutSection(
+                  profile: profile!,
+                  onUpdated: (saved) {
+                    setState(() => profile = {...profile!, ...saved});
+                    context.read<AuthProvider>().applyProfile(saved);
+                  },
+                ),
                 const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Akademik'),
                 ListGroup(children: [

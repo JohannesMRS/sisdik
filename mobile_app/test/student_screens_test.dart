@@ -154,6 +154,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Teknik Komputer'), findsOneWidget);
     expect(find.text('Ganti foto'), findsOneWidget);
+    expect(find.text('Tentang & kontak'), findsOneWidget);
+    // Fase 4B: "Tentang & kontak" mendorong bagian keamanan ke bawah layar.
+    await tester.scrollUntilVisible(find.text('Ganti Password'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Keamanan'), findsOneWidget);
     expect(find.text('Ganti Password'), findsOneWidget);
     // Cek status face service memakai Dio (timeout 10 detik); habiskan timernya.

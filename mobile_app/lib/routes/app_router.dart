@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../features/profile/user_profile_screen.dart';
 import '../providers/auth_provider.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
@@ -119,6 +120,7 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/assignments/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!))),
       GoRoute(path: '/lecturer/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerClassDetailScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/lecturer/classes/:classId/final-grades', pageBuilder: (context, state) => fadeSlidePage(state, FinalGradesScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/users/:id', pageBuilder: (context, state) => fadeSlidePage(state, UserProfileScreen(userId: state.pathParameters['id']!))),
       GoRoute(path: '/calendar', pageBuilder: (context, state) => fadeSlidePage(state, const CalendarScreen())),
       GoRoute(path: '/admin/calendar', pageBuilder: (context, state) => fadeSlidePage(state, const CalendarManageScreen())),
       GoRoute(path: '/announcements', pageBuilder: (context, state) => fadeSlidePage(state, const AnnouncementListScreen())),

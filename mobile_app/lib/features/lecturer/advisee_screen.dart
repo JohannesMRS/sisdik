@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/empty_state.dart';
@@ -28,6 +29,7 @@ class AdviseeScreen extends StatelessWidget {
                   final student = Map<String, dynamic>.from(item);
                   final status = _statusLabels[student['status']];
                   return ListRow(
+                    onTap: student['id'] == null ? null : () => context.push('/users/${student['id']}'),
                     leading: ProfileAvatar(name: student['name']?.toString(), size: 32),
                     title: Text(student['name']?.toString() ?? ''),
                     subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
