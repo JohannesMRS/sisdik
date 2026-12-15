@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_announcements.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/lecturer/assignment_form_screen.dart';
 import 'package:mobile_app/features/lecturer/grading_screen.dart';
@@ -241,7 +242,7 @@ void main() {
     tester.view.physicalSize = const Size(800, 1600);
     addTearDown(tester.view.reset);
     final service = MeetingFake();
-    await tester.pumpWidget(app(LecturerClassDetailScreen(classId: 'k1', service: service)));
+    await tester.pumpWidget(app(LecturerClassDetailScreen(classId: 'k1', service: service, announcementService: NoAnnouncements())));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ubah'));
     await tester.pumpAndSettle();

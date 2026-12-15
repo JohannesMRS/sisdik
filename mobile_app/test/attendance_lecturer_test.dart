@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_announcements.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/lecturer/attendance_recap_screen.dart';
 import 'package:mobile_app/features/lecturer/attendance_session_screen.dart';
@@ -80,6 +81,7 @@ void main() {
     final attendance = AttendanceFake();
     String? pushed;
     await tester.pumpWidget(app(LecturerClassDetailScreen(
+      announcementService: NoAnnouncements(),
       classId: 'k1', service: ClassFake(), attendanceService: attendance, openSessionScreen: (id) async => pushed = id,
     )));
     await tester.pumpAndSettle();

@@ -5,6 +5,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_announcements.dart';
 import 'package:mobile_app/core/formatters.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:file_picker/file_picker.dart';
@@ -277,11 +278,11 @@ void main() {
       'period': {'label': '2026/2027 Ganjil', 'isActive': true}, 'lecturers': [], 'schedules': [], 'assignments': [], 'meetingUrl': url,
     };
     final service = FakeStudentService()..classDetail = klass('https://meet.google.com/abc-defg-hij');
-    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service, attendanceService: NoAttendance()), auth));
+    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service, attendanceService: NoAttendance(), announcementService: NoAnnouncements()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Buka link pertemuan'), findsOneWidget);
     service.classDetail = klass(null);
-    await tester.pumpWidget(app(StudentClassDetailScreen(key: const ValueKey('b'), classId: 'k1', service: service, attendanceService: NoAttendance()), auth));
+    await tester.pumpWidget(app(StudentClassDetailScreen(key: const ValueKey('b'), classId: 'k1', service: service, attendanceService: NoAttendance(), announcementService: NoAnnouncements()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Buka link pertemuan'), findsNothing);
   });

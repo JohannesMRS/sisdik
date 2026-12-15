@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_announcements.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/admin/grade_import_screen.dart';
 import 'package:mobile_app/features/student/course_detail_screen.dart';
@@ -99,12 +100,12 @@ void main() {
   testWidgets('Detail kelas menampilkan nilai akhir hanya bila ada', (tester) async {
     setView(tester);
     final service = TranscriptFake();
-    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service, attendanceService: NoAttendance())));
+    await tester.pumpWidget(app(StudentClassDetailScreen(classId: 'k1', service: service, attendanceService: NoAttendance(), announcementService: NoAnnouncements())));
     await tester.pumpAndSettle();
     expect(find.text('Nilai akhir'), findsNothing);
 
     service.finalGrade = {'score': 85.5, 'letter': 'A'};
-    await tester.pumpWidget(app(StudentClassDetailScreen(key: const Key('b'), classId: 'k1', service: service, attendanceService: NoAttendance())));
+    await tester.pumpWidget(app(StudentClassDetailScreen(key: const Key('b'), classId: 'k1', service: service, attendanceService: NoAttendance(), announcementService: NoAnnouncements())));
     await tester.pumpAndSettle();
     expect(find.text('Nilai akhir'), findsOneWidget);
     expect(find.text('A · 85,5'), findsOneWidget);

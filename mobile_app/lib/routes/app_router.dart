@@ -16,6 +16,9 @@ import '../features/lecturer/assignment_form_screen.dart';
 import '../features/lecturer/advisee_screen.dart';
 import '../features/lecturer/grading_screen.dart';
 import '../features/lecturer/attendance_session_screen.dart';
+import '../features/announcements/announcement_detail_screen.dart';
+import '../features/announcements/announcement_form_screen.dart';
+import '../features/announcements/announcement_list_screen.dart';
 import '../features/lecturer/weekly_schedule_screen.dart';
 import '../features/lecturer/final_grades_screen.dart';
 import '../features/lecturer/grade_approvals_screen.dart';
@@ -114,6 +117,16 @@ GoRouter createAppRouter(AuthProvider auth) {
       GoRoute(path: '/assignments/:assignmentId', pageBuilder: (context, state) => fadeSlidePage(state, AssignmentDetailScreen(assignmentId: state.pathParameters['assignmentId']!))),
       GoRoute(path: '/lecturer/classes/:classId', pageBuilder: (context, state) => fadeSlidePage(state, LecturerClassDetailScreen(classId: state.pathParameters['classId']!))),
       GoRoute(path: '/lecturer/classes/:classId/final-grades', pageBuilder: (context, state) => fadeSlidePage(state, FinalGradesScreen(classId: state.pathParameters['classId']!))),
+      GoRoute(path: '/announcements', pageBuilder: (context, state) => fadeSlidePage(state, const AnnouncementListScreen())),
+      GoRoute(path: '/announcements/detail', pageBuilder: (context, state) => fadeSlidePage(state, AnnouncementDetailScreen(announcement: Map<String, dynamic>.from(state.extra as Map? ?? {})))),
+      GoRoute(path: '/announcements/new', pageBuilder: (context, state) {
+        final extra = Map<String, dynamic>.from(state.extra as Map? ?? {});
+        return fadeSlidePage(state, AnnouncementFormScreen(
+          presetClassId: extra['classId']?.toString(),
+          presetClassLabel: extra['classLabel']?.toString(),
+          initial: extra['initial'] is Map ? Map<String, dynamic>.from(extra['initial'] as Map) : null,
+        ));
+      }),
       GoRoute(path: '/lecturer/schedule', pageBuilder: (context, state) => fadeSlidePage(state, const WeeklyScheduleScreen())),
       GoRoute(path: '/lecturer/grade-approvals', pageBuilder: (context, state) => fadeSlidePage(state, const GradeApprovalsScreen())),
       GoRoute(path: '/lecturer/grade-approvals/batches/:batchId', pageBuilder: (context, state) => fadeSlidePage(state, GradeBatchReviewScreen(batchId: state.pathParameters['batchId']!))),

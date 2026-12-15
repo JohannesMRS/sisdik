@@ -13,7 +13,9 @@ import '../../core/widgets/status_text.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/app_bottom_sheet.dart';
 import '../../core/widgets/meeting_link.dart';
+import '../../services/announcement_service.dart';
 import '../../services/attendance_service.dart';
+import '../announcements/class_announcements_section.dart';
 import '../../services/lecturer_service.dart';
 import '../../core/formatters.dart';
 
@@ -23,9 +25,10 @@ class LecturerClassDetailScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final LecturerService? service;
   final AttendanceService? attendanceService;
+  final AnnouncementService? announcementService;
   // Navigasi ke layar sesi; bisa diganti saat pengujian (tanpa GoRouter).
   final Future<void> Function(String sessionId)? openSessionScreen;
-  const LecturerClassDetailScreen({super.key, required this.classId, this.service, this.attendanceService, this.openSessionScreen});
+  const LecturerClassDetailScreen({super.key, required this.classId, this.service, this.attendanceService, this.announcementService, this.openSessionScreen});
   @override
   State<LecturerClassDetailScreen> createState() => _LecturerClassDetailScreenState();
 }
@@ -146,6 +149,13 @@ class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
                   MeetingLinkButton(url: course!['meetingUrl'].toString()),
                 const SizedBox(height: AppSpacing.section),
                 ..._attendanceSection(),
+                const SizedBox(height: AppSpacing.section),
+                ClassAnnouncementsSection(
+                  classId: widget.classId,
+                  classLabel: '${_course['code'] ?? ''} ${course!['classGroupName'] ?? ''}',
+                  canCreate: true,
+                  service: widget.announcementService,
+                ),
                 const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Nilai akhir'),
                 ListGroup(children: [
