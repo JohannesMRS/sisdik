@@ -113,6 +113,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   KeyValue(label: 'IPK', value: formatGpa(profile!['gpa']), isData: true),
                 ]),
                 const SizedBox(height: AppSpacing.section),
+                const SectionHeader(title: 'Akademik'),
+                ListGroup(children: [
+                  ProfileMenuTile(
+                    icon: Icons.school_outlined,
+                    title: 'Transkrip',
+                    subtitle: '${profile!['totalCredits'] ?? 0} SKS lulus · nilai per semester',
+                    onTap: () => context.push('/transcript'),
+                  ),
+                ]),
+                const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Keamanan'),
                 // Satu grup: password, biometric, dan wajah.
                 ListGroup(children: [

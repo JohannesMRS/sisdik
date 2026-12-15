@@ -137,6 +137,13 @@ describe('Sahkan & kembalikan', () => {
     expect(transcript.body.data.semesters[0].courses.map((c) => c.code)).toContain(id('A'));
     expect((await as('kTrpl', request(app).post(`${A}/batches/${ids.submitted.batchId}/approve`))).status).toBe(409);
   });
+
+  it('detail kelas mahasiswa memuat nilai akhir hanya bila disahkan', async () => {
+    const approved = await as('s1', request(app).get(`${API}/student/classes/${ids.submitted.classId}`));
+    expect(approved.body.data.finalGrade).toEqual({ score: 85, letter: 'A' });
+    const draft = await as('s1', request(app).get(`${API}/student/classes/${ids.draft.classId}`));
+    expect(draft.body.data.finalGrade).toBeNull();
+  });
 });
 
 describe('Revisi', () => {

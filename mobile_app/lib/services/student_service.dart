@@ -56,6 +56,12 @@ class StudentService {
     return Map<String, dynamic>.from(response.data['data']);
   }
 
+  /// Transkrip milik sendiri: IPK, total SKS, dan per semester (hanya nilai disahkan).
+  Future<Map<String, dynamic>> getTranscript() async {
+    final response = await ApiClient.dio.get('/student/transcript');
+    return Map<String, dynamic>.from(response.data['data']);
+  }
+
   Future<Map<String, dynamic>> getProfile() async {
     const storage = FlutterSecureStorage();
     final deviceId = await storage.read(key: 'bio_device_id');

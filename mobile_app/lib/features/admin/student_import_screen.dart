@@ -15,7 +15,8 @@ import 'admin_widgets.dart';
 /// File CSV terpilih: nama dan isi.
 typedef PickedCsv = ({String name, List<int> bytes});
 
-Future<PickedCsv?> _pickCsv() async {
+/// Pemilih file CSV bersama (import mahasiswa dan import nilai).
+Future<PickedCsv?> pickCsvFile() async {
   final picked = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: ['csv']);
   if (picked == null) return null;
   return (name: picked.name, bytes: await picked.readAsBytes());
@@ -55,7 +56,7 @@ class _StudentImportScreenState extends State<StudentImportScreen> {
   }
 
   Future<void> _choose() async {
-    final picked = await (widget.pickCsv ?? _pickCsv)();
+    final picked = await (widget.pickCsv ?? pickCsvFile)();
     if (picked == null) return;
     setState(() { file = picked; preview = null; rowErrors = []; error = null; });
     await _send(dryRun: true);

@@ -113,8 +113,16 @@ async function getClassDetail(studentId, classId, ipAddress) {
     ) s ON true
     WHERE a.class_id = $1 ORDER BY a.deadline ASC
   `, [classId, studentId]);
+  // Nilai akhir hanya tampil setelah disahkan Kaprodi (Fase 3).
+  const finalGrade = (await query(
+    `SELECT g.score, g.letter FROM course_grades g
+     JOIN grade_batches b ON b.id = g.batch_id AND b.class_id = $1 AND b.status = 'approved'
+     WHERE g.student_id = $2`,
+    [classId, studentId],
+  )).rows[0];
   return {
     ...toClass(result.rows[0]),
+    finalGrade: finalGrade ? { score: finalGrade.score === null ? null : Number(finalGrade.score), letter: finalGrade.letter.trim() } : null,
     assignments: assignments.rows.map((row) => ({
       id: row.id, title: row.title, deadline: row.deadline, status: assignmentStatus(row), attachment: toAttachment(row),
     })),
