@@ -309,3 +309,57 @@ FROM (VALUES
 JOIN academic_periods ap ON ap.start_year = 2026 AND ap.term = 'ganjil'
 JOIN users u ON u.identifier = 'ADMKI'
 WHERE NOT EXISTS (SELECT 1 FROM academic_events x WHERE x.academic_period_id = ap.id AND x.title = e.title);
+
+-- Fase 4B: profil diperluas. Gelar dipisah dari nama (nama di seed.js memuat gelar); hanya bila gelar belum diisi.
+UPDATE lecturers l SET full_name = g.name, academic_title_prefix = g.prefix, academic_title_suffix = g.suffix, gender = g.gender
+FROM (VALUES
+  ('198001012005011001', 'Andi Pratama', 'Dr.', 'S.T., M.Kom.', 'L'),
+  ('198502022010012002', 'Rina Sihombing', NULL, 'S.Kom., M.T.', 'P'),
+  ('199003032015041003', 'Budi Nasution', NULL, 'S.T., M.Kom.', 'L'),
+  ('199204042018032004', 'Sari Lubis', NULL, 'S.Kom., M.Cs.', 'P')
+) AS g(identifier, name, prefix, suffix, gender)
+JOIN users u ON u.identifier = g.identifier
+WHERE l.user_id = u.id AND l.academic_title_prefix IS NULL AND l.academic_title_suffix IS NULL;
+
+-- Kontak dosen (contoh fiktif).
+UPDATE lecturers l SET email = c.email, phone = c.phone, bio = c.bio
+FROM (VALUES
+  ('198502022010012002', 'rina.sihombing@example.ac.id', '6281260000002', 'Kaprodi TRPL. Minat: rekayasa perangkat lunak dan basis data.'),
+  ('199003032015041003', 'budi.nasution@example.ac.id', '6281260000003', 'Pengampu jaringan komputer.')
+) AS c(identifier, email, phone, bio)
+JOIN users u ON u.identifier = c.identifier
+WHERE l.user_id = u.id AND l.email IS NULL;
+
+-- Jenis kelamin semua mahasiswa demo + kontak sebagian (contoh fiktif).
+UPDATE students s SET gender = g.gender
+FROM (VALUES
+  ('2505101001', 'L'), ('2505101002', 'P'), ('2505101003', 'P'), ('2505101004', 'L'), ('2505101005', 'P'),
+  ('2502101001', 'L'), ('2502101002', 'P'), ('2502101003', 'L')
+) AS g(identifier, gender)
+JOIN users u ON u.identifier = g.identifier
+WHERE s.user_id = u.id AND s.gender IS NULL;
+
+UPDATE students s SET email = c.email, phone = c.phone, bio = c.bio
+FROM (VALUES
+  ('2505101001', 'ahmad.fauzi@example.com', '6281370000001', 'Suka Flutter dan desain UI.'),
+  ('2505101002', 'bella.siregar@example.com', '6281370000002', NULL),
+  ('2502101001', 'hendra.tarigan@example.com', NULL, NULL)
+) AS c(identifier, email, phone, bio)
+JOIN users u ON u.identifier = c.identifier
+WHERE s.user_id = u.id AND s.email IS NULL;
+
+-- Peringatan keamanan: 6× login gagal pada satu NIM (10 menit) dan 5× dari satu IP dengan NIM tak dikenal, kemarin.
+-- Penanda `seed` di metadata menjaga seed tetap idempoten.
+INSERT INTO audit_logs (action, ip_address, metadata, created_at)
+SELECT 'LOGIN_FAILED', '10.10.1.25',
+  jsonb_build_object('identifier', '2505101003', 'reason', 'password', 'seed', '4b'),
+  now() - interval '1 day' + n * interval '2 minutes'
+FROM generate_series(0, 5) AS n
+WHERE NOT EXISTS (SELECT 1 FROM audit_logs WHERE metadata->>'seed' = '4b' AND metadata->>'identifier' = '2505101003');
+
+INSERT INTO audit_logs (action, ip_address, metadata, created_at)
+SELECT 'LOGIN_FAILED', '203.0.113.7',
+  jsonb_build_object('identifier', '99999' || n, 'reason', 'unknown', 'seed', '4b'),
+  now() - interval '1 day' + interval '1 hour' + n * interval '1 minute'
+FROM generate_series(0, 4) AS n
+WHERE NOT EXISTS (SELECT 1 FROM audit_logs WHERE metadata->>'seed' = '4b' AND ip_address = '203.0.113.7');

@@ -207,6 +207,11 @@ Migrasi 14 (`14_schedules_announcements_calendar.sql`, Fase 4A):
 - `announcements (author_id, scope department|study_program|class, department_id/study_program_id/class_id, audience all|students|lecturers, cohort_year, class_group_id, title ≤ 150, body ≤ 5000, pinned, expires_at)`; CHECK `announcements_target_check` memaku kolom sasaran sesuai scope (kelas selalu `audience='all'`, angkatan/rombel hanya untuk prodi dan tidak keduanya).
 - `academic_events (academic_period_id, title, kind kuliah|uts|uas|libur|lainnya, starts_on, ends_on ≥ starts_on, description, created_by)`.
 
+Migrasi 15 (`15_profile_activity.sql`, Fase 4B):
+- `students`, `lecturers`, `admins`: `gender CHAR(1) CHECK (L|P)`, `bio VARCHAR(300)`, `email VARCHAR(120)` (tidak unik: email keluarga bisa dipakai bersama), `phone VARCHAR(20)` (format `62…`).
+- `lecturers`: `academic_title_prefix VARCHAR(30)`, `academic_title_suffix VARCHAR(60)`; `full_name` berisi nama tanpa gelar.
+- Indeks `idx_audit_action_time (action, created_at DESC)` dan parsial `idx_audit_ip_time (ip_address, created_at DESC) WHERE action = 'LOGIN_FAILED'` untuk log aktivitas & peringatan keamanan (tanpa tabel peringatan; dihitung saat dibaca).
+
 Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
 
 ## Catatan

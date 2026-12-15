@@ -194,6 +194,31 @@ Jadwal menempel ke **kelas** (MK × rombel × periode), Senin–Sabtu 06:00–22
 
 Penerima pengumuman dihitung saat dibaca: mahasiswa ← jurusan (all/students), prodinya sesuai saringan angkatan/rombel, kelas yang ia ikuti (`removed_at IS NULL`); dosen ← jurusan (all/lecturers), prodi dari kelas yang ia ampu periode aktif, kelas ampuan. Audit: `CLASS_SCHEDULE_*`, `ANNOUNCEMENT_* {scope, targetId}` (tanpa isi), `ACADEMIC_EVENT_*`.
 
+### Profil, aktivitas akun, peringatan keamanan (Fase 4B)
+Field profil: `gender L|P|null`, `bio ≤ 300`, `email ≤ 120` (huruf kecil), `phone` no. WA disimpan `62…` (input `08…`/`+62…`/`62…`, spasi/strip/titik dibuang, 10–15 digit); dosen juga `academicTitlePrefix ≤ 30`, `academicTitleSuffix ≤ 60`. String kosong = hapus (null).
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /me | Ditambah `gender, bio, email, phone` (+ gelar untuk dosen) |
+| PATCH | /me/profile | `{bio?, email?, phone?}` saja (field lain 400, minimal satu) → `{bio, email, phone}`; audit `PROFILE_UPDATED {fields}` tanpa nilai |
+| GET | /users/:id/profile | `{id, role, fullName, gender, bio, hasPhoto, identifier?, academicTitlePrefix?, academicTitleSuffix?, studyProgram?}` + `email, phone` **hanya bila berhak** (properti tidak dikirim, bukan 403). Akun nonaktif / tidak ada / id bukan UUID → 404 |
+| GET | /me/activity?cursor=&limit= | `{items[{id (string), action, label, createdAt, ipAddress, summary}], nextCursor}`; 90 hari, terbaru dulu, `limit` 1–50 (default 20) |
+| PUT | /admin/students/:id | Ditambah `gender, email, phone` |
+| PUT | /admin/lecturers/:id | Ditambah `gender, email, phone, academicTitlePrefix, academicTitleSuffix` (admin jurusan) |
+| GET | /admin/security-alerts?days= | `{items[{type, label, user{id, identifier, fullName, role, studyProgram}\|null, ipAddress, count, firstAt, lastAt}]}`, `days` 1–30 (default 7), terbaru dulu |
+
+**Kontak (`canSeeContact`)**: pemilik; admin jurusan (semua) / admin prodi (mahasiswa prodinya); dosen ↔ mahasiswa bila dosen mengampu kelas **periode aktif** yang diikuti mahasiswa itu atau menjadi wali rombelnya. Dosen ↔ dosen dan mahasiswa ↔ mahasiswa: tidak.
+
+**Aktivitas (allowlist)**: `LOGIN_SUCCESS, LOGIN_FAILED, LOGOUT, PASSWORD_CHANGED, PROFILE_UPDATED`, awalan `FACE_, BIOMETRIC_, PROFILE_PHOTO_, SUBMISSION_, ATTENDANCE_, GRADE_`. Metadata mentah tidak pernah dikirim; `summary` hanya dari jenis entitas. `LOGIN_FAILED` tanpa akun yang jelas tidak masuk aktivitas siapa pun.
+
+**Jenis peringatan** (dihitung saat dibaca dari `audit_logs`):
+- `LOGIN_BURST_ACCOUNT`: ≥ 5 `LOGIN_FAILED` untuk satu akun dalam jendela 15 menit.
+- `LOGIN_BURST_IP`: ≥ 5 dari satu IP dalam 15 menit, lintas akun termasuk NIM/NIP tak terdaftar; **hanya admin jurusan**.
+- `INACTIVE_LOGIN`: login ke akun nonaktif (`LOGIN_FAILED` dengan `metadata.reason = 'inactive'`).
+- `ATTENDANCE_LOCKOUT`: `ATTENDANCE_CODE_FAILED` yang mencapai 5 percobaan.
+
+Admin prodi hanya melihat mahasiswa prodinya. Login gagal kini mencatat `metadata {identifier, reason: password|inactive|unknown}`; respons ke klien tetap `INVALID_CREDENTIALS`.
+
 ### Cakupan admin (Fase 1A)
 Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
 - Admin prodi hanya melihat/mengubah mahasiswa, rombel, MK (MK prodinya + MK Umum hanya-baca), dan dosen pengampu di prodinya. Data prodi lain → `404 NOT_FOUND` + audit `ACCESS_DENIED`.
