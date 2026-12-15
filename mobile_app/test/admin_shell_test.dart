@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_home.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/admin/admin_home_screen.dart';
 import 'package:mobile_app/features/admin/admin_manage_screen.dart';
@@ -55,7 +56,7 @@ void main() {
   });
 
   testWidgets('Home admin: ringkasan, aksi cepat, permintaan reset', (tester) async {
-    await tester.pumpWidget(app(AdminHomeScreen(service: FakeAdminService(), profileService: FakeProfileService())));
+    await tester.pumpWidget(app(AdminHomeScreen(service: FakeAdminService(), profileService: FakeProfileService(), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Admin Akademik'), findsOneWidget);
     expect(find.text('124'), findsOneWidget);

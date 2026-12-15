@@ -5,6 +5,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_home.dart';
 import 'support/no_announcements.dart';
 import 'package:mobile_app/core/formatters.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
@@ -96,7 +97,7 @@ void main() {
 
   testWidgets('Dashboard: sapaan, kartu info (NIM, prodi, IPK), dan empty state tugas', (tester) async {
     final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
-    await tester.pumpWidget(app(HomeScreen(service: FakeStudentService()), auth));
+    await tester.pumpWidget(app(HomeScreen(service: FakeStudentService(), homeService: NoHome()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Budi Mahasiswa'), findsOneWidget);
     expect(find.text('2301001'), findsOneWidget);
@@ -111,7 +112,7 @@ void main() {
     final service = FakeStudentService(assignments: [
       {'id': 'a', 'courseCode': 'IF301', 'courseName': 'Mobile', 'title': 'Layout', 'description': 'Buat layout', 'deadline': '2026-12-08T09:59:00.000Z', 'status': 'Sudah dikumpulkan'},
     ]);
-    await tester.pumpWidget(app(HomeScreen(service: service), auth));
+    await tester.pumpWidget(app(HomeScreen(service: service, homeService: NoHome()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('-'), findsOneWidget);
     expect(find.text('Layout'), findsOneWidget);
@@ -122,7 +123,7 @@ void main() {
     // Data login lama: IPK 3.50, prodi kosong. Server kini: IPK 3.86, prodi Teknik Komputer.
     final auth = AuthProvider()..user = {...student, 'gpa': 3.5, 'studyProgram': null};
     final service = FakeStudentService(profile: {...student, 'gpa': 3.86, 'studyProgram': 'Teknik Komputer'});
-    await tester.pumpWidget(app(HomeScreen(service: service), auth));
+    await tester.pumpWidget(app(HomeScreen(service: service, homeService: NoHome()), auth));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('3.86'), findsOneWidget);
     expect(find.text('3.50'), findsNothing);

@@ -15,6 +15,8 @@ import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/admin_service.dart';
 import '../../services/student_service.dart';
+import '../../services/home_service.dart';
+import '../home/home_info_section.dart';
 import 'admin_widgets.dart';
 
 /// Dashboard admin: sapaan, ringkasan jumlah data, dan aksi cepat.
@@ -22,7 +24,8 @@ class AdminHomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final AdminService? service;
   final StudentService? profileService;
-  const AdminHomeScreen({super.key, this.service, this.profileService});
+  final HomeService? homeService;
+  const AdminHomeScreen({super.key, this.service, this.profileService, this.homeService});
   @override
   State<AdminHomeScreen> createState() => _AdminHomeScreenState();
 }
@@ -34,12 +37,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   bool loading = true;
   String? error;
   Map<String, dynamic> summary = const {};
+  int refreshToken = 0;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() { loading = true; error = null; refreshToken++; });
     try {
       final profileUpdate = _refreshProfile();
       summary = await service.getSummary();
@@ -136,6 +140,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ),
               const SizedBox(height: AppSpacing.s24),
               _content(),
+              const SizedBox(height: AppSpacing.section),
+              HomeInfoSection(service: widget.homeService, refreshToken: refreshToken),
             ],
           ),
         ),

@@ -16,12 +16,15 @@ import '../../core/widgets/fade_slide_in.dart';
 import '../../core/widgets/assignment_status.dart';
 import 'package:provider/provider.dart';
 import '../../services/student_service.dart';
+import '../../services/home_service.dart';
+import '../home/home_info_section.dart';
 import '../../core/formatters.dart';
 
 class HomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final StudentService? service;
-  const HomeScreen({super.key, this.service});
+  final HomeService? homeService;
+  const HomeScreen({super.key, this.service, this.homeService});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -32,12 +35,13 @@ class _HomeScreenState extends State<HomeScreen> {
   bool loading = true;
   String? error;
   List<dynamic> assignments = [];
+  int refreshToken = 0;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() { loading = true; error = null; refreshToken++; });
     try {
       // Profil dimuat ulang bersamaan agar IPK/prodi terbaru tampil tanpa login ulang.
       final profileUpdate = _refreshProfile();
@@ -103,6 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 KeyValue(label: 'Program studi', value: user['studyProgram']?.toString() ?? '-'),
                 KeyValue(label: 'IPK', value: formatGpa(user['gpa']), isData: true),
               ]),
+              const SizedBox(height: AppSpacing.section),
+              HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
               const SizedBox(height: AppSpacing.section),
               const SectionHeader(title: 'Tugas terbaru'),
               _assignments(),

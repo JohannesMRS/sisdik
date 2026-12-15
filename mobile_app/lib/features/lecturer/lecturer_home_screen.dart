@@ -16,6 +16,8 @@ import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/fade_slide_in.dart';
 import 'package:provider/provider.dart';
 import '../../services/lecturer_service.dart';
+import '../../services/home_service.dart';
+import '../home/home_info_section.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
 
@@ -23,7 +25,8 @@ class LecturerHomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final LecturerService? service;
   final StudentService? profileService;
-  const LecturerHomeScreen({super.key, this.service, this.profileService});
+  final HomeService? homeService;
+  const LecturerHomeScreen({super.key, this.service, this.profileService, this.homeService});
   @override
   State<LecturerHomeScreen> createState() => _LecturerHomeScreenState();
 }
@@ -36,12 +39,13 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
   bool loading = true;
   String? error;
   List<dynamic> assignments = [];
+  int refreshToken = 0;
 
   @override
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    setState(() { loading = true; error = null; });
+    setState(() { loading = true; error = null; refreshToken++; });
     try {
       // Profil dimuat ulang bersamaan agar data terbaru tampil tanpa login ulang.
       final profileUpdate = _refreshProfile();
@@ -132,6 +136,8 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
                   ),
                 ]),
               ],
+              const SizedBox(height: AppSpacing.section),
+              HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
               const SizedBox(height: AppSpacing.section),
               const SectionHeader(title: 'Tugas yang Anda buat'),
               _assignments(),

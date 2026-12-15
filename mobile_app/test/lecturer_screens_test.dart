@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_home.dart';
 import 'support/no_announcements.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/lecturer/assignment_form_screen.dart';
@@ -118,7 +119,7 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   testWidgets('Dashboard dosen: sapaan, NIP, jumlah MK diampu, dan tugas yang dibuat', (tester) async {
-    await tester.pumpWidget(app(LecturerHomeScreen(service: FakeLecturerService(), profileService: FakeProfileService())));
+    await tester.pumpWidget(app(LecturerHomeScreen(service: FakeLecturerService(), profileService: FakeProfileService(), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Dosen Penguji'), findsOneWidget);
     expect(find.text('19800202'), findsOneWidget);

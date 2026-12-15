@@ -93,6 +93,7 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
                       _tile(Icons.event_note_outlined, 'Periode Akademik', '', '/admin/periods'),
                       _tile(Icons.admin_panel_settings_outlined, 'Admin Prodi', '', '/admin/admins'),
                       _tile(Icons.workspace_premium_outlined, 'Jabatan Dosen', '', '/admin/positions'),
+                      _tile(Icons.calendar_month_outlined, 'Kalender Akademik', '', '/admin/calendar'),
                     ],
                   ),
                 ],

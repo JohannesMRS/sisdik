@@ -144,3 +144,26 @@ double? parseScore(String input) {
   final value = double.parse(text);
   return value <= 100 ? value : null;
 }
+
+const _monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const _monthLong = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/// Label jenis agenda kalender akademik.
+const eventKindLabels = {'kuliah': 'Perkuliahan', 'uts': 'UTS', 'uas': 'UAS', 'libur': 'Libur', 'lainnya': 'Agenda'};
+
+/// Rentang tanggal agenda (teks YYYY-MM-DD): "1 Sep", "12–16 Okt", "30 Des–2 Jan"; '-' bila tidak valid.
+String formatDateRange(Object? startsOn, Object? endsOn) {
+  final start = DateTime.tryParse(startsOn?.toString() ?? '');
+  final end = DateTime.tryParse(endsOn?.toString() ?? '') ?? start;
+  if (start == null || end == null) return '-';
+  String day(DateTime d) => '${d.day} ${_monthShort[d.month - 1]}';
+  if (start == end) return day(start);
+  if (start.year == end.year && start.month == end.month) return '${start.day}–${day(end)}';
+  return '${day(start)}–${day(end)}';
+}
+
+/// "Oktober 2088" dari tanggal YYYY-MM-DD; '-' bila tidak valid.
+String formatMonthYear(Object? date) {
+  final value = DateTime.tryParse(date?.toString() ?? '');
+  return value == null ? '-' : '${_monthLong[value.month - 1]} ${value.year}';
+}

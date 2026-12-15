@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/no_home.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/lecturer/advisee_screen.dart';
 import 'package:mobile_app/features/lecturer/final_grades_screen.dart';
@@ -219,12 +220,12 @@ void main() {
   });
 
   testWidgets('Kartu Pengesahan Nilai hanya untuk Kaprodi', (tester) async {
-    await tester.pumpWidget(app(LecturerHomeScreen(service: EmptyLecturerService(), profileService: ProfileWith(const []))));
+    await tester.pumpWidget(app(LecturerHomeScreen(service: EmptyLecturerService(), profileService: ProfileWith(const []), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Pengesahan Nilai'), findsNothing);
 
     final kaprodi = [{'position': 'kaprodi', 'studyProgramCode': 'TRPL'}];
-    await tester.pumpWidget(app(LecturerHomeScreen(key: const Key('k'), service: EmptyLecturerService(), profileService: ProfileWith(kaprodi)), positions: kaprodi));
+    await tester.pumpWidget(app(LecturerHomeScreen(key: const Key('k'), service: EmptyLecturerService(), profileService: ProfileWith(kaprodi), homeService: NoHome()), positions: kaprodi));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Pengesahan Nilai'), findsOneWidget);
   });
