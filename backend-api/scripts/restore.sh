@@ -45,6 +45,9 @@ UNION ALL SELECT 'attendance_records', count(*) FROM attendance_records
 UNION ALL SELECT 'grade_batches', count(*) FROM grade_batches
 UNION ALL SELECT 'course_grades', count(*) FROM course_grades
 UNION ALL SELECT 'grade_revisions', count(*) FROM grade_revisions
+UNION ALL SELECT 'class_schedules', count(*) FROM class_schedules
+UNION ALL SELECT 'announcements', count(*) FROM announcements
+UNION ALL SELECT 'academic_events', count(*) FROM academic_events
 UNION ALL SELECT 'biometric_credentials', count(*) FROM biometric_credentials
 UNION ALL SELECT 'face_credentials', count(*) FROM face_credentials
 UNION ALL SELECT 'audit_logs', count(*) FROM audit_logs"

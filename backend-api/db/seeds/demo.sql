@@ -245,3 +245,67 @@ JOIN courses c ON c.id = k.course_id AND c.code = 'TRPL301'
 JOIN academic_periods ap ON ap.id = k.academic_period_id AND ap.is_active
 JOIN grade_batches b ON b.class_id = k.id
 ON CONFLICT (student_id, course_id, academic_period_id) DO NOTHING;
+
+-- Fase 4A: jadwal kelas periode aktif (Senin–Jumat, tanpa bentrok ruang/dosen/rombel; TRPL 3A kuliah tiap hari kerja).
+INSERT INTO class_schedules (class_id, academic_period_id, day_of_week, start_time, end_time, room)
+SELECT k.id, k.academic_period_id, j.dow, j.start_time::time, j.end_time::time, j.room
+FROM (VALUES
+  ('TRPL301', 'TRPL', 'A', 1, '08:00', '09:40', 'A101'),
+  ('TRPL302', 'TRPL', 'A', 2, '08:00', '10:30', 'LAB1'),
+  ('UMM301',  'TRPL', 'A', 3, '10:00', '11:40', 'B201'),
+  ('TRPL301', 'TRPL', 'A', 4, '13:00', '14:40', 'A101'),
+  ('TRPL302', 'TRPL', 'A', 5, '08:00', '09:40', 'LAB1'),
+  ('TRPL301', 'TRPL', 'B', 1, '10:00', '11:40', 'A101'),
+  ('TRPL301', 'TRPL', 'B', 3, '08:00', '09:40', 'A102'),
+  ('MI301',   'MI',   'A', 2, '13:00', '15:30', 'LAB2'),
+  ('MI302',   'MI',   'A', 5, '10:00', '12:30', 'LAB2')
+) AS j(code, program, section, dow, start_time, end_time, room)
+JOIN courses c ON c.code = j.code
+JOIN study_programs sp ON sp.code = j.program
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = 2025 AND cg.section = j.section
+JOIN academic_periods ap ON ap.is_active
+JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
+WHERE NOT EXISTS (
+  SELECT 1 FROM class_schedules s WHERE s.class_id = k.id AND s.day_of_week = j.dow AND s.start_time = j.start_time::time
+);
+
+-- Pengumuman contoh: jurusan (disematkan), TRPL angkatan 2025, dan kelas TRPL301 TRPL 3A.
+INSERT INTO announcements (author_id, scope, department_id, audience, title, body, pinned)
+SELECT u.id, 'department', d.id, 'all', 'Selamat datang di Semester Ganjil 2026/2027',
+  'Perkuliahan berjalan sesuai kalender akademik. Periksa jadwal hari ini di Beranda dan pengumuman kelas secara berkala.', true
+FROM users u CROSS JOIN departments d
+WHERE u.identifier = 'ADMKI' AND d.code = 'KI'
+  AND NOT EXISTS (SELECT 1 FROM announcements WHERE title = 'Selamat datang di Semester Ganjil 2026/2027');
+
+INSERT INTO announcements (author_id, scope, study_program_id, audience, cohort_year, title, body)
+SELECT u.id, 'study_program', sp.id, 'students', 2025, 'Bimbingan akademik angkatan 2025',
+  'Mahasiswa TRPL angkatan 2025 wajib bertemu dosen wali sebelum UAS. Jadwal temu disepakati bersama dosen wali masing-masing.'
+FROM users u CROSS JOIN study_programs sp
+WHERE u.identifier = 'ADMTRPL' AND sp.code = 'TRPL'
+  AND NOT EXISTS (SELECT 1 FROM announcements WHERE title = 'Bimbingan akademik angkatan 2025');
+
+INSERT INTO announcements (author_id, scope, class_id, audience, title, body)
+SELECT u.id, 'class', k.id, 'all', 'Kuis Stack dan Queue',
+  'Kuis singkat pada pertemuan Kamis. Materi: stack, queue, dan penerapannya. Contoh soal: https://meet.google.com/abc-defg-hij'
+FROM users u
+JOIN courses c ON c.code = 'TRPL301'
+JOIN study_programs sp ON sp.code = 'TRPL'
+JOIN class_groups cg ON cg.study_program_id = sp.id AND cg.cohort_year = 2025 AND cg.section = 'A'
+JOIN academic_periods ap ON ap.is_active
+JOIN classes k ON k.course_id = c.id AND k.class_group_id = cg.id AND k.academic_period_id = ap.id
+WHERE u.identifier = '198502022010012002'
+  AND NOT EXISTS (SELECT 1 FROM announcements WHERE title = 'Kuis Stack dan Queue');
+
+-- Kalender akademik 2026/2027 Ganjil.
+INSERT INTO academic_events (academic_period_id, title, kind, starts_on, ends_on, description, created_by)
+SELECT ap.id, e.title, e.kind, e.starts_on::date, e.ends_on::date, e.description, u.id
+FROM (VALUES
+  ('Masa perkuliahan', 'kuliah', '2026-08-24', '2027-01-08', NULL),
+  ('Ujian Tengah Semester', 'uts', '2026-10-12', '2026-10-16', NULL),
+  ('Libur Natal dan Tahun Baru', 'libur', '2026-12-24', '2027-01-01', NULL),
+  ('Ujian Akhir Semester', 'uas', '2027-01-11', '2027-01-22', NULL),
+  ('Batas pengesahan nilai akhir', 'lainnya', '2027-01-29', '2027-01-29', 'Nilai akhir kelas harus sudah disahkan Kaprodi.')
+) AS e(title, kind, starts_on, ends_on, description)
+JOIN academic_periods ap ON ap.start_year = 2026 AND ap.term = 'ganjil'
+JOIN users u ON u.identifier = 'ADMKI'
+WHERE NOT EXISTS (SELECT 1 FROM academic_events x WHERE x.academic_period_id = ap.id AND x.title = e.title);

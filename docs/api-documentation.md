@@ -174,6 +174,26 @@ Skala: A ≥ 81 (4), B ≥ 71 (3), C ≥ 61 (2), D ≥ 41 (1), E (0). Nilai bers
 
 Audit: `FINAL_GRADE_SAVED {from, to}`, `GRADE_BATCH_SUBMITTED/APPROVED/RETURNED`, `GRADE_REVISION_REQUESTED/REJECTED`, `GRADE_REVISED {from, to}`, `GRADE_IMPORT_CREATED/DELETED`. Contoh CSV: `docs/contoh-import-nilai.csv`.
 
+### Jadwal, pengumuman, kalender, Beranda (Fase 4A)
+Jadwal menempel ke **kelas** (MK × rombel × periode), Senin–Sabtu 06:00–22:00, rentang `[mulai, selesai)` (selesai = mulai kelas lain bukan bentrok). Ruang dinormalkan huruf besar. "Hari ini" = zona `Asia/Jakarta`.
+
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | /admin/classes/:id/schedules | Slot kelas `[{id, dayOfWeek, startTime, endTime, room}]` (cakupan admin; prodi lain 404 + `ACCESS_DENIED`) |
+| POST | /admin/classes/:id/schedules | `{dayOfWeek 1–6, startTime, endTime, room}` → 201 daftar slot; 409 `ROOM_CONFLICT` / `LECTURER_CONFLICT` / `CLASS_GROUP_CONFLICT` (`details[0]{classLabel, dayOfWeek, startTime, endTime}`), 400 `PERIOD_CLOSED` |
+| PUT/DELETE | /admin/classes/:id/schedules/:scheduleId | Ubah (slot sendiri tidak dihitung bentrok) / hapus → daftar slot |
+| GET | /lecturer/schedule | Jadwal mingguan `[{dayOfWeek 1–6, items[{classId, courseCode, courseName, classLabel, startTime, endTime, room}]}]` |
+| GET | /announcements?page= | Pengumuman untuk saya (belum kedaluwarsa), `pinned` dulu lalu terbaru, 20 per halaman: `{items[{id, title, body, scope, audience, targetLabel, authorId, authorName, pinned, createdAt, expiresAt}], page, hasMore}` |
+| GET | /announcements/mine | Buatan sendiri, termasuk kedaluwarsa (admin & dosen) |
+| POST | /announcements | `{scope department\|study_program\|class, audience?, studyProgramId?, cohortYear?, classGroupId?, classId?, title ≤ 150, body ≤ 5000, pinned?, expiresAt?}`; admin jurusan → `department`, admin prodi → `study_program` prodinya, dosen → `class` ampuannya; lainnya 403/404 |
+| PUT/DELETE | /announcements/:id | Ubah judul/isi/pin/kedaluwarsa/audience (pembuat saja); hapus: pembuat, admin jurusan, admin prodi (prodinya) |
+| GET | /classes/:classId/announcements | Pengumuman kelas untuk anggota aktif / dosen pengampu (lainnya 404) |
+| GET | /academic-events?periodId= | Agenda periode (default aktif) `[{id, periodId, title, kind kuliah\|uts\|uas\|libur\|lainnya, startsOn, endsOn, description}]` |
+| POST/PUT/DELETE | /admin/academic-events[/:id] | Admin jurusan saja (admin prodi 403); `ends_on >= starts_on` |
+| GET | /home | `{today, todaySchedule[], announcements[≤5], events[≤4]}`; admin: tanpa jadwal, pengumuman = buatan sendiri |
+
+Penerima pengumuman dihitung saat dibaca: mahasiswa ← jurusan (all/students), prodinya sesuai saringan angkatan/rombel, kelas yang ia ikuti (`removed_at IS NULL`); dosen ← jurusan (all/lecturers), prodi dari kelas yang ia ampu periode aktif, kelas ampuan. Audit: `CLASS_SCHEDULE_*`, `ANNOUNCEMENT_* {scope, targetId}` (tanpa isi), `ACADEMIC_EVENT_*`.
+
 ### Cakupan admin (Fase 1A)
 Satu role `admin` dengan cakupan `admins.scope`: **`department`** (admin jurusan, mis. `ADMKI`) atau **`study_program`** (admin prodi, mis. `ADMTRPL`). Login dan `GET /me` admin menyertakan `adminScope: {scope, department, studyProgram}`.
 - Admin prodi hanya melihat/mengubah mahasiswa, rombel, MK (MK prodinya + MK Umum hanya-baca), dan dosen pengampu di prodinya. Data prodi lain → `404 NOT_FOUND` + audit `ACCESS_DENIED`.

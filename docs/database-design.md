@@ -201,6 +201,12 @@ Migrasi 13 (`13_grades.sql`, Fase 3):
 - `grade_revisions (course_grade_id, old/new score & letter, reason, requested_by, status pending|approved|rejected, decided_by/at, decision_note)`; indeks unik parsial = satu revisi `pending` per nilai.
 - `students.gpa` dihapus (IPK dihitung dari nilai yang disahkan). Down mengembalikan kolom beserta CHECK-nya (tanpa data).
 
+Migrasi 14 (`14_schedules_announcements_calendar.sql`, Fase 4A):
+- Ekstensi `btree_gist`. `class_schedules (class_id ON DELETE CASCADE, academic_period_id salinan periode kelas, day_of_week 1–6, start_time ≥ 06:00, end_time ≤ 22:00, room VARCHAR(30) huruf besar)`; *exclusion constraint* `class_schedules_room_conflict` menolak ruang sama + hari sama + rentang menit `[mulai, selesai)` beririsan dalam satu periode. Bentrok dosen & rombel dicek di service.
+- `course_schedules` (per MK, tidak pernah diisi dari aplikasi) dihapus; Down membuatnya ulang kosong.
+- `announcements (author_id, scope department|study_program|class, department_id/study_program_id/class_id, audience all|students|lecturers, cohort_year, class_group_id, title ≤ 150, body ≤ 5000, pinned, expires_at)`; CHECK `announcements_target_check` memaku kolom sasaran sesuai scope (kelas selalu `audience='all'`, angkatan/rombel hanya untuk prodi dan tidak keduanya).
+- `academic_events (academic_period_id, title, kind kuliah|uts|uas|libur|lainnya, starts_on, ends_on ≥ starts_on, description, created_by)`.
+
 Skema awal di atas (`student_courses`, `lecturer_courses`, `assignments.course_id`) adalah riwayat Phase 1–6; sejak migrasi 10 keanggotaan dan pengampu kelas memakai `class_members` dan `class_lecturers`.
 
 ## Catatan
