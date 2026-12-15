@@ -13,12 +13,15 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../core/widgets/status_text.dart';
 import '../../services/admin_service.dart';
+import '../../services/schedule_service.dart';
+import 'class_schedule_section.dart';
 
 /// Detail kelas: dosen pengampu (koordinator), anggota aktif dan yang dikeluarkan, tambah/keluarkan, hapus kelas.
 class ClassDetailScreen extends StatefulWidget {
   final String classId;
   final AdminService? service;
-  const ClassDetailScreen({super.key, required this.classId, this.service});
+  final ScheduleService? scheduleService;
+  const ClassDetailScreen({super.key, required this.classId, this.service, this.scheduleService});
   @override
   State<ClassDetailScreen> createState() => _ClassDetailScreenState();
 }
@@ -115,6 +118,8 @@ class _ClassDetailScreenState extends State<ClassDetailScreen> {
           '${info['classGroup']?['name'] ?? '-'} · ${info['period']?['label'] ?? '-'} · ${info['course']?['credits'] ?? '-'} SKS',
           style: AppText.caption,
         ),
+        const SizedBox(height: AppSpacing.section),
+        ClassScheduleSection(classId: widget.classId, service: widget.scheduleService),
         const SizedBox(height: AppSpacing.section),
         SectionHeader(title: 'Dosen pengampu', actionLabel: 'Ubah', onAction: _editLecturers),
         ListGroup(

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/admin/class_detail_screen.dart';
 import 'package:mobile_app/features/admin/class_group_classes_screen.dart';
+import 'package:mobile_app/services/schedule_service.dart';
 import 'package:mobile_app/services/admin_service.dart';
 
 class ClassesFakeService extends AdminService {
@@ -58,6 +59,11 @@ class ClassesFakeService extends AdminService {
 
 Widget app(Widget home) => MaterialApp(theme: AppTheme.light, home: home);
 
+class _NoSchedules extends ScheduleService {
+  @override
+  Future<List<dynamic>> list(String classId) async => [];
+}
+
 void main() {
   testWidgets('buka kelas: Simpan nonaktif sampai koordinator dipilih', (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
@@ -93,7 +99,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final service = ClassesFakeService();
-    await tester.pumpWidget(app(ClassDetailScreen(classId: 'k1', service: service)));
+    await tester.pumpWidget(app(ClassDetailScreen(classId: 'k1', service: service, scheduleService: _NoSchedules())));
     await tester.pumpAndSettle();
     expect(find.text('Koordinator'), findsOneWidget);
     expect(find.text('Dikeluarkan (1)'), findsOneWidget);

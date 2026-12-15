@@ -70,7 +70,9 @@ class _LecturerCoursesScreenState extends State<LecturerCoursesScreen> {
     final active = classes.where((c) => (c['period'] as Map?)?['isActive'] == true).toList();
     final history = classes.where((c) => (c['period'] as Map?)?['isActive'] != true).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Kelas Saya')),
+      appBar: AppBar(title: const Text('Kelas Saya'), actions: [
+        IconButton(tooltip: 'Jadwal Mingguan', icon: const Icon(Icons.calendar_view_week_rounded), onPressed: () => context.push('/lecturer/schedule')),
+      ]),
       body: loading
         ? ListView(padding: const EdgeInsets.all(AppSpacing.gutter), children: const [SkeletonCard(), SizedBox(height: AppSpacing.s12), SkeletonCard()])
         : error != null
