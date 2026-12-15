@@ -74,6 +74,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     ].join(' · '),
                     style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    [genderLabel(data['gender']), data['email'] ?? 'Email -', 'WA ${formatPhone(data['phone'])}'].join(' · '),
+                    style: AppText.caption,
+                  ),
                   const SizedBox(height: AppSpacing.section),
                   const SectionHeader(title: 'Kelas'),
                   ClassSummaryList(

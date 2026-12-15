@@ -84,6 +84,7 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
                     _tile(Icons.menu_book_outlined, 'Mata Kuliah', '${summary['courses'] ?? 0} MK', '/admin/courses'),
                     _tile(Icons.history_edu_outlined, 'Import Nilai Lama', '', '/admin/grade-imports'),
                     _tile(Icons.campaign_outlined, 'Pengumuman', '', '/announcements'),
+                    _tile(Icons.gpp_maybe_outlined, 'Peringatan Keamanan', '', '/admin/security-alerts'),
                   ],
                 ),
                 if (isDepartment) ...[

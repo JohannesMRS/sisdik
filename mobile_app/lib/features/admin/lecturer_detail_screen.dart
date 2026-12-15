@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
+import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
@@ -57,9 +58,14 @@ class _LecturerDetailScreenState extends State<LecturerDetailScreen> {
                 padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32),
                 children: [
                   // Kepala tipografis: nama sebagai judul, identitas dan status di bawahnya.
-                  Text(data['name']?.toString() ?? '-', style: AppText.title),
+                  Text(displayNameWithTitle(data['academicTitlePrefix'], data['name'] ?? '-', data['academicTitleSuffix']), style: AppText.title),
                   const SizedBox(height: AppSpacing.s4),
                   Text('NIP ${data['nip']} · ${data['isActive'] == false ? 'Nonaktif' : 'Aktif'}', style: AppText.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    [genderLabel(data['gender']), data['email'] ?? 'Email -', 'WA ${formatPhone(data['phone'])}'].join(' · '),
+                    style: AppText.caption,
+                  ),
                   const SizedBox(height: AppSpacing.section),
                   const SectionHeader(title: 'Kelas diampu'),
                   ClassSummaryList(

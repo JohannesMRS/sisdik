@@ -18,6 +18,9 @@ class AdminService {
   }
 
   Future<Map<String, dynamic>> getSummary() => _map(ApiClient.dio.get('/admin/summary'));
+  /// Fase 4B: {items: [{type, label, user|null, ipAddress, count, firstAt, lastAt}]}; `days` 1–30.
+  Future<Map<String, dynamic>> securityAlerts({int days = 7}) =>
+      _map(ApiClient.dio.get('/admin/security-alerts', queryParameters: {'days': days}));
   Future<List<dynamic>> getResetRequests() => _list(ApiClient.dio.get('/admin/password-reset-requests'));
 
   Future<List<dynamic>> getStudyPrograms() => _list(ApiClient.dio.get('/admin/study-programs'));

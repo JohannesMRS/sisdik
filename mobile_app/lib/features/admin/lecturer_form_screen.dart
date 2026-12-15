@@ -8,9 +8,10 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
+import 'admin_profile_fields.dart';
 import 'admin_widgets.dart';
 
-/// Form tambah (tanpa `lecturerId`) atau edit dosen: nama dan NIP.
+/// Form tambah (tanpa `lecturerId`) atau edit dosen: nama dan NIP; saat edit juga gelar, jenis kelamin, dan kontak.
 class LecturerFormScreen extends StatefulWidget {
   final String? lecturerId;
   final AdminService? service;
@@ -24,6 +25,7 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
   bool get isEdit => widget.lecturerId != null;
   final name = TextEditingController();
   final nip = TextEditingController();
+  final profile = AdminProfileFields(withTitles: true);
   bool loading = false;
   bool saving = false;
   String? loadError;
@@ -34,7 +36,7 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
   void initState() { super.initState(); if (isEdit) _load(); }
 
   @override
-  void dispose() { name.dispose(); nip.dispose(); super.dispose(); }
+  void dispose() { name.dispose(); nip.dispose(); profile.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     setState(() { loading = true; loadError = null; });
@@ -42,6 +44,7 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
       final lecturer = await service.getLecturer(widget.lecturerId!);
       name.text = lecturer['name']?.toString() ?? '';
       nip.text = lecturer['nip']?.toString() ?? '';
+      profile.load(lecturer);
     } on DioException catch (e) {
       loadError = ApiClient.mapError(e);
     } finally {
@@ -54,8 +57,9 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
       serverError = null;
       errors = {'name': validateRequiredText(name.text, 'Nama'), 'nip': validateRequiredText(nip.text, 'NIP')};
     });
-    if (errors.values.any((value) => value != null)) return;
-    final body = {'fullName': name.text.trim(), 'nip': nip.text.trim()};
+    final profileValid = !isEdit || profile.validate();
+    if (errors.values.any((value) => value != null) || !profileValid) { setState(() {}); return; }
+    final body = {'fullName': name.text.trim(), 'nip': nip.text.trim(), if (isEdit) ...profile.body()};
     setState(() => saving = true);
     try {
       if (isEdit) {
@@ -98,6 +102,10 @@ class _LecturerFormScreenState extends State<LecturerFormScreen> {
               AppTextField(label: 'Nama lengkap', controller: name, errorText: errors['name']),
               const SizedBox(height: AppSpacing.s20),
               AppTextField(label: 'NIP', controller: nip, errorText: errors['nip'], monospace: true),
+              if (isEdit) ...[
+                const SizedBox(height: AppSpacing.s20),
+                AdminProfileFieldsSection(fields: profile, onGenderChanged: (value) => setState(() => profile.gender = value)),
+              ],
               const SizedBox(height: AppSpacing.s12),
               if (!isEdit)
                 Padding(

@@ -136,6 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // Satu grup: password, biometric, dan wajah.
                 ListGroup(children: [
                   ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
+                  ProfileMenuTile(icon: Icons.history_rounded, title: 'Aktivitas akun', subtitle: 'Login dan aktivitas 90 hari terakhir', onTap: () => context.push('/activity')),
                   ProfileMenuTile(
                     icon: Icons.fingerprint_rounded,
                     title: 'Biometric',

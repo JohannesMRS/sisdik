@@ -8,6 +8,7 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
+import 'admin_profile_fields.dart';
 import 'admin_widgets.dart';
 
 const studentStatusLabels = {'aktif': 'Aktif', 'cuti': 'Cuti', 'lulus': 'Lulus', 'keluar': 'Keluar'};
@@ -29,6 +30,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   final nim = TextEditingController();
   final cohort = TextEditingController();
   final adjustment = TextEditingController(text: '0');
+  final profile = AdminProfileFields();
   String? programId;
   String? classGroupId;
   String status = 'aktif';
@@ -53,7 +55,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
   }
 
   @override
-  void dispose() { name.dispose(); nim.dispose(); cohort.dispose(); adjustment.dispose(); super.dispose(); }
+  void dispose() { name.dispose(); nim.dispose(); cohort.dispose(); adjustment.dispose(); profile.dispose(); super.dispose(); }
 
   int? get cohortYear => int.tryParse(cohort.text.trim());
 
@@ -70,6 +72,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         status = student['status']?.toString() ?? 'aktif';
         programId = student['studyProgram'] is Map ? student['studyProgram']['id']?.toString() : programId;
         classGroupId = student['classGroup'] is Map ? student['classGroup']['id']?.toString() : null;
+        profile.load(student);
       }
       await _loadClassGroups();
     } on DioException catch (e) {
@@ -107,7 +110,8 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
         'adjustment': isEdit && (adjust == null || adjust < -8 || adjust > 8) ? 'Isi angka −8 sampai 8.' : null,
       };
     });
-    if (errors.values.any((value) => value != null)) return;
+    final profileValid = !isEdit || profile.validate();
+    if (errors.values.any((value) => value != null) || !profileValid) { setState(() {}); return; }
     final body = <String, dynamic>{
       'fullName': name.text.trim(),
       'nim': nim.text.trim(),
@@ -117,6 +121,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
       if (isEdit && classGroupId == null) 'classGroupId': null,
       if (isEdit) 'status': status,
       if (isEdit) 'semesterAdjustment': adjust,
+      if (isEdit) ...profile.body(),
     };
     setState(() => saving = true);
     try {
@@ -231,6 +236,8 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                 ),
                 const SizedBox(height: AppSpacing.s4),
                 Text('Kurangi 1 untuk setiap semester cuti.', style: AppText.caption),
+                const SizedBox(height: AppSpacing.s20),
+                AdminProfileFieldsSection(fields: profile, onGenderChanged: (value) => setState(() => profile.gender = value)),
               ],
               const SizedBox(height: AppSpacing.s12),
               if (!isEdit)
