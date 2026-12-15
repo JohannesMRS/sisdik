@@ -6,6 +6,7 @@ const { publicError } = require('../../middlewares/authenticate');
 const { validateUpload, SUBMISSION_KINDS } = require('../../utils/fileValidation');
 const { writeAudit } = require('../../utils/audit');
 const { readAttachment } = require('../lecturers/service');
+const { schedulesForClasses } = require('../schedules/service');
 const { computeSemester, classGroupName, periodLabel } = require('../../utils/semester');
 
 async function deniedAudit(userId, ipAddress, entityType, entityId) {
@@ -78,8 +79,7 @@ async function classExtras(rows) {
   const [lecturers, schedules] = await Promise.all([
     query(`SELECT cl.class_id, l.full_name, cl.is_coordinator FROM class_lecturers cl JOIN lecturers l ON l.user_id = cl.lecturer_id
            WHERE cl.class_id = ANY($1::uuid[]) ORDER BY cl.is_coordinator DESC, l.full_name`, [classIds]),
-    query(`SELECT course_id, day_of_week, start_time, end_time, room FROM course_schedules
-           WHERE course_id = ANY($1::uuid[]) ORDER BY day_of_week, start_time`, [rows.map((row) => row.course_id)]),
+    schedulesForClasses(classIds),
   ]);
   return (row) => ({
     id: row.id,
@@ -88,8 +88,7 @@ async function classExtras(rows) {
     period: { id: row.period_id, label: periodLabel({ startYear: row.start_year, term: row.term }), isActive: row.period_active },
     meetingUrl: row.meeting_url,
     lecturers: lecturers.rows.filter((item) => item.class_id === row.id).map((item) => ({ name: item.full_name, isCoordinator: item.is_coordinator })),
-    schedules: schedules.rows.filter((item) => item.course_id === row.course_id)
-      .map((item) => ({ dayOfWeek: item.day_of_week, startTime: item.start_time, endTime: item.end_time, room: item.room })),
+    schedules: schedules.get(row.id) ?? [],
   });
 }
 

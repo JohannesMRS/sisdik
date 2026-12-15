@@ -149,7 +149,17 @@ async function createCourseGrade(db, { batchId, studentId, courseId, periodId, s
   return result.rows[0].id;
 }
 
+/** Slot jadwal langsung di DB (periode disalin dari kelas). Mengembalikan id. */
+async function createClassSchedule(db, { classId, dayOfWeek, startTime, endTime, room }) {
+  const result = await db.client.query(
+    `INSERT INTO class_schedules (class_id, academic_period_id, day_of_week, start_time, end_time, room)
+     SELECT id, academic_period_id, $2, $3, $4, $5 FROM classes WHERE id = $1 RETURNING id`,
+    [classId, dayOfWeek, startTime, endTime, room],
+  );
+  return result.rows[0].id;
+}
+
 module.exports = {
-  createGradeBatch, createCourseGrade,
+  createGradeBatch, createCourseGrade, createClassSchedule,
   API, DEFAULT_PASSWORD, createUser, createPeriod, createClassGroup, createClass, createSubmission, createAttendanceSession, tokenFor, auth,
 };

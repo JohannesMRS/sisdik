@@ -7,6 +7,7 @@ const { publicError } = require('../../middlewares/authenticate');
 const { withTransaction, adminAudit, notFound } = require('./helpers');
 const { programFilter, isProgramAdmin, deniedNotFound } = require('./scope');
 const { computeSemester, classGroupName, getActivePeriod, periodLabel } = require('../../utils/semester');
+const { assertLecturersFree } = require('../schedules/conflicts');
 
 const badRequest = (code, message) => publicError(400, code, message);
 
@@ -178,6 +179,7 @@ async function setClassLecturers(scope, classId, { lecturerIds, coordinatorId },
   await withTransaction(async (client) => {
     await scopedClass((sql, params) => client.query(sql, params), scope, classId);
     await assertLecturers(client, lecturerIds, coordinatorId);
+    await assertLecturersFree(client, classId, [...new Set(lecturerIds)]);
     await client.query('DELETE FROM class_lecturers WHERE class_id = $1', [classId]);
     await insertLecturers(client, classId, lecturerIds, coordinatorId);
     await adminAudit(client, {
@@ -308,5 +310,5 @@ async function classesOfStudent(studentId) {
 module.exports = {
   classesOfCourse, classesOfLecturer, classesOfStudent,
   listGroupClasses, openGroupClasses, getClass, setClassLecturers, addClassMember, removeClassMember, deleteClass,
-  syncStudentToGroupClasses,
+  syncStudentToGroupClasses, scopedClass,
 };

@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const { query, pool } = require('../../config/db');
 const { publicError } = require('../../middlewares/authenticate');
 const { writeAudit } = require('../../utils/audit');
-const { matchFaceForUser } = require('../auth/service');
 
 const MAX_CODE_ATTEMPTS = 5;
 
@@ -318,7 +317,8 @@ async function checkIn(studentId, sessionId, { code, challengeId, selfie, selfie
     if (!challengeId || !selfie || !selfieTurn) {
       throw publicError(400, 'FACE_REQUIRED', 'Sesi ini mewajibkan verifikasi wajah.');
     }
-    await matchFaceForUser(studentId, challengeId, selfie, selfieTurn);
+    // require saat dipanggil: auth/service berada di rantai require melingkar (auth → grades → attendance).
+    await require('../auth/service').matchFaceForUser(studentId, challengeId, selfie, selfieTurn);
     method = 'code_face';
   }
 

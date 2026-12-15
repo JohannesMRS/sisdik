@@ -4,6 +4,7 @@
  */
 const fs = require('fs/promises');
 const { summaries } = require('../grades/academic-record');
+const { schedulesForClasses } = require('../schedules/service');
 const path = require('path');
 const crypto = require('crypto');
 const { query, pool } = require('../../config/db');
@@ -54,20 +55,6 @@ async function teamOf(classIds) {
   return byClass;
 }
 
-async function schedulesOf(courseIds) {
-  const result = await query(
-    `SELECT course_id, day_of_week, start_time, end_time, room FROM course_schedules
-     WHERE course_id = ANY($1::uuid[]) ORDER BY day_of_week, start_time`,
-    [courseIds],
-  );
-  const byCourse = new Map();
-  for (const row of result.rows) {
-    if (!byCourse.has(row.course_id)) byCourse.set(row.course_id, []);
-    byCourse.get(row.course_id).push({ dayOfWeek: row.day_of_week, startTime: row.start_time, endTime: row.end_time, room: row.room });
-  }
-  return byCourse;
-}
-
 function toClass(row, team, schedules) {
   const period = { startYear: row.start_year, term: row.term };
   const semester = computeSemester(period, { cohortYear: row.cohort_year });
@@ -80,7 +67,7 @@ function toClass(row, team, schedules) {
     lecturers: team.get(row.id) ?? [],
     memberCount: Number(row.member_count),
     meetingUrl: row.meeting_url,
-    schedules: schedules.get(row.course_id) ?? [],
+    schedules: schedules.get(row.id) ?? [],
   };
 }
 
@@ -88,7 +75,7 @@ async function getClasses(lecturerId) {
   const result = await query(`${CLASS_SELECT} WHERE cl.lecturer_id = $1 AND ap.is_active ORDER BY co.semester, co.code, cg.section`, [lecturerId]);
   const [team, schedules] = await Promise.all([
     teamOf(result.rows.map((row) => row.id)),
-    schedulesOf(result.rows.map((row) => row.course_id)),
+    schedulesForClasses(result.rows.map((row) => row.id)),
   ]);
   return result.rows.map((row) => toClass(row, team, schedules));
 }
@@ -132,7 +119,7 @@ async function getClass(lecturerId, classId, ipAddress) {
   const row = result.rows[0];
   const [team, schedules, assignments] = await Promise.all([
     teamOf([classId]),
-    schedulesOf([row.course_id]),
+    schedulesForClasses([row.id]),
     query(`${ASSIGNMENT_SELECT} WHERE a.class_id = $1 ORDER BY a.deadline ASC`, [classId]),
   ]);
   return { ...toClass(row, team, schedules), assignments: assignments.rows.map(toAssignment) };

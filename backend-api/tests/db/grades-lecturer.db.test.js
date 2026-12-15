@@ -85,7 +85,7 @@ describe('Draft nilai akhir', () => {
     expect(first.status).toBe(200);
     expect(first.body.data).toMatchObject({ score: 85, letter: 'A' });
     await save('member', ids.s1, 80.5);
-    const audit = await sql("SELECT metadata FROM audit_logs WHERE action = 'FINAL_GRADE_SAVED' AND user_id = $1 ORDER BY created_at", [ids.member]);
+    const audit = await sql("SELECT metadata FROM audit_logs WHERE action = 'FINAL_GRADE_SAVED' AND user_id = $1 ORDER BY id", [ids.member]);
     expect(audit.rows.map((r) => [r.metadata.from, r.metadata.to])).toEqual([[null, 85], [85, 80.5]]);
     const res = await view('coord');
     expect(res.body.data.batch).toMatchObject({ status: 'draft' });
