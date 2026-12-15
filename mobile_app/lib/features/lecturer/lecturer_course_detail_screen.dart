@@ -147,6 +147,16 @@ class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
                 const SizedBox(height: AppSpacing.section),
                 ..._attendanceSection(),
                 const SizedBox(height: AppSpacing.section),
+                const SectionHeader(title: 'Nilai akhir'),
+                ListGroup(children: [
+                  ListRow(
+                    leading: const Icon(Icons.grading_rounded, color: AppColors.navy),
+                    title: const Text('Nilai Akhir'),
+                    subtitle: Text('Isi nilai, kunci & ajukan ke Kaprodi', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+                    onTap: () => context.push('/lecturer/classes/${widget.classId}/final-grades'),
+                  ),
+                ]),
+                const SizedBox(height: AppSpacing.section),
                 const SectionHeader(title: 'Dosen pengampu'),
                 ListGroup(children: [
                   for (final item in List<dynamic>.from(course!['lecturers'] as List? ?? []))

@@ -120,6 +120,18 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
                 KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
                 KeyValue(label: 'Kelas diampu', value: courseCount?.toString() ?? '-', isData: true),
               ]),
+              // Menu pengesahan hanya untuk dosen yang sedang menjabat Kaprodi.
+              if ((user['positions'] as List? ?? []).any((p) => (p as Map)['position'] == 'kaprodi')) ...[
+                const SizedBox(height: AppSpacing.s24),
+                ListGroup(children: [
+                  ListRow(
+                    leading: const Icon(Icons.verified_outlined, color: AppColors.navy),
+                    title: const Text('Pengesahan Nilai'),
+                    subtitle: Text('Sahkan nilai akhir dan revisi prodi Anda', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+                    onTap: () => context.push('/lecturer/grade-approvals'),
+                  ),
+                ]),
+              ],
               const SizedBox(height: AppSpacing.section),
               const SectionHeader(title: 'Tugas yang Anda buat'),
               _assignments(),
