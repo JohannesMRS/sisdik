@@ -20,4 +20,9 @@ const revisionSchema = z.object({
   reason: z.string({ message: 'Alasan revisi wajib diisi.' }).trim().min(1, 'Alasan revisi wajib diisi.').max(1000, 'Alasan maksimal 1000 karakter.'),
 });
 
-module.exports = { batchParamsSchema, revisionParamsSchema, noteSchema, classParamsSchema, classStudentParamsSchema, scoreSchema, revisionSchema };
+const importParamsSchema = z.object({ id: uuid('import') });
+const importFieldsSchema = z.object({
+  dryRun: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
+});
+
+module.exports = { importParamsSchema, importFieldsSchema, batchParamsSchema, revisionParamsSchema, noteSchema, classParamsSchema, classStudentParamsSchema, scoreSchema, revisionSchema };
