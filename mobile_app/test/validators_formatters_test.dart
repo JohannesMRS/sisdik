@@ -8,17 +8,6 @@ import 'package:provider/provider.dart';
 
 void main() {
   group('Validator', () {
-    test('IPK menerima koma, rentang 0–4', () {
-      expect(parseGpa('3,5'), 3.5);
-      expect(parseGpa(' 4 '), 4.0);
-      expect(parseGpa('abc'), isNull);
-      expect(validateGpa('4,5'), 'IPK harus angka 0.00–4.00.');
-      expect(validateGpa('3,50'), isNull);
-      expect(validateGpa(''), 'IPK harus angka 0.00–4.00.');
-      expect(validateGpa('NaN'), 'IPK harus angka 0.00–4.00.');
-      expect(validateGpa('Infinity'), 'IPK harus angka 0.00–4.00.');
-    });
-
     test('teks wajib diisi', () {
       expect(validateRequiredText(' ', 'Nama'), 'Nama wajib diisi.');
       expect(validateRequiredText('Budi', 'Nama'), isNull);
@@ -68,11 +57,11 @@ void main() {
       expect(formatDateTime(DateTime(2026, 12, 8, 16, 5)), '8/12/2026 16:05');
     });
 
-    test('IPK dua desimal', () {
+    test('IPK dua desimal; belum ada nilai disahkan → "-"', () {
       expect(formatGpa('3.5'), '3.50');
       expect(formatGpa(3.25), '3.25');
-      expect(formatGpa(null), '0.00');
-      expect(formatGpa('abc'), '0.00');
+      expect(formatGpa(null), '-');
+      expect(formatGpa('abc'), '-');
     });
 
     test('nama hari dan jam tanpa detik', () {

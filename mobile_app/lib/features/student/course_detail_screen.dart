@@ -69,6 +69,15 @@ class _StudentClassDetailScreenState extends State<StudentClassDetailScreen> {
               KeyValue(label: 'Dosen', value: lecturers.isEmpty ? '-' : lecturers),
               KeyValue(label: 'Beban & semester', value: '${course['credits']} SKS · Semester ${course['semester']}'),
             ]),
+            // Nilai akhir hanya dikirim server setelah disahkan Kaprodi.
+            if (data!['finalGrade'] is Map) ...[
+              const SizedBox(height: AppSpacing.s16),
+              KeyValue(
+                label: 'Nilai akhir',
+                value: '${data!['finalGrade']['letter']}${data!['finalGrade']['score'] == null ? '' : ' · ${formatScore(data!['finalGrade']['score'])}'}',
+                isData: true,
+              ),
+            ],
             if ((data!['meetingUrl'] ?? '').toString().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s16),
               MeetingLinkButton(url: data!['meetingUrl'].toString()),

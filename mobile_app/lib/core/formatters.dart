@@ -26,9 +26,11 @@ String formatDateTime(DateTime? value) => value == null
     ? '-'
     : '${formatDate(value)} ${value.hour}:${_twoDigits(value.minute)}';
 
-/// IPK dua angka desimal; '0.00' bila tidak valid.
-String formatGpa(Object? value) =>
-    (double.tryParse(value?.toString() ?? '') ?? 0).toStringAsFixed(2);
+/// IPK dua angka desimal; '-' bila belum ada (belum ada nilai yang disahkan).
+String formatGpa(Object? value) {
+  final parsed = double.tryParse(value?.toString() ?? '');
+  return parsed == null ? '-' : parsed.toStringAsFixed(2);
+}
 
 /// 1 = Senin ... 7 = Minggu (sesuai kolom day_of_week); selain itu ditampilkan apa adanya.
 String dayName(Object? dayOfWeek) {

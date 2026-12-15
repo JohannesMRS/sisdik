@@ -114,4 +114,17 @@ class AdminService {
     'dryRun': '$dryRun',
     'studyProgramId': ?studyProgramId,
   })));
+
+  /// Import riwayat nilai lama (CSV). `dryRun` = pratinjau tanpa menyimpan.
+  Future<Map<String, dynamic>> importGrades({required List<int> bytes, required String filename, required bool dryRun}) =>
+    _map(ApiClient.dio.post('/admin/grade-imports', data: FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+      'dryRun': '$dryRun',
+    })));
+
+  Future<List<dynamic>> listGradeImports() => _list(ApiClient.dio.get('/admin/grade-imports'));
+
+  Future<void> deleteGradeImport(String id) async {
+    await ApiClient.dio.delete('/admin/grade-imports/$id');
+  }
 }
