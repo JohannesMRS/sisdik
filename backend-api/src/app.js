@@ -13,6 +13,7 @@ const scheduleRoutes = require('./modules/schedules/routes');
 const announcementRoutes = require('./modules/announcements/routes');
 const calendarRoutes = require('./modules/calendar/routes');
 const homeRoutes = require('./modules/home/routes');
+const profileRoutes = require('./modules/profile/routes');
 const { notFoundHandler, errorHandler } = require('../src/middlewares/errorHandler');
 
 const app = express();
@@ -41,6 +42,7 @@ app.use('/api/v1', scheduleRoutes);
 app.use('/api/v1', announcementRoutes);
 app.use('/api/v1', calendarRoutes);
 app.use('/api/v1', homeRoutes);
+app.use('/api/v1', profileRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

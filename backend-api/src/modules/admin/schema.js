@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { publicError } = require('../../middlewares/authenticate');
 const { notFound } = require('./helpers');
+const { profileFields, titleFields } = require('../profile/schema');
 
 /** Validasi body/query dengan zod → 400 VALIDATION_ERROR (pola sama dengan modul dosen). */
 function validate(schema, value) {
@@ -70,6 +71,9 @@ const studentUpdateSchema = z.object({
   classGroupId: uuid.nullable().optional(),
   status: studentStatus.optional(),
   semesterAdjustment: z.number().int().min(-8, 'Penyesuaian −8 sampai 8.').max(8, 'Penyesuaian −8 sampai 8.').optional(),
+  gender: profileFields.gender,
+  email: profileFields.email,
+  phone: profileFields.phone,
 }).refine(atLeastOneField, 'Minimal satu data diubah.');
 
 const classGroupCreateSchema = z.object({
@@ -105,7 +109,14 @@ const importFieldsSchema = z.object({
 
 const classGroupStatusSchema = z.object({ status: studentStatus });
 const lecturerCreateSchema = z.object({ fullName, nip: identifier('NIP') });
-const lecturerUpdateSchema = z.object({ fullName: fullName.optional(), nip: identifier('NIP').optional() })
+const lecturerUpdateSchema = z.object({
+  fullName: fullName.optional(),
+  nip: identifier('NIP').optional(),
+  gender: profileFields.gender,
+  email: profileFields.email,
+  phone: profileFields.phone,
+  ...titleFields,
+})
   .refine(atLeastOneField, 'Minimal satu data diubah.');
 const searchSchema = z.object({ q: z.string().max(100).optional() });
 const studentSearchSchema = searchSchema.extend({ studyProgramId: uuid.optional() });

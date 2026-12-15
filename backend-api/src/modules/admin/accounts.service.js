@@ -7,6 +7,7 @@ const { programFilter, resolveTargetProgram, deniedNotFound, isProgramAdmin, for
 const { assertStudentGroup } = require('./classGroups.service');
 const { syncStudentToGroupClasses, classesOfStudent, classesOfLecturer } = require('./classes.service');
 const { activePositionsOf } = require('./positions.service');
+const { applyProfileFields } = require('../profile/service');
 const { computeSemester, semesterStatus, classGroupName, getActivePeriod } = require('../../utils/semester');
 
 const IDENTIFIER_TAKEN = ['IDENTIFIER_TAKEN', 'NIM/NIP sudah dipakai akun lain.'];
@@ -23,7 +24,7 @@ function toProgram(row) {
 
 const STUDENT_SELECT = `
   SELECT u.id, u.identifier, u.is_active, u.must_change_password, s.full_name, s.cohort_year,
-         s.status, s.semester_adjustment, s.class_group_id,
+         s.status, s.semester_adjustment, s.class_group_id, s.gender, s.bio, s.email, s.phone,
          sp.id AS program_id, sp.code AS program_code, sp.name AS program_name, sp.max_semester,
          cg.section AS group_section, cg.cohort_year AS group_cohort
   FROM users u JOIN students s ON s.user_id = u.id
@@ -49,6 +50,10 @@ function toStudent(row, period) {
     semester,
     semesterStatus: row.max_semester ? semesterStatus(semester, row.max_semester) : null,
     isActive: row.is_active,
+    gender: row.gender,
+    bio: row.bio,
+    email: row.email,
+    phone: row.phone,
   };
 }
 
@@ -188,6 +193,7 @@ async function updateStudent(scope, id, body, ipAddress) {
       [id, body.fullName ?? null, body.studyProgramId ?? null, body.cohortYear ?? null, classGroupId,
         body.status ?? null, body.semesterAdjustment ?? null],
     );
+    await applyProfileFields(client, 'students', id, body, ['gender', 'email', 'phone']);
     if (classGroupId !== current.class_group_id) await syncStudentToGroupClasses(client, id, classGroupId);
     await adminAudit(client, {
       adminId, action: 'ADMIN_USER_UPDATED', entityType: 'user', entityId: id, ipAddress, metadata: changedFields(current, body, 'nim'),
@@ -198,13 +204,26 @@ async function updateStudent(scope, id, body, ipAddress) {
 
 const LECTURER_SELECT = `
   SELECT u.id, u.identifier, u.is_active, u.must_change_password, l.full_name,
+         l.gender, l.bio, l.email, l.phone, l.academic_title_prefix, l.academic_title_suffix,
          (SELECT COUNT(*) FROM class_lecturers cl JOIN classes c ON c.id = cl.class_id
             JOIN academic_periods ap ON ap.id = c.academic_period_id AND ap.is_active
           WHERE cl.lecturer_id = u.id) AS course_count
   FROM users u JOIN lecturers l ON l.user_id = u.id`;
 
 function toLecturer(row) {
-  return { id: row.id, name: row.full_name, nip: row.identifier, isActive: row.is_active, courseCount: Number(row.course_count) };
+  return {
+    id: row.id,
+    name: row.full_name,
+    nip: row.identifier,
+    isActive: row.is_active,
+    courseCount: Number(row.course_count),
+    gender: row.gender,
+    bio: row.bio,
+    email: row.email,
+    phone: row.phone,
+    academicTitlePrefix: row.academic_title_prefix,
+    academicTitleSuffix: row.academic_title_suffix,
+  };
 }
 
 async function listLecturers(q) {
@@ -245,6 +264,7 @@ async function updateLecturer({ adminId }, id, body, ipAddress) {
     if (body.fullName !== undefined) {
       await client.query('UPDATE lecturers SET full_name = $2 WHERE user_id = $1', [id, body.fullName]);
     }
+    await applyProfileFields(client, 'lecturers', id, body, ['gender', 'email', 'phone', 'academicTitlePrefix', 'academicTitleSuffix']);
     await adminAudit(client, {
       adminId, action: 'ADMIN_USER_UPDATED', entityType: 'user', entityId: id, ipAddress, metadata: changedFields(current, body, 'nip'),
     });

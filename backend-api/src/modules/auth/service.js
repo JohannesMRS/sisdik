@@ -52,6 +52,13 @@ function buildUser(user) {
     name,
     mustChangePassword: user.must_change_password,
   };
+  // Fase 4B: field profil diperluas hanya ada di /me (bukan di respons login).
+  if ('gender' in user) {
+    Object.assign(base, { gender: user.gender, bio: user.bio, email: user.email, phone: user.phone });
+    if (user.role === 'lecturer') {
+      Object.assign(base, { academicTitlePrefix: user.academic_title_prefix, academicTitleSuffix: user.academic_title_suffix });
+    }
+  }
   if (user.role === 'student') {
     return { ...base, nim: user.identifier, gpa: null, studyProgram: user.study_program ?? null };
   }
@@ -161,7 +168,10 @@ async function getProfile(userId, deviceId) {
   const result = await query(
     `SELECT u.id, u.identifier, u.role, u.must_change_password, u.photo_filename, u.photo_updated_at,
             s.full_name, sp.name AS study_program,
-            l.full_name AS lecturer_name, a.full_name AS admin_name, ${ADMIN_SCOPE_COLUMNS}
+            l.full_name AS lecturer_name, a.full_name AS admin_name, ${ADMIN_SCOPE_COLUMNS},
+            COALESCE(s.gender, l.gender, a.gender) AS gender, COALESCE(s.bio, l.bio, a.bio) AS bio,
+            COALESCE(s.email, l.email, a.email) AS email, COALESCE(s.phone, l.phone, a.phone) AS phone,
+            l.academic_title_prefix, l.academic_title_suffix
      FROM users u
      LEFT JOIN students s ON s.user_id = u.id
      LEFT JOIN study_programs sp ON sp.id = s.study_program_id
