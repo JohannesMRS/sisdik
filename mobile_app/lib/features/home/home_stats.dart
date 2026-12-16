@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/stat_tile.dart';
 import '../../core/widgets/tonal_icon.dart';
 
 /// Data satu ubin ringkasan beranda.
@@ -43,30 +42,25 @@ List<StatTileData> adminStats(Map summary) => [
   StatTileData(icon: Icons.menu_book_rounded, label: 'Mata kuliah', value: '${summary['courses'] ?? 0}', tone: Tone.gold),
 ];
 
-/// Ubin ringkasan dalam baris; `perRow` ubin per baris, tinggi seragam per baris.
-class StatTileGrid extends StatelessWidget {
+/// Ringkasan sebagai satu baris teks: "3.50 IPK · 84 SKS lulus · 2 Tugas aktif" (angka mono), tanpa ubin.
+class StatSummaryLine extends StatelessWidget {
   final List<StatTileData> items;
-  final int perRow;
-  const StatTileGrid({super.key, required this.items, this.perRow = 3});
+  const StatSummaryLine({super.key, required this.items});
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final rows = <Widget>[];
-    for (var start = 0; start < items.length; start += perRow) {
-      final chunk = items.skip(start).take(perRow).toList();
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: AppSpacing.s12));
-      rows.add(IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final (index, item) in chunk.indexed) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.s12),
-            Expanded(child: StatTile(icon: item.icon, label: item.label, value: item.value, tone: item.tone)),
-          ],
-          // Sisa kolom kosong agar lebar ubin tetap sama.
-          for (var i = chunk.length; i < perRow; i++) ...[const SizedBox(width: AppSpacing.s12), const Expanded(child: SizedBox())],
-        ]),
-      ));
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
+    return Wrap(spacing: AppSpacing.s12, runSpacing: AppSpacing.s4, children: [
+      for (final item in items)
+        Semantics(
+          label: '${item.label} ${item.value}',
+          excludeSemantics: true,
+          child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            Text(item.value, style: AppText.data.copyWith(fontWeight: FontWeight.w500)),
+            const SizedBox(width: AppSpacing.s4),
+            Text(item.label, style: AppText.caption),
+          ]),
+        ),
+    ]);
   }
 }

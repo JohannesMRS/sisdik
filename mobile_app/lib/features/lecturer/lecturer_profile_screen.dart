@@ -14,7 +14,6 @@ import '../profile/profile_widgets.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/key_value.dart';
 import '../../core/widgets/list_group.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/student_service.dart';
@@ -111,13 +110,15 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
           ? const EmptyState(title: 'Profil tidak tersedia.', description: '')
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s16, AppSpacing.gutter, AppSpacing.s32), children: [
                 ProfileHeader(
                   name: displayNameWithTitle(profile!['academicTitlePrefix'], profile!['name'], profile!['academicTitleSuffix']),
                   roleLabel: widget.roleLabel,
                 ),
-                const SizedBox(height: AppSpacing.s24),
-                KeyValue(label: widget.identifierLabel, value: (profile!['nip'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
+                const SizedBox(height: AppSpacing.s16),
+                ListGroup(children: [
+                  ProfileInfoRow(icon: Icons.badge_outlined, label: widget.identifierLabel, value: (profile!['nip'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
+                ]),
                 const SizedBox(height: AppSpacing.section),
                 ProfileAboutSection(
                   profile: profile!,

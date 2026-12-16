@@ -58,7 +58,8 @@ void main() {
   testWidgets('Home admin: ringkasan, aksi cepat, permintaan reset', (tester) async {
     await tester.pumpWidget(app(AdminHomeScreen(service: FakeAdminService(), profileService: FakeProfileService(), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Admin Akademik'), findsOneWidget);
+    // Beranda v3.1: sapaan memakai nama depan saja.
+    expect(find.textContaining(', Admin!'), findsOneWidget);
     expect(find.text('124'), findsOneWidget);
     expect(find.text('Mahasiswa'), findsOneWidget);
     expect(find.text('Tambah mahasiswa'), findsOneWidget);

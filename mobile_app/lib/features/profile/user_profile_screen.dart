@@ -1,11 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'profile_widgets.dart';
+import '../../core/widgets/tonal_icon.dart';
+import '../../core/widgets/list_group.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/error_state.dart';
-import '../../core/widgets/key_value.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/skeleton_box.dart';
@@ -63,28 +65,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final hasContact = p.containsKey('email') || p.containsKey('phone');
     final bio = p['bio']?.toString();
     return ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
-      Row(children: [
-        ProfileAvatar(name: p['fullName']?.toString(), size: 64),
-        const SizedBox(width: AppSpacing.s16),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: AppText.title),
-          Text([_roleLabels[p['role']] ?? '', ?program].join(' · '), style: AppText.caption),
-        ])),
-      ]),
-      const SizedBox(height: AppSpacing.s24),
-      Wrap(spacing: AppSpacing.s24, runSpacing: AppSpacing.s12, children: [
-        if (p['identifier'] != null) KeyValue(label: p['role'] == 'student' ? 'NIM' : 'NIP', value: p['identifier'].toString(), isData: true),
-        KeyValue(label: 'Jenis kelamin', value: genderLabel(p['gender'])),
-      ]),
+      // Kepala rata tengah, sama dengan Profil saya.
+      Center(child: ProfileAvatar(name: p['fullName']?.toString(), size: 96)),
       const SizedBox(height: AppSpacing.s12),
-      KeyValue(label: 'Bio', value: bio == null || bio.isEmpty ? '-' : bio),
+      Semantics(header: true, child: Text(name, style: AppText.title, textAlign: TextAlign.center)),
+      Text([_roleLabels[p['role']] ?? '', ?program].join(' · '), style: AppText.caption, textAlign: TextAlign.center),
       const SizedBox(height: AppSpacing.s24),
+      ListGroup(children: [
+        if (p['identifier'] != null)
+          ProfileInfoRow(icon: Icons.badge_outlined, label: p['role'] == 'student' ? 'NIM' : 'NIP', value: p['identifier'].toString(), isData: true),
+        ProfileInfoRow(icon: Icons.wc_rounded, label: 'Jenis kelamin', value: genderLabel(p['gender'])),
+        ProfileInfoRow(icon: Icons.notes_rounded, label: 'Bio', value: bio == null || bio.isEmpty ? '-' : bio),
+        if (hasContact) ...[
+          ProfileInfoRow(icon: Icons.mail_outline_rounded, label: 'Email', value: email ?? '-', tone: Tone.secondary),
+          ProfileInfoRow(icon: Icons.chat_outlined, label: 'WhatsApp', value: formatPhone(phone), isData: true, tone: Tone.success),
+        ],
+      ]),
+      const SizedBox(height: AppSpacing.s16),
       if (hasContact) ...[
-        Wrap(spacing: AppSpacing.s24, runSpacing: AppSpacing.s12, children: [
-          KeyValue(label: 'Email', value: email ?? '-'),
-          KeyValue(label: 'WhatsApp', value: formatPhone(phone), isData: true),
-        ]),
-        const SizedBox(height: AppSpacing.s16),
         if (email != null && email.isNotEmpty) ...[
           SecondaryButton(label: 'Kirim email', icon: Icons.mail_outline_rounded, onPressed: () => _open(Uri(scheme: 'mailto', path: email))),
           const SizedBox(height: AppSpacing.s8),

@@ -13,6 +13,7 @@ import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile_app/providers/auth_provider.dart';
 import 'package:mobile_app/features/profile/profile_widgets.dart';
+import 'package:mobile_app/core/widgets/profile_avatar.dart';
 
 Widget wrap(Widget child, {bool reduceMotion = false, double textScale = 1}) => MaterialApp(
   theme: AppTheme.light,
@@ -81,14 +82,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('GradientHeader: navy polos, teks putih, tanpa gradasi', (tester) async {
-    await tester.pumpWidget(wrap(const GradientHeader(greeting: 'Selamat pagi', name: 'Ahmad Fauzi', subtitle: 'TRPL')));
-    final box = tester.widget<DecoratedBox>(find.descendant(of: find.byType(GradientHeader), matching: find.byType(DecoratedBox)).first);
-    final decoration = box.decoration as BoxDecoration;
-    expect(decoration.color, AppColors.primary);
-    expect(decoration.gradient, isNull);
-    expect(tester.widget<Text>(find.text('Ahmad Fauzi')).style?.color, Colors.white);
-    expect(find.text('Selamat pagi'), findsOneWidget);
+  testWidgets('HomeHeader: satu baris sapaan, lonceng bertitik, tanpa latar navy', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(wrap(HomeHeader(greeting: 'Selamat malam, Budi!', hasNew: true, onBell: () => tapped = true)));
+    expect(find.text('Selamat malam, Budi!'), findsOneWidget);
+    expect(find.byTooltip('Pengumuman, ada yang baru'), findsOneWidget);
+    final navy = find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == AppColors.primary);
+    expect(navy, findsNothing);
+    await tester.tap(find.byTooltip('Pengumuman, ada yang baru'));
+    expect(tapped, isTrue);
+    await tester.pumpWidget(wrap(HomeHeader(greeting: 'Hai', hasNew: false, onBell: () {})));
+    expect(find.byTooltip('Pengumuman'), findsOneWidget);
+    expect(tester.getSize(find.byType(IconButton)).height, greaterThanOrEqualTo(48));
+  });
+
+  test('homeGreeting memakai nama depan; nama kosong tanpa koma', () {
+    final night = DateTime(2026, 1, 1, 21);
+    expect(firstName('Budi Mahasiswa'), 'Budi');
+    expect(firstName(null), '');
+    expect(firstName('   '), '');
+    expect(homeGreeting(night, 'Budi Mahasiswa'), 'Selamat malam, Budi!');
+    expect(homeGreeting(night, null), 'Selamat malam!');
   });
 
   test('greetingFor mengikuti jam lokal', () {
@@ -122,11 +136,28 @@ void main() {
     expect(find.byIcon(Icons.inbox_rounded), findsOneWidget);
   });
 
-  testWidgets('ProfileHeader berupa kartu berbayang dan tetap punya tombol "Ganti foto"', (tester) async {
-    await tester.pumpWidget(ChangeNotifierProvider(create: (_) => AuthProvider(), child: wrap(const ProfileHeader(name: 'Budi', roleLabel: 'Mahasiswa'))));
-    final card = tester.widget<DecoratedBox>(find.descendant(of: find.byType(ProfileHeader), matching: find.byType(DecoratedBox)).first);
-    expect((card.decoration as BoxDecoration).boxShadow, AppShadows.card);
+  testWidgets('ProfileHeader: avatar 96 di tengah, nama di bawahnya, "Ganti foto" tetap ada', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ChangeNotifierProvider(create: (_) => AuthProvider(), child: wrap(const ProfileHeader(name: 'Budi Mahasiswa', roleLabel: 'Mahasiswa'))));
+    final avatar = find.byType(ProfileAvatar);
+    expect(tester.widget<ProfileAvatar>(avatar).size, 96);
+    final name = find.text('Budi Mahasiswa');
+    expect(tester.getTopLeft(name).dy, greaterThan(tester.getBottomLeft(avatar).dy));
+    expect(tester.getCenter(name).dx, closeTo(tester.getCenter(avatar).dx, 1));
+    expect(tester.getCenter(avatar).dx, closeTo(200, 1));
     expect(find.text('Ganti foto'), findsOneWidget);
+  });
+
+  testWidgets('ProfileInfoRow: ikon tonal, label kecil di atas nilai', (tester) async {
+    await tester.pumpWidget(wrap(const ProfileInfoRow(icon: Icons.mail_outline_rounded, label: 'Email', value: 'budi@polmed.ac.id')));
+    expect(find.byIcon(Icons.mail_outline_rounded), findsOneWidget);
+    final label = find.text('Email');
+    final value = find.text('budi@polmed.ac.id');
+    expect(tester.getBottomLeft(label).dy, lessThanOrEqualTo(tester.getTopLeft(value).dy));
+    expect(tester.getTopLeft(label).dx, tester.getTopLeft(value).dx);
+    expect(find.ancestor(of: value, matching: find.byType(ListRow)), findsOneWidget);
   });
 
   testWidgets('ProfileMenuTile memakai TonalIcon sesuai tone; destructive menjadi danger', (tester) async {

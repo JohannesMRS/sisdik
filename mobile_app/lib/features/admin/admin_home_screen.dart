@@ -10,7 +10,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/status_text.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
-import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
@@ -18,6 +17,8 @@ import '../../services/admin_service.dart';
 import '../../services/student_service.dart';
 import '../../services/home_service.dart';
 import '../home/home_info_section.dart';
+import '../home/announcement_bell.dart';
+import '../../services/announcement_seen_store.dart';
 import 'admin_widgets.dart';
 
 /// Dashboard admin: sapaan, ringkasan jumlah data, dan aksi cepat.
@@ -26,12 +27,15 @@ class AdminHomeScreen extends StatefulWidget {
   final AdminService? service;
   final StudentService? profileService;
   final HomeService? homeService;
-  const AdminHomeScreen({super.key, this.service, this.profileService, this.homeService});
+  final AnnouncementSeenStore? seenStore;
+  const AdminHomeScreen({super.key, this.service, this.profileService, this.homeService, this.seenStore});
   @override
   State<AdminHomeScreen> createState() => _AdminHomeScreenState();
 }
 
-class _AdminHomeScreenState extends State<AdminHomeScreen> {
+class _AdminHomeScreenState extends State<AdminHomeScreen> with AnnouncementBell {
+  @override
+  late final AnnouncementSeenStore seenStore = widget.seenStore ?? AnnouncementSeenStore();
   late final service = widget.service ?? AdminService();
   // GET /me berlaku untuk semua peran; layanannya berada di StudentService.
   late final profileService = widget.profileService ?? StudentService();
@@ -77,9 +81,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Ringkasan jumlah data sebagai ubin 2 × 2.
-        StatTileGrid(perRow: 2, items: adminStats(summary)),
-        const SizedBox(height: AppSpacing.section),
         const SectionHeader(title: 'Aksi cepat'),
         ListGroup(
           children: [
@@ -104,25 +105,29 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user ?? const {};
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
-          children: [
-            GradientHeader(
-              greeting: '${greetingFor(DateTime.now())},',
-              name: user['name']?.toString() ?? '-',
-              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                _content(),
-                const SizedBox(height: AppSpacing.section),
-                HomeInfoSection(service: widget.homeService, refreshToken: refreshToken),
-              ]),
-            ),
-          ],
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+            children: [
+              HomeHeader(
+                greeting: homeGreeting(DateTime.now(), user['name']?.toString()),
+                hasNew: hasNewAnnouncements,
+                onBell: openAnnouncements,
+                avatar: headerAvatar(auth),
+                summary: loading || error != null ? null : StatSummaryLine(items: adminStats(summary)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _content(),
+                  const SizedBox(height: AppSpacing.s24),
+                  HomeInfoSection(service: widget.homeService, refreshToken: refreshToken, onAnnouncements: onAnnouncements),
+                ]),
+              ),
+            ],
+          ),
         ),
       ),
     );

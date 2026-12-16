@@ -8,7 +8,7 @@ import '../../core/widgets/tonal_icon.dart';
 import '../../providers/auth_provider.dart';
 import 'profile_photo_sheet.dart';
 
-/// Kepala Profil rata kiri: foto 80 (ketuk untuk mengganti) + nama + peran + tombol "Ganti foto".
+/// Kepala Profil rata tengah: foto 96 (ketuk untuk mengganti), nama, peran, lalu tombol "Ganti foto".
 class ProfileHeader extends StatelessWidget {
   final String? name;
   final String roleLabel;
@@ -18,12 +18,8 @@ class ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = context.watch<AuthProvider>().photoBytes;
-    // Kepala profil sebagai kartu putih berbayang lembut.
-    return DecoratedBox(
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg), boxShadow: AppShadows.card),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s16),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+    // Lebar penuh agar avatar dan nama selalu tepat di tengah layar.
+    return SizedBox(width: double.infinity, child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Semantics(
         button: true,
         label: 'Ganti foto profil',
@@ -33,27 +29,39 @@ class ProfileHeader extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => ProfilePhotoSheet.show(context),
-            child: ProfileAvatar(name: name, photo: photo, size: 80),
+            child: ProfileAvatar(name: name, photo: photo, size: 96),
           ),
         ),
       ),
-      const SizedBox(width: AppSpacing.s16),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name ?? '-', style: AppText.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 2),
-          Text(roleLabel, style: AppText.caption),
-          TextButton(
-            onPressed: () => ProfilePhotoSheet.show(context),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-            child: const Text('Ganti foto'),
-          ),
-        ]),
+      const SizedBox(height: AppSpacing.s12),
+      Semantics(
+        header: true,
+        child: Text(name ?? '-', style: AppText.title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
       ),
-    ]),
-      ),
-    );
+      const SizedBox(height: 2),
+      Text(roleLabel, style: AppText.caption, textAlign: TextAlign.center),
+      TextButton(onPressed: () => ProfilePhotoSheet.show(context), child: const Text('Ganti foto')),
+    ]));
   }
+}
+
+/// Satu baris informasi profil: ikon tonal, label kecil di atas nilai (rata kiri).
+class ProfileInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool isData;
+  final Tone tone;
+
+  const ProfileInfoRow({super.key, required this.icon, required this.label, required this.value, this.isData = false, this.tone = Tone.primary});
+
+  @override
+  Widget build(BuildContext context) => ListRow(
+    leading: Icon(icon),
+    leadingTone: tone,
+    title: Text(label, style: AppText.caption),
+    subtitle: Text(value, style: isData ? AppText.data : AppText.body),
+  );
 }
 
 /// Baris menu di dalam grup pengaturan: ikon tonal (warna per kategori), judul, keterangan, dan chevron/kontrol di kanan.

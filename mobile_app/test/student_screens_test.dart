@@ -99,7 +99,8 @@ void main() {
     final auth = AuthProvider()..user = Map<String, dynamic>.from(student);
     await tester.pumpWidget(app(HomeScreen(service: FakeStudentService(), homeService: NoHome()), auth));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Budi Mahasiswa'), findsOneWidget);
+    // Beranda v3.1: sapaan memakai nama depan saja.
+    expect(find.textContaining(', Budi!'), findsOneWidget);
     expect(find.text('2301001'), findsOneWidget);
     expect(find.text('Teknik Komputer'), findsOneWidget);
     expect(find.text('3.50'), findsOneWidget);

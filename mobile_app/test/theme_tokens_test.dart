@@ -40,8 +40,12 @@ void main() {
   });
 
   test('font, radius, gerak, dan tema', () {
-    expect(AppFonts.ui, 'PlusJakartaSans');
-    expect(AppFonts.display, 'PlusJakartaSans');
+    expect(AppFonts.ui, 'InstrumentSans');
+    expect(AppFonts.display, 'Satoshi');
+    expect(AppText.title.fontFamily, 'Satoshi');
+    expect(AppText.heading.fontFamily, 'Satoshi');
+    expect(AppText.body.fontFamily, 'InstrumentSans');
+    expect(AppText.button.fontFamily, 'InstrumentSans');
     expect(AppFonts.mono, 'AtkinsonMono');
     expect([AppRadius.sm, AppRadius.md, AppRadius.lg, AppRadius.xl], [8, 12, 16, 24]);
     expect(AppMotion.fast, const Duration(milliseconds: 150));

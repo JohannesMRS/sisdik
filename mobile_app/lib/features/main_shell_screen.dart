@@ -20,6 +20,17 @@ const adminNavDestinations = [
   NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profil'),
 ];
 
+/// Memberi layar di dalam shell cara berpindah tab (mis. avatar Beranda → Profil).
+class MainShellScope extends InheritedWidget {
+  final ValueChanged<int> selectTab;
+  const MainShellScope({super.key, required this.selectTab, required super.child});
+
+  static MainShellScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MainShellScope>();
+
+  @override
+  bool updateShouldNotify(MainShellScope oldWidget) => false;
+}
+
 class MainShellScreen extends StatefulWidget {
   // Dapat diganti saat pengujian (hanya dipakai tab admin).
   final AdminService? adminService;
@@ -58,7 +69,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     };
 
     return Scaffold(
-      body: pages[index],
+      body: MainShellScope(selectTab: (value) => setState(() => index = value), child: pages[index]),
       bottomNavigationBar: AppBottomNav(
         currentIndex: index,
         onTap: (value) => setState(() => index = value),

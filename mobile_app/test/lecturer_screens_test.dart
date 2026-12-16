@@ -121,7 +121,8 @@ void main() {
   testWidgets('Dashboard dosen: sapaan, NIP, jumlah MK diampu, dan tugas yang dibuat', (tester) async {
     await tester.pumpWidget(app(LecturerHomeScreen(service: FakeLecturerService(), profileService: FakeProfileService(), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Dosen Penguji'), findsOneWidget);
+    // Beranda v3.1: sapaan memakai nama depan saja.
+    expect(find.textContaining(', Dosen!'), findsOneWidget);
     expect(find.text('19800202'), findsOneWidget);
     expect(find.text('Kelas diampu'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
@@ -139,12 +140,15 @@ void main() {
     expect(find.text('soal-uts.pdf'), findsOneWidget);
   });
 
-  testWidgets('Kelas Saya menampilkan kelas, rombel, dan badge Koordinator', (tester) async {
+  testWidgets('Kelas Saya hanya menampilkan nama MK dan kode · rombel', (tester) async {
     await tester.pumpWidget(app(LecturerCoursesScreen(service: FakeLecturerService())));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('TRPL301 · Pemrograman Mobile'), findsOneWidget);
-    expect(find.text('TRPL 3A'), findsOneWidget);
-    expect(find.text('Koordinator'), findsOneWidget);
+    expect(find.text('Pemrograman Mobile'), findsOneWidget);
+    expect(find.text('TRPL301 · TRPL 3A'), findsOneWidget);
+    // Jadwal, SKS, jumlah mahasiswa, dan label Koordinator ada di Detail kelas, bukan di daftar.
+    expect(find.text('Koordinator'), findsNothing);
+    expect(find.textContaining('SKS'), findsNothing);
+    expect(find.textContaining('mahasiswa ·'), findsNothing);
     expect(find.text('Rombel perwalian'), findsNothing);
   });
 

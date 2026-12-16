@@ -12,7 +12,6 @@ import '../profile/profile_about_section.dart';
 import '../profile/profile_widgets.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/key_value.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
@@ -106,13 +105,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ? const EmptyState(title: 'Profil tidak tersedia.', description: '')
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s8, AppSpacing.gutter, AppSpacing.s32), children: [
+              child: ListView(padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s16, AppSpacing.gutter, AppSpacing.s32), children: [
                 ProfileHeader(name: profile!['name']?.toString(), roleLabel: 'Mahasiswa'),
-                const SizedBox(height: AppSpacing.s24),
-                KeyValueRow(flex: const [3, 4, 2], children: [
-                  KeyValue(label: 'NIM', value: (profile!['nim'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
-                  KeyValue(label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-'),
-                  KeyValue(label: 'IPK', value: formatGpa(profile!['gpa']), isData: true),
+                const SizedBox(height: AppSpacing.s16),
+                // Identitas akademik: satu grup, ikon + label di atas nilai.
+                ListGroup(children: [
+                  ProfileInfoRow(icon: Icons.badge_outlined, label: 'NIM', value: (profile!['nim'] ?? profile!['identifier'] ?? '-').toString(), isData: true),
+                  ProfileInfoRow(icon: Icons.account_balance_outlined, label: 'Program studi', value: profile!['studyProgram']?.toString() ?? '-', tone: Tone.secondary),
+                  ProfileInfoRow(icon: Icons.school_outlined, label: 'IPK', value: formatGpa(profile!['gpa']), isData: true, tone: Tone.gold),
                 ]),
                 const SizedBox(height: AppSpacing.section),
                 ProfileAboutSection(

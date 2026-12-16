@@ -12,12 +12,13 @@ import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/widgets/status_text.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/fade_slide_in.dart';
 import 'package:provider/provider.dart';
 import '../../services/lecturer_service.dart';
 import '../../services/home_service.dart';
 import '../home/home_info_section.dart';
+import '../home/announcement_bell.dart';
+import '../../services/announcement_seen_store.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/app_card.dart';
@@ -30,12 +31,15 @@ class LecturerHomeScreen extends StatefulWidget {
   final LecturerService? service;
   final StudentService? profileService;
   final HomeService? homeService;
-  const LecturerHomeScreen({super.key, this.service, this.profileService, this.homeService});
+  final AnnouncementSeenStore? seenStore;
+  const LecturerHomeScreen({super.key, this.service, this.profileService, this.homeService, this.seenStore});
   @override
   State<LecturerHomeScreen> createState() => _LecturerHomeScreenState();
 }
 
-class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
+class _LecturerHomeScreenState extends State<LecturerHomeScreen> with AnnouncementBell {
+  @override
+  late final AnnouncementSeenStore seenStore = widget.seenStore ?? AnnouncementSeenStore();
   late final service = widget.service ?? LecturerService();
   // GET /me berlaku untuk semua peran; layanannya kebetulan berada di StudentService.
   late final profileService = widget.profileService ?? StudentService();
@@ -109,48 +113,48 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
     final user = auth.user ?? const {};
     final isKaprodi = (user['positions'] as List? ?? []).any((p) => (p as Map)['position'] == 'kaprodi');
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
-          children: [
-            GradientHeader(
-              greeting: '${greetingFor(DateTime.now())},',
-              name: user['name']?.toString() ?? '-',
-              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
-              bottom: StatTileGrid(
-                perRow: 2,
-                items: lecturerStats(courseCount, loading || error != null ? null : assignments.length),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+            children: [
+              HomeHeader(
+                greeting: homeGreeting(DateTime.now(), user['name']?.toString()),
+                hasNew: hasNewAnnouncements,
+                onBell: openAnnouncements,
+                avatar: headerAvatar(auth),
+                summary: StatSummaryLine(items: lecturerStats(courseCount, loading || error != null ? null : assignments.length)),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // NIP 18 digit dalam kartu identitas.
-                AppCard(
-                  child: KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
-                ),
-                // Menu pengesahan hanya untuk dosen yang sedang menjabat Kaprodi.
-                if (isKaprodi) ...[
-                  const SizedBox(height: AppSpacing.s16),
-                  ListGroup(children: [
-                    ListRow(
-                      leading: const Icon(Icons.verified_rounded),
-                      leadingTone: Tone.success,
-                      title: const Text('Pengesahan Nilai'),
-                      subtitle: Text('Sahkan nilai akhir dan revisi prodi Anda', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
-                      onTap: () => context.push('/lecturer/grade-approvals'),
-                    ),
-                  ]),
-                ],
-                const SizedBox(height: AppSpacing.section),
-                HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
-                const SizedBox(height: AppSpacing.section),
-                const SectionHeader(title: 'Tugas yang Anda buat'),
-                _assignments(),
-              ]),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // NIP 18 digit dalam kartu identitas.
+                  AppCard(
+                    child: KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
+                  ),
+                  // Menu pengesahan hanya untuk dosen yang sedang menjabat Kaprodi.
+                  if (isKaprodi) ...[
+                    const SizedBox(height: AppSpacing.s16),
+                    ListGroup(children: [
+                      ListRow(
+                        leading: const Icon(Icons.verified_rounded),
+                        leadingTone: Tone.success,
+                        title: const Text('Pengesahan Nilai'),
+                        subtitle: Text('Sahkan nilai akhir dan revisi prodi Anda', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+                        onTap: () => context.push('/lecturer/grade-approvals'),
+                      ),
+                    ]),
+                  ],
+                  const SizedBox(height: AppSpacing.s24),
+                  HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken, onAnnouncements: onAnnouncements),
+                  const SizedBox(height: AppSpacing.s24),
+                  const SectionHeader(title: 'Tugas yang Anda buat'),
+                  _assignments(),
+                ]),
+              ),
+            ],
+          ),
         ),
       ),
     );

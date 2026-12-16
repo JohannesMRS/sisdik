@@ -16,7 +16,9 @@ class HomeInfoSection extends StatefulWidget {
   final HomeService? service;
   final bool showSchedule;
   final int refreshToken;
-  const HomeInfoSection({super.key, this.service, this.showSchedule = false, this.refreshToken = 0});
+  // Menerima daftar pengumuman setiap kali dimuat (untuk lonceng Beranda).
+  final ValueChanged<List<dynamic>>? onAnnouncements;
+  const HomeInfoSection({super.key, this.service, this.showSchedule = false, this.refreshToken = 0, this.onAnnouncements});
   @override
   State<HomeInfoSection> createState() => _HomeInfoSectionState();
 }
@@ -39,6 +41,7 @@ class _HomeInfoSectionState extends State<HomeInfoSection> {
     try {
       final loaded = await service.getHome();
       if (mounted) setState(() { data = loaded; failed = false; });
+      if (mounted) widget.onAnnouncements?.call(_list('announcements'));
     } on DioException catch (_) {
       if (mounted) setState(() => failed = true);
     }

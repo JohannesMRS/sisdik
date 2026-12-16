@@ -340,40 +340,38 @@ Status:
 | Tidak ada panggilan service baru | ✅ | Ubin beranda memakai data yang sudah dimuat (`studentStats`, `lecturerStats`, `adminStats`) |
 | Bayangan ringan | ✅ | Hanya dua tingkat `AppShadows`; tanpa blur atau gradasi |
 
-### 9.4 Daftar uji visual di HP
+### 9.4 Daftar uji visual di HP (v3.1)
 
 Siapkan:
 - Developer options › **Smallest width = 360**.
 - Pengaturan › Tampilan › **Ukuran font terbesar**.
-- Developer options › **Animator duration scale = Off** (animasi dimatikan).
+- Developer options › **Animator duration scale = Off**.
 
-Uji setiap butir dalam dua kondisi: normal, lalu dengan ketiga pengaturan di atas.
+Uji setiap butir dua kali: dengan pengaturan normal, lalu dengan ketiga pengaturan di atas.
 
-1. **Login:**
-   - Ilustrasi tampil, wordmark navy, form di kartu putih.
-   - Error login tampil merah dengan ikon.
-   - Tombol "Masuk dengan Wajah" tidak terpotong.
-2. **Mahasiswa, Beranda:**
-   - Header navy dengan salam sesuai jam dan avatar bercincin putih.
-   - Ubin IPK, SKS lulus, dan Tugas aktif sejajar tanpa terpotong.
-   - Kartu NIM/prodi tampil. Jadwal, pengumuman, dan agenda memakai ikon tonal.
-   - Tarik untuk muat ulang berjalan.
-3. **Mahasiswa, Kelas, Detail tugas, Transkrip:**
-   - Kartu berbayang dan ikon berkas biru.
-   - Kolom tanggal tugas mendesak berwarna emas.
-4. **Mahasiswa, Profil:**
-   - Kepala profil berupa kartu dan "Ganti foto" berfungsi.
-   - Menu Keamanan berikon emas, Transkrip biru, Keluar merah.
-5. **Dosen, Beranda:**
-   - Ubin Kelas diampu dan Tugas dibuat, kartu NIP utuh (18 digit).
-   - Untuk Kaprodi: menu Pengesahan Nilai berikon hijau.
-6. **Dosen, Detail kelas, Pengumpulan, Penilaian, Presensi:** tidak ada overflow, ikon nilai hijau, lampiran biru.
-7. **Admin, Beranda:**
-   - Ubin 2×2 dengan angka sesuai.
-   - Aksi cepat dan "Permintaan reset password" berikon emas.
-8. **Admin, Kelola:**
-   - Warna ikon per kategori sesuai DESIGN_SYSTEM §5.
-   - Admin prodi tidak melihat menu jurusan.
-9. **Admin, Peringatan Keamanan:** ikon emas, daftar terbaca.
-10. **Navigasi bawah:** indikator pill pada tab aktif, label selalu terlihat, bayangan di atas bar.
-11. **Bottom sheet** (foto profil): sudut atas membulat 24.
+1. **Font:** judul dan sapaan memakai Satoshi (geometris), teks isi dan tombol memakai Instrument Sans, NIM/IPK/jam memakai mono. Tidak ada teks yang terpotong.
+2. **Beranda (ketiga peran):**
+   - satu baris "Selamat …, {nama depan}!" tanpa kotak, lonceng, dan avatar di kanan;
+   - ringkasan satu baris di bawahnya;
+   - mengetuk avatar membuka tab Profil.
+3. **Lonceng:**
+   - admin membuat pengumuman baru, lalu Beranda mahasiswa ditarik untuk muat ulang: titik merah muncul;
+   - lonceng diketuk: Pengumuman terbuka;
+   - kembali ke Beranda: titik hilang;
+   - login dengan akun lain di HP yang sama: tandanya terpisah per akun.
+4. **Kelas Saya (dosen):**
+   - setiap baris hanya berisi nama MK dan `kode · rombel`, dengan tinggi seragam;
+   - nama MK panjang turun ke dua baris lalu "…";
+   - Detail kelas masih menampilkan jadwal dan pengampu.
+5. **Profil saya (mahasiswa, dosen, admin):**
+   - foto 96 di tengah, nama dan peran di bawahnya, lalu "Ganti foto";
+   - identitas dan "Tentang & kontak" berupa daftar ber-ikon dengan label di atas nilai.
+6. **Crop foto:**
+   - Ganti foto › galeri: layar "Sesuaikan foto" dengan bingkai lingkaran;
+   - foto bisa digeser, dicubit untuk diperbesar atau diperkecil, lalu disimpan: foto baru tampil;
+   - ulangi lalu tekan kembali (batal): foto tidak berubah dan tidak ada pesan error;
+   - ulangi lewat kamera.
+7. **Profil pengguna lain** (mis. dari daftar anggota kelas):
+   - kepala rata tengah dan info ber-ikon;
+   - tombol "Kirim email" dan "Chat WhatsApp" berfungsi bila kontak boleh dilihat.
+8. **Regresi v3:** menu Kelola admin bertone, login berupa kartu, navigasi bawah dengan pill, Peringatan Keamanan berikon emas.
