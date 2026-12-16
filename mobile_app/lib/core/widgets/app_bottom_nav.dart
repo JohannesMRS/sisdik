@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
 /// Tab bawaan mahasiswa dan dosen. Tab aktif: ikon terisi; tidak aktif: ikon outline.
 const defaultNavDestinations = [
@@ -9,7 +8,7 @@ const defaultNavDestinations = [
 ];
 
 /// Navigasi bawah tiga tab; admin memakai `destinations` sendiri (Home · Kelola · Profil).
-/// Gaya (tanpa indikator pil, warna aktif navy) berasal dari `navigationBarTheme`.
+/// Gaya (indikator pil navy muda, label selalu tampil) berasal dari `navigationBarTheme`.
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -24,7 +23,8 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.hairline))),
+    // Bayangan lembut ke atas menggantikan garis tepi (Soft UI).
+    decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0x0F0F172A), blurRadius: 12, offset: Offset(0, -2))]),
     child: NavigationBar(
       selectedIndex: currentIndex,
       onDestinationSelected: onTap,

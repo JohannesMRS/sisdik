@@ -13,26 +13,27 @@ Widget wrap(Widget child) => MaterialApp(
 );
 
 void main() {
-  test('token Design System v2 sesuai DESIGN_SYSTEM.md', () {
+  test('token Design System v3 sesuai DESIGN_SYSTEM.md', () {
     expect(AppColors.navy, const Color(0xFF1E3A5F));
-    expect(AppColors.paper, const Color(0xFFF6F5F1));
-    expect(AppColors.ink, const Color(0xFF1B1F24));
-    expect(AppColors.amber, const Color(0xFFB45309));
+    expect(AppColors.paper, const Color(0xFFF8FAFC));
+    expect(AppColors.ink, const Color(0xFF0F172A));
+    expect(AppColors.amber, const Color(0xFFA16207));
     expect(AppColors.success, const Color(0xFF15803D));
-    expect(AppColors.danger, const Color(0xFFB42318));
+    expect(AppColors.danger, const Color(0xFFB91C1C));
     expect(AppSpacing.s16, 16);
     expect(AppSpacing.gutter, 20);
-    expect(AppRadius.lg, 12);
+    expect(AppRadius.lg, 16);
     expect(AppText.display.fontSize, 28);
-    expect(AppText.display.fontFamily, 'CrimsonPro');
+    expect(AppText.display.fontFamily, 'PlusJakartaSans');
     expect(AppText.body.fontSize, 16);
-    expect(AppText.body.fontFamily, 'AtkinsonNext');
+    expect(AppText.body.fontFamily, 'PlusJakartaSans');
     expect(AppText.data.fontFamily, 'AtkinsonMono');
     expect(AppText.bodyMedium.fontWeight, FontWeight.w500);
     // Tema memetakan token ke ColorScheme (tanpa warna turunan fromSeed).
     final scheme = AppTheme.light.colorScheme;
     expect(scheme.primary, AppColors.navy);
-    expect(scheme.secondary, AppColors.amber);
+    expect(scheme.secondary, AppColors.secondary);
+    expect(scheme.tertiary, AppColors.amber);
     expect(scheme.error, AppColors.danger);
     expect(scheme.outline, AppColors.outline);
     expect(AppTheme.light.scaffoldBackgroundColor, AppColors.paper);

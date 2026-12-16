@@ -15,13 +15,14 @@ class SecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = destructive ? AppColors.danger : AppColors.ink;
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+      constraints: const BoxConstraints(minHeight: 52, minWidth: double.infinity),
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
           disabledForegroundColor: AppColors.inkDisabled,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+          backgroundColor: AppColors.surface,
           side: BorderSide(color: onPressed == null ? AppColors.hairline : (destructive ? AppColors.danger : AppColors.outline)),
         ),
         child: Row(

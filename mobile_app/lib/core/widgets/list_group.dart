@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'tonal_icon.dart';
 
-/// Satu permukaan untuk sekelompok baris sejenis, dipisah garis tipis (DESIGN_SYSTEM.md §6.3).
-/// Pengganti "satu kartu per item".
+/// Kartu untuk sekelompok baris sejenis (Soft UI: putih, radius 16, bayangan lembut, tanpa garis tepi),
+/// baris dipisah garis tipis.
 class ListGroup extends StatelessWidget {
   final List<Widget> children;
 
@@ -18,7 +19,7 @@ class ListGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: radius,
-        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -42,6 +43,9 @@ class ListGroup extends StatelessWidget {
 /// Baris di dalam [ListGroup]: tinggi minimum 56, umpan balik tekan berupa latar `surfaceSunken`.
 class ListRow extends StatelessWidget {
   final Widget? leading;
+
+  /// Warna wadah bila [leading] berupa [Icon] (otomatis dibungkus [TonalIcon]).
+  final Tone? leadingTone;
   final Widget title;
   final Widget? subtitle;
   final Widget? trailing;
@@ -56,13 +60,18 @@ class ListRow extends StatelessWidget {
     super.key,
     required this.title,
     this.leading,
+    this.leadingTone,
     this.subtitle,
     this.trailing,
     this.onTap,
     this.showChevron = true,
-    this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: 14),
+    this.padding = _defaultPadding,
     this.crossAxisAlignment = CrossAxisAlignment.center,
   });
+
+  static const _defaultPadding = EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: 14);
+
+  bool get tonal => leading is Icon && (leading as Icon).icon != null;
 
   @override
   Widget build(BuildContext context) {
@@ -72,17 +81,21 @@ class ListRow extends StatelessWidget {
             : null);
     return InkWell(
       onTap: onTap,
-      splashColor: Colors.transparent,
-      highlightColor: AppColors.surfaceSunken,
+      splashColor: AppColors.primarySoft,
+      highlightColor: AppColors.muted.withValues(alpha: 0.6),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: padding,
+          // Ikon tonal 40 + padding vertikal 8 = tinggi 56, sama dengan baris tanpa ikon.
+          padding: tonal && padding == _defaultPadding ? const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: 8) : padding,
           child: Row(
             crossAxisAlignment: crossAxisAlignment,
             children: [
               if (leading != null) ...[
-                IconTheme.merge(data: const IconThemeData(color: AppColors.inkMuted, size: 20), child: leading!),
+                if (tonal)
+                  TonalIcon(icon: (leading as Icon).icon!, tone: leadingTone ?? Tone.primary)
+                else
+                  IconTheme.merge(data: const IconThemeData(color: AppColors.inkMuted, size: 20), child: leading!),
                 const SizedBox(width: AppSpacing.s12),
               ],
               Expanded(
