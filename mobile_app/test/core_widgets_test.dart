@@ -24,9 +24,9 @@ void main() {
     expect(AppSpacing.gutter, 20);
     expect(AppRadius.lg, 16);
     expect(AppText.display.fontSize, 28);
-    expect(AppText.display.fontFamily, 'PlusJakartaSans');
+    expect(AppText.display.fontFamily, 'Satoshi');
     expect(AppText.body.fontSize, 16);
-    expect(AppText.body.fontFamily, 'PlusJakartaSans');
+    expect(AppText.body.fontFamily, 'InstrumentSans');
     expect(AppText.data.fontFamily, 'AtkinsonMono');
     expect(AppText.bodyMedium.fontWeight, FontWeight.w500);
     // Tema memetakan token ke ColorScheme (tanpa warna turunan fromSeed).

@@ -81,11 +81,11 @@ class AppRadius {
   static const double xl = 24;
 }
 
-/// Keluarga font yang di-bundle di assets/fonts (OFL).
+/// Keluarga font yang di-bundle di assets/fonts: Satoshi (judul, ITF FFL), Instrument Sans (isi, OFL), Atkinson Mono (data, OFL).
 class AppFonts {
   AppFonts._();
-  static const display = 'PlusJakartaSans';
-  static const ui = 'PlusJakartaSans';
+  static const display = 'Satoshi';
+  static const ui = 'InstrumentSans';
   static const mono = 'AtkinsonMono';
 }
 
@@ -96,7 +96,7 @@ class AppText {
   static const display = TextStyle(fontFamily: AppFonts.display, fontSize: 28, height: 34 / 28, fontWeight: FontWeight.w700, color: AppColors.ink);
   static const title = TextStyle(fontFamily: AppFonts.display, fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700, color: AppColors.ink);
 
-  static const heading = TextStyle(fontFamily: AppFonts.ui, fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w600, color: AppColors.ink);
+  static const heading = TextStyle(fontFamily: AppFonts.display, fontSize: 18, height: 24 / 18, fontWeight: FontWeight.w700, color: AppColors.ink);
   static const bodyStrong = TextStyle(fontFamily: AppFonts.ui, fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w600, color: AppColors.ink);
   static const body = TextStyle(fontFamily: AppFonts.ui, fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w400, color: AppColors.ink);
   static const label = TextStyle(fontFamily: AppFonts.ui, fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w500, color: AppColors.ink);
