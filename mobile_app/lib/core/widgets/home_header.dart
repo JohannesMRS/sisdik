@@ -10,47 +10,59 @@ String greetingFor(DateTime now) {
   return 'Selamat malam';
 }
 
-/// Kepala beranda: latar navy polos (tanpa gradasi; nama dipertahankan sesuai spec), sudut bawah 24, teks putih.
-class GradientHeader extends StatelessWidget {
-  final String greeting;
-  final String name;
-  final String? subtitle;
-  final Widget? trailing;
-  final Widget? bottom;
+/// Kata pertama dari nama lengkap, atau '' bila kosong.
+String firstName(String? name) {
+  final parts = (name ?? '').trim().split(RegExp(r'\s+'));
+  return parts.first;
+}
 
-  const GradientHeader({super.key, required this.greeting, required this.name, this.subtitle, this.trailing, this.bottom});
+/// "Selamat malam, Budi!" — tanpa nama menjadi "Selamat malam!".
+String homeGreeting(DateTime now, String? name) {
+  final first = firstName(name);
+  return first.isEmpty ? '${greetingFor(now)}!' : '${greetingFor(now)}, $first!';
+}
+
+/// Kepala Beranda satu baris di latar halaman: sapaan tebal, lonceng Pengumuman (titik bila ada yang baru), avatar.
+class HomeHeader extends StatelessWidget {
+  final String greeting;
+  final bool hasNew;
+  final VoidCallback onBell;
+  final Widget? avatar;
+  final Widget? summary;
+
+  const HomeHeader({super.key, required this.greeting, required this.hasNew, required this.onBell, this.avatar, this.summary});
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.xl)),
-    ),
-    child: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s16, AppSpacing.gutter, AppSpacing.s24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(greeting, style: AppText.label.copyWith(color: AppColors.primarySoft)),
-                const SizedBox(height: 2),
-                Semantics(
-                  header: true,
-                  child: Text(name, style: AppText.title.copyWith(color: Colors.white), maxLines: 2, overflow: TextOverflow.ellipsis),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s16, AppSpacing.s8, 0),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(greeting, style: AppText.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+        IconButton(
+          tooltip: hasNew ? 'Pengumuman, ada yang baru' : 'Pengumuman',
+          onPressed: onBell,
+          icon: Stack(clipBehavior: Clip.none, children: [
+            const Icon(Icons.notifications_none_rounded, size: AppIconSize.md, color: AppColors.ink),
+            if (hasNew)
+              Positioned(
+                right: 1,
+                top: 1,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(color: AppColors.danger, shape: BoxShape.circle, border: Border.all(color: AppColors.background, width: 1.5)),
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle!, style: AppText.caption.copyWith(color: AppColors.primarySoft)),
-                ],
-              ]),
-            ),
-            if (trailing != null) ...[const SizedBox(width: AppSpacing.s12), trailing!],
+              ),
           ]),
-          if (bottom != null) ...[const SizedBox(height: AppSpacing.s16), bottom!],
-        ]),
-      ),
-    ),
+        ),
+        if (avatar != null) ...[const SizedBox(width: AppSpacing.s4), avatar!, const SizedBox(width: AppSpacing.s8)],
+      ]),
+      if (summary != null) Padding(padding: const EdgeInsets.only(top: AppSpacing.s4, right: AppSpacing.s8), child: summary!),
+    ]),
   );
 }

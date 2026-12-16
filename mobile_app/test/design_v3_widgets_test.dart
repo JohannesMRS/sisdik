@@ -81,14 +81,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('GradientHeader: navy polos, teks putih, tanpa gradasi', (tester) async {
-    await tester.pumpWidget(wrap(const GradientHeader(greeting: 'Selamat pagi', name: 'Ahmad Fauzi', subtitle: 'TRPL')));
-    final box = tester.widget<DecoratedBox>(find.descendant(of: find.byType(GradientHeader), matching: find.byType(DecoratedBox)).first);
-    final decoration = box.decoration as BoxDecoration;
-    expect(decoration.color, AppColors.primary);
-    expect(decoration.gradient, isNull);
-    expect(tester.widget<Text>(find.text('Ahmad Fauzi')).style?.color, Colors.white);
-    expect(find.text('Selamat pagi'), findsOneWidget);
+  testWidgets('HomeHeader: satu baris sapaan, lonceng bertitik, tanpa latar navy', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(wrap(HomeHeader(greeting: 'Selamat malam, Budi!', hasNew: true, onBell: () => tapped = true)));
+    expect(find.text('Selamat malam, Budi!'), findsOneWidget);
+    expect(find.byTooltip('Pengumuman, ada yang baru'), findsOneWidget);
+    final navy = find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == AppColors.primary);
+    expect(navy, findsNothing);
+    await tester.tap(find.byTooltip('Pengumuman, ada yang baru'));
+    expect(tapped, isTrue);
+    await tester.pumpWidget(wrap(HomeHeader(greeting: 'Hai', hasNew: false, onBell: () {})));
+    expect(find.byTooltip('Pengumuman'), findsOneWidget);
+    expect(tester.getSize(find.byType(IconButton)).height, greaterThanOrEqualTo(48));
+  });
+
+  test('homeGreeting memakai nama depan; nama kosong tanpa koma', () {
+    final night = DateTime(2026, 1, 1, 21);
+    expect(firstName('Budi Mahasiswa'), 'Budi');
+    expect(firstName(null), '');
+    expect(firstName('   '), '');
+    expect(homeGreeting(night, 'Budi Mahasiswa'), 'Selamat malam, Budi!');
+    expect(homeGreeting(night, null), 'Selamat malam!');
   });
 
   test('greetingFor mengikuti jam lokal', () {

@@ -11,13 +11,14 @@ import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/widgets/section_header.dart';
-import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/fade_slide_in.dart';
 import '../../core/widgets/assignment_status.dart';
 import 'package:provider/provider.dart';
 import '../../services/student_service.dart';
 import '../../services/home_service.dart';
 import '../home/home_info_section.dart';
+import '../home/announcement_bell.dart';
+import '../../services/announcement_seen_store.dart';
 import '../../core/formatters.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/home_header.dart';
@@ -27,13 +28,16 @@ class HomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
   final StudentService? service;
   final HomeService? homeService;
-  const HomeScreen({super.key, this.service, this.homeService});
+  final AnnouncementSeenStore? seenStore;
+  const HomeScreen({super.key, this.service, this.homeService, this.seenStore});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with AnnouncementBell {
+  @override
+  late final AnnouncementSeenStore seenStore = widget.seenStore ?? AnnouncementSeenStore();
   late final service = widget.service ?? StudentService();
   bool loading = true;
   String? error;
@@ -86,36 +90,38 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user ?? const {};
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
-          children: [
-            // Kepala navy: salam, nama, avatar, dan ringkasan angka.
-            GradientHeader(
-              greeting: '${greetingFor(DateTime.now())},',
-              name: user['name']?.toString() ?? '-',
-              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
-              bottom: StatTileGrid(items: studentStats(user, loading ? const [] : assignments)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // Identitas akademik dalam satu kartu.
-                AppCard(
-                  child: KeyValueRow(flex: const [2, 3], children: [
-                    KeyValue(label: 'NIM', value: (user['nim'] ?? user['identifier'] ?? '-').toString(), isData: true),
-                    KeyValue(label: 'Program studi', value: user['studyProgram']?.toString() ?? '-'),
-                  ]),
-                ),
-                const SizedBox(height: AppSpacing.section),
-                HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
-                const SizedBox(height: AppSpacing.section),
-                const SectionHeader(title: 'Tugas terbaru'),
-                _assignments(),
-              ]),
-            ),
-          ],
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+            children: [
+              HomeHeader(
+                greeting: homeGreeting(DateTime.now(), user['name']?.toString()),
+                hasNew: hasNewAnnouncements,
+                onBell: openAnnouncements,
+                avatar: headerAvatar(auth),
+                summary: StatSummaryLine(items: studentStats(user, loading ? const [] : assignments)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // Identitas akademik dalam satu kartu.
+                  AppCard(
+                    child: KeyValueRow(flex: const [2, 3], children: [
+                      KeyValue(label: 'NIM', value: (user['nim'] ?? user['identifier'] ?? '-').toString(), isData: true),
+                      KeyValue(label: 'Program studi', value: user['studyProgram']?.toString() ?? '-'),
+                    ]),
+                  ),
+                  const SizedBox(height: AppSpacing.s24),
+                  HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken, onAnnouncements: onAnnouncements),
+                  const SizedBox(height: AppSpacing.s24),
+                  const SectionHeader(title: 'Tugas terbaru'),
+                  _assignments(),
+                ]),
+              ),
+            ],
+          ),
         ),
       ),
     );

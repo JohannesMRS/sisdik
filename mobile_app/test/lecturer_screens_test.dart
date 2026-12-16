@@ -121,7 +121,8 @@ void main() {
   testWidgets('Dashboard dosen: sapaan, NIP, jumlah MK diampu, dan tugas yang dibuat', (tester) async {
     await tester.pumpWidget(app(LecturerHomeScreen(service: FakeLecturerService(), profileService: FakeProfileService(), homeService: NoHome())));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Dosen Penguji'), findsOneWidget);
+    // Beranda v3.1: sapaan memakai nama depan saja.
+    expect(find.textContaining(', Dosen!'), findsOneWidget);
     expect(find.text('19800202'), findsOneWidget);
     expect(find.text('Kelas diampu'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
