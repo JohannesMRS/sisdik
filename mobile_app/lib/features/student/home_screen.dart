@@ -19,6 +19,9 @@ import '../../services/student_service.dart';
 import '../../services/home_service.dart';
 import '../home/home_info_section.dart';
 import '../../core/formatters.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/home_header.dart';
+import '../home/home_stats.dart';
 
 class HomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
@@ -83,37 +86,36 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user ?? const {};
     return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s32),
-            children: [
-              // Sapaan dan nama sebagai judul halaman; avatar kecil di kanan.
-              Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${greeting(DateTime.now())},', style: AppText.caption),
-                    Text(user['name']?.toString() ?? '-', style: AppText.display, maxLines: 1, overflow: TextOverflow.ellipsis),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+          children: [
+            // Kepala navy: salam, nama, avatar, dan ringkasan angka.
+            GradientHeader(
+              greeting: '${greetingFor(DateTime.now())},',
+              name: user['name']?.toString() ?? '-',
+              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
+              bottom: StatTileGrid(items: studentStats(user, loading ? const [] : assignments)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // Identitas akademik dalam satu kartu.
+                AppCard(
+                  child: KeyValueRow(flex: const [2, 3], children: [
+                    KeyValue(label: 'NIM', value: (user['nim'] ?? user['identifier'] ?? '-').toString(), isData: true),
+                    KeyValue(label: 'Program studi', value: user['studyProgram']?.toString() ?? '-'),
                   ]),
                 ),
-                const SizedBox(width: AppSpacing.s12),
-                ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 40),
+                const SizedBox(height: AppSpacing.section),
+                HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
+                const SizedBox(height: AppSpacing.section),
+                const SectionHeader(title: 'Tugas terbaru'),
+                _assignments(),
               ]),
-              const SizedBox(height: AppSpacing.s24),
-              // Identitas akademik sebagai satu baris data, tanpa kartu.
-              KeyValueRow(flex: const [3, 4, 2], children: [
-                KeyValue(label: 'NIM', value: (user['nim'] ?? user['identifier'] ?? '-').toString(), isData: true),
-                KeyValue(label: 'Program studi', value: user['studyProgram']?.toString() ?? '-'),
-                KeyValue(label: 'IPK', value: formatGpa(user['gpa']), isData: true),
-              ]),
-              const SizedBox(height: AppSpacing.section),
-              HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
-              const SizedBox(height: AppSpacing.section),
-              const SectionHeader(title: 'Tugas terbaru'),
-              _assignments(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
