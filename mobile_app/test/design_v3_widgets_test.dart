@@ -10,6 +10,9 @@ import 'package:mobile_app/core/widgets/skeleton_box.dart';
 import 'package:mobile_app/core/widgets/stat_tile.dart';
 import 'package:mobile_app/core/widgets/tonal_icon.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:provider/provider.dart';
+import 'package:mobile_app/providers/auth_provider.dart';
+import 'package:mobile_app/features/profile/profile_widgets.dart';
 
 Widget wrap(Widget child, {bool reduceMotion = false, double textScale = 1}) => MaterialApp(
   theme: AppTheme.light,
@@ -117,5 +120,22 @@ void main() {
     await tester.pumpWidget(wrap(const EmptyState(title: 'Kosong', description: 'Belum ada data.')));
     expect(tester.widget<TonalIcon>(find.byType(TonalIcon)).size, 64);
     expect(find.byIcon(Icons.inbox_rounded), findsOneWidget);
+  });
+
+  testWidgets('ProfileHeader berupa kartu berbayang dan tetap punya tombol "Ganti foto"', (tester) async {
+    await tester.pumpWidget(ChangeNotifierProvider(create: (_) => AuthProvider(), child: wrap(const ProfileHeader(name: 'Budi', roleLabel: 'Mahasiswa'))));
+    final card = tester.widget<DecoratedBox>(find.descendant(of: find.byType(ProfileHeader), matching: find.byType(DecoratedBox)).first);
+    expect((card.decoration as BoxDecoration).boxShadow, AppShadows.card);
+    expect(find.text('Ganti foto'), findsOneWidget);
+  });
+
+  testWidgets('ProfileMenuTile memakai TonalIcon sesuai tone; destructive menjadi danger', (tester) async {
+    await tester.pumpWidget(wrap(Column(children: [
+      ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', tone: Tone.gold, onTap: () {}),
+      ProfileMenuTile(icon: Icons.logout_rounded, title: 'Keluar', destructive: true, onTap: () {}),
+    ])));
+    final icons = tester.widgetList<TonalIcon>(find.byType(TonalIcon)).toList();
+    expect(icons.map((t) => t.tone), [Tone.gold, Tone.danger]);
+    expect(boxColor(tester, find.byType(TonalIcon).first), AppColors.goldSoft);
   });
 }

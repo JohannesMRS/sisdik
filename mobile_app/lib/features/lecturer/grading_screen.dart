@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/api_client.dart';
@@ -114,7 +115,8 @@ class _GradingScreenState extends State<GradingScreen> {
           ListGroup(children: [
             ListRow(
               onTap: () => _openFile(submission!['id'].toString()),
-              leading: const Icon(Icons.insert_drive_file_outlined, color: AppColors.inkMuted),
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              leadingTone: Tone.secondary,
               title: Text(file['filename']?.toString() ?? '', overflow: TextOverflow.ellipsis),
               subtitle: Text(formatFileSize(file['sizeBytes']), style: AppText.dataCaption),
               trailing: const Icon(Icons.download_rounded, color: AppColors.inkMuted, size: 20, semanticLabel: 'Buka file'),

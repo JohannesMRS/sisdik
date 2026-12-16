@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
@@ -129,8 +130,8 @@ class _LecturerProfileScreenState extends State<LecturerProfileScreen> {
                 const SectionHeader(title: 'Keamanan'),
                 // Satu grup: password, biometric, dan wajah.
                 ListGroup(children: [
-                  ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
-                  ProfileMenuTile(icon: Icons.history_rounded, title: 'Aktivitas akun', subtitle: 'Login dan aktivitas 90 hari terakhir', onTap: () => context.push('/activity')),
+                  ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', tone: Tone.gold, subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
+                  ProfileMenuTile(icon: Icons.history_rounded, title: 'Aktivitas akun', tone: Tone.gold, subtitle: 'Login dan aktivitas 90 hari terakhir', onTap: () => context.push('/activity')),
                   ProfileMenuTile(
                     icon: Icons.fingerprint_rounded,
                     title: 'Biometric',

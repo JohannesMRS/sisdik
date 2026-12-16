@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
@@ -127,6 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ProfileMenuTile(
                     icon: Icons.school_outlined,
                     title: 'Transkrip',
+                    tone: Tone.secondary,
                     subtitle: '${profile!['totalCredits'] ?? 0} SKS lulus · nilai per semester',
                     onTap: () => context.push('/transcript'),
                   ),
@@ -135,8 +137,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SectionHeader(title: 'Keamanan'),
                 // Satu grup: password, biometric, dan wajah.
                 ListGroup(children: [
-                  ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
-                  ProfileMenuTile(icon: Icons.history_rounded, title: 'Aktivitas akun', subtitle: 'Login dan aktivitas 90 hari terakhir', onTap: () => context.push('/activity')),
+                  ProfileMenuTile(icon: Icons.lock_reset_rounded, title: 'Ganti Password', tone: Tone.gold, subtitle: 'Perbarui password akun Anda', onTap: () => context.push('/change-password')),
+                  ProfileMenuTile(icon: Icons.history_rounded, title: 'Aktivitas akun', tone: Tone.gold, subtitle: 'Login dan aktivitas 90 hari terakhir', onTap: () => context.push('/activity')),
                   ProfileMenuTile(
                     icon: Icons.fingerprint_rounded,
                     title: 'Biometric',

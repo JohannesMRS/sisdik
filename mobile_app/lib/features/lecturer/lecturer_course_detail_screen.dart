@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
@@ -160,7 +161,8 @@ class _LecturerClassDetailScreenState extends State<LecturerClassDetailScreen> {
                 const SectionHeader(title: 'Nilai akhir'),
                 ListGroup(children: [
                   ListRow(
-                    leading: const Icon(Icons.grading_rounded, color: AppColors.navy),
+                    leading: const Icon(Icons.grading_rounded),
+                    leadingTone: Tone.success,
                     title: const Text('Nilai Akhir'),
                     subtitle: Text('Isi nilai, kunci & ajukan ke Kaprodi', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
                     onTap: () => context.push('/lecturer/classes/${widget.classId}/final-grades'),
