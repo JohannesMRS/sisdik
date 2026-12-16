@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_app/core/widgets/tonal_icon.dart';
+import 'package:mobile_app/core/widgets/list_group.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/admin/admin_manage_screen.dart';
@@ -78,6 +80,16 @@ void main() {
     expect(find.text('Admin Prodi'), findsOneWidget);
     expect(find.text('Jabatan Dosen'), findsOneWidget);
     expect(find.text('Periode Akademik'), findsOneWidget);
+  });
+
+  testWidgets('menu Kelola memakai ikon tonal per kategori', (tester) async {
+    await tester.pumpWidget(app(authAs('department'), AdminManageScreen(service: ScopeFakeService())));
+    await tester.pumpAndSettle();
+    Tone toneOf(String label) => tester.widget<TonalIcon>(find.descendant(
+      of: find.ancestor(of: find.text(label), matching: find.byType(ListRow)).first, matching: find.byType(TonalIcon))).tone;
+    expect(toneOf('Mahasiswa'), Tone.primary);
+    expect(toneOf('Peringatan Keamanan'), Tone.gold);
+    expect(toneOf('Pengumuman'), Tone.success);
   });
 
   testWidgets('form mahasiswa admin prodi: tanpa IPK & pemilih prodi, mengirim angkatan', (tester) async {

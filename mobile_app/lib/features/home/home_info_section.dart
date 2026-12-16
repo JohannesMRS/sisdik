@@ -5,6 +5,7 @@ import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_group.dart';
 import '../../core/widgets/section_header.dart';
+import '../../core/widgets/tonal_icon.dart';
 import '../../services/home_service.dart';
 import '../announcements/announcement_tile.dart';
 
@@ -65,7 +66,8 @@ class _HomeInfoSectionState extends State<HomeInfoSection> {
             ListGroup(children: [
               for (final item in schedule)
                 ListRow(
-                  leading: const Icon(Icons.schedule_rounded, color: AppColors.navy),
+                  leading: const Icon(Icons.schedule_rounded),
+                  leadingTone: Tone.secondary,
                   title: Text('${item['startTime']}–${item['endTime']} · ${item['courseCode']} · ${item['room']}',
                     style: AppText.bodyMedium.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                   subtitle: Text('${item['courseName']} · ${item['classLabel']}', style: AppText.caption),
@@ -95,7 +97,8 @@ class _HomeInfoSectionState extends State<HomeInfoSection> {
           ListGroup(children: [
             for (final item in events)
               ListRow(
-                leading: Icon(eventKindIcon(item['kind']?.toString()), color: AppColors.inkMuted),
+                leading: Icon(eventKindIcon(item['kind']?.toString())),
+                leadingTone: Tone.gold,
                 title: Text(item['title']?.toString() ?? '-'),
                 subtitle: Text('${eventKindLabels[item['kind']] ?? 'Agenda'} · ${formatDateRange(item['startsOn'], item['endsOn'])}', style: AppText.caption),
               ),

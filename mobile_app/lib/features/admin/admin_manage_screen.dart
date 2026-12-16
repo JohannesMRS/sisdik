@@ -7,6 +7,7 @@ import '../../core/widgets/list_group.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/skeleton_box.dart';
 import '../../services/admin_service.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'admin_widgets.dart';
 
 /// Tab Kelola: menu data akademik beserta jumlahnya. Menu khusus jurusan disembunyikan untuk admin prodi.
@@ -38,8 +39,9 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
     if (mounted) await _load();
   }
 
-  Widget _tile(IconData icon, String label, String count, String location) => ListRow(
+  Widget _tile(IconData icon, String label, String count, String location, [Tone tone = Tone.primary]) => ListRow(
     leading: Icon(icon),
+    leadingTone: tone,
     title: Text(label, style: AppText.bodyMedium),
     // Jumlah (mono) di kanan, lalu chevron.
     trailing: Row(
@@ -82,9 +84,9 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
                     if (isDepartment)
                       _tile(Icons.account_balance_outlined, 'Prodi', '${summary['studyPrograms'] ?? 0} prodi', '/admin/study-programs'),
                     _tile(Icons.menu_book_outlined, 'Mata Kuliah', '${summary['courses'] ?? 0} MK', '/admin/courses'),
-                    _tile(Icons.history_edu_outlined, 'Import Nilai Lama', '', '/admin/grade-imports'),
-                    _tile(Icons.campaign_outlined, 'Pengumuman', '', '/announcements'),
-                    _tile(Icons.gpp_maybe_outlined, 'Peringatan Keamanan', '', '/admin/security-alerts'),
+                    _tile(Icons.history_edu_outlined, 'Import Nilai Lama', '', '/admin/grade-imports', Tone.success),
+                    _tile(Icons.campaign_outlined, 'Pengumuman', '', '/announcements', Tone.success),
+                    _tile(Icons.gpp_maybe_outlined, 'Peringatan Keamanan', '', '/admin/security-alerts', Tone.gold),
                   ],
                 ),
                 if (isDepartment) ...[
@@ -92,8 +94,8 @@ class _AdminManageScreenState extends State<AdminManageScreen> {
                   ListGroup(
                     children: [
                       _tile(Icons.event_note_outlined, 'Periode Akademik', '', '/admin/periods'),
-                      _tile(Icons.admin_panel_settings_outlined, 'Admin Prodi', '', '/admin/admins'),
-                      _tile(Icons.workspace_premium_outlined, 'Jabatan Dosen', '', '/admin/positions'),
+                      _tile(Icons.admin_panel_settings_outlined, 'Admin Prodi', '', '/admin/admins', Tone.secondary),
+                      _tile(Icons.workspace_premium_outlined, 'Jabatan Dosen', '', '/admin/positions', Tone.secondary),
                       _tile(Icons.calendar_month_outlined, 'Kalender Akademik', '', '/admin/calendar'),
                     ],
                   ),

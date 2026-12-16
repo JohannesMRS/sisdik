@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
-import '../../core/formatters.dart';
+import '../../core/widgets/home_header.dart';
+import '../../core/widgets/tonal_icon.dart';
+import '../home/home_stats.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/status_text.dart';
 import '../../core/widgets/list_group.dart';
-import '../../core/widgets/key_value.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../core/widgets/section_header.dart';
@@ -76,23 +77,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Ringkasan sebagai angka besar tipografis 2 × 2, tanpa ikon dan kartu.
-        KeyValueRow(
-          children: [
-            KeyValue(label: 'Mahasiswa', value: '${summary['students'] ?? 0}', large: true),
-            KeyValue(label: 'Dosen', value: '${summary['lecturers'] ?? 0}', large: true),
-          ],
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.s16),
-          child: Divider(),
-        ),
-        KeyValueRow(
-          children: [
-            KeyValue(label: 'Prodi', value: '${summary['studyPrograms'] ?? 0}', large: true),
-            KeyValue(label: 'Mata kuliah', value: '${summary['courses'] ?? 0}', large: true),
-          ],
-        ),
+        // Ringkasan jumlah data sebagai ubin 2 × 2.
+        StatTileGrid(perRow: 2, items: adminStats(summary)),
         const SizedBox(height: AppSpacing.section),
         const SectionHeader(title: 'Aksi cepat'),
         ListGroup(
@@ -101,6 +87,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             AdminMenuCard(icon: Icons.person_add_outlined, title: 'Tambah dosen', onTap: () => _open('/admin/lecturers/new')),
             ListRow(
               leading: const Icon(Icons.lock_reset_rounded),
+              leadingTone: Tone.gold,
               title: Text('Permintaan reset password', style: AppText.bodyMedium),
               // Ada yang menunggu: teks amber berikon; kosong: teks sekunder biasa.
               subtitle: pending == 0 ? const Text('Tidak ada yang menunggu') : StatusText(text: '$pending menunggu', icon: Icons.schedule_rounded, color: AppColors.amber),
@@ -117,33 +104,25 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user ?? const {};
     return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s32),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('${greeting(DateTime.now())},', style: AppText.caption),
-                        Text(user['name']?.toString() ?? '-', style: AppText.display, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
-                  ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 40),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s24),
-              _content(),
-              const SizedBox(height: AppSpacing.section),
-              HomeInfoSection(service: widget.homeService, refreshToken: refreshToken),
-            ],
-          ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+          children: [
+            GradientHeader(
+              greeting: '${greetingFor(DateTime.now())},',
+              name: user['name']?.toString() ?? '-',
+              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                _content(),
+                const SizedBox(height: AppSpacing.section),
+                HomeInfoSection(service: widget.homeService, refreshToken: refreshToken),
+              ]),
+            ),
+          ],
         ),
       ),
     );

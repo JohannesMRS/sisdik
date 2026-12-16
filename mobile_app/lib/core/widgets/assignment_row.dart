@@ -55,8 +55,14 @@ class AssignmentRow extends StatelessWidget {
       leading: Semantics(
         label: deadlineLabel,
         excludeSemantics: true,
-        child: SizedBox(
-          width: 48,
+        // Kolom tanggal di wadah tonal: emas muda bila mendesak, navy muda selain itu.
+        child: Container(
+          width: 52,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+          decoration: BoxDecoration(
+            color: urgent ? AppColors.goldSoft : AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
           child: Column(
             children: [
               Text(

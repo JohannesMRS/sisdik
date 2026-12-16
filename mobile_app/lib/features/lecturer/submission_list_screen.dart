@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -90,7 +91,8 @@ class _LecturerSubmissionListScreenState extends State<LecturerSubmissionListScr
                   ListGroup(children: [
                     ListRow(
                       onTap: _openAttachment,
-                      leading: const Icon(Icons.attach_file_rounded, color: AppColors.inkMuted),
+                      leading: const Icon(Icons.attach_file_rounded),
+                      leadingTone: Tone.secondary,
                       title: Text(data!['assignment']['attachment']['filename']?.toString() ?? ''),
                       subtitle: const Text('Lampiran soal'),
                       trailing: const Icon(Icons.download_rounded, color: AppColors.inkMuted, size: 20, semanticLabel: 'Unduh lampiran'),

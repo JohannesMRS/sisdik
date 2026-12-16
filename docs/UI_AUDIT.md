@@ -1,4 +1,4 @@
-# SISDIK — Audit UI terhadap Design System v2
+# SISDIK — Audit UI (Design System v2, audit v3 di §9)
 
 Dasar: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) + checklist skill `ui-ux-pro-max` (Accessibility, Touch, Style, Typography & Color, Forms, Navigation).
 Cakupan: seluruh `mobile_app/lib/core/widgets/`, `lib/core/theme/`, dan 36 file layar di `lib/features/`.
@@ -298,3 +298,82 @@ Hal-hal ini mengubah teks, posisi, atau jumlah tombol, sehingga di luar kontrak 
 4. **Atur Mata Kuliah**: jadikan tombol Simpan menempel di bawah layar?
 5. **Judul campur bahasa**: tab "Home/Courses/Profile" vs AppBar "Mata Kuliah/Profil", sementara `ui-screens.md` menulis `Courses`/`Profile`. Teks tidak diubah di redesign ini; perlu keputusan terpisah.
 6. **Admin Home vs Kelola**: keduanya menampilkan empat angka yang sama. Pertahankan, atau Home cukup menampilkan aksi cepat + permintaan reset?
+
+---
+
+## 9. Audit v3: Soft UI Evolution (2026-12-16)
+
+Dasar: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) v3 dan checklist `ui-ux-pro-max` §1–§3 serta Pre-Delivery App UI. Kontrak §0 tetap berlaku: tidak ada teks, `Key`, rute, service, atau logika `State` yang berubah.
+
+Status:
+- ✅ terbukti oleh test atau kode.
+- 📱 perlu diuji di HP (daftar §9.4).
+
+### 9.1 Aksesibilitas (§1)
+
+| Butir | Status | Bukti |
+|---|---|---|
+| Kontras teks ≥ 4.5:1, non-teks ≥ 3:1 | ✅ | `theme_tokens_test` (semua pasangan di DESIGN_SYSTEM §2) |
+| Warna bukan satu-satunya penanda | ✅ | Status tugas, presensi, dan reset tetap ikon + teks (`AssignmentStatus`, `StatusText`) |
+| Ikon dekoratif disembunyikan | ✅ | `TonalIcon` dibungkus `ExcludeSemantics` (`design_v3_widgets_test`) |
+| Label pembaca layar ubin ringkasan | ✅ | `StatTile` → "label nilai" (`design_v3_widgets_test`) |
+| Urutan heading | ✅ | Nama di `GradientHeader` bertanda `header` |
+| Skala font sistem | ✅ / 📱 | Grid 3 ubin di 360 dp dengan teks 1.3× tanpa overflow (`home_design_test`, `design_v3_widgets_test`); font terbesar di HP |
+| Reduced motion | ✅ / 📱 | `FadeSlideIn` tanpa animasi, shimmer diam (`design_v3_widgets_test`, `core_widgets_test`) |
+
+### 9.2 Sentuhan dan interaksi (§2)
+
+| Butir | Status | Bukti |
+|---|---|---|
+| Target ≥ 48 dp | ✅ | `ListRow` tinggi ≥ 56 (juga dengan ikon tonal), tombol 52 (`design_v3_widgets_test`, `core_widgets_test`) |
+| Umpan balik tekan | ✅ | Ripple `primarySoft` di `ListRow`, `AppCard`, `StatTile` |
+| Loading di tombol | ✅ | `PrimaryButton` tetap menampilkan spinner dan nonaktif |
+| Jarak antartarget ≥ 8 | ✅ | Jarak antarubin 12, antarbaris dipisah `Divider` |
+| Area aman | ✅ / 📱 | `GradientHeader` memakai `SafeArea(bottom: false)` |
+
+### 9.3 Performa (§3)
+
+| Butir | Status | Bukti |
+|---|---|---|
+| Font lokal, tanpa unduhan saat runtime | ✅ | `assets/fonts` (4 berkas statis + OFL) |
+| Skeleton saat memuat | ✅ | `SkeletonCard` di beranda dan daftar |
+| Tidak ada panggilan service baru | ✅ | Ubin beranda memakai data yang sudah dimuat (`studentStats`, `lecturerStats`, `adminStats`) |
+| Bayangan ringan | ✅ | Hanya dua tingkat `AppShadows`; tanpa blur atau gradasi |
+
+### 9.4 Daftar uji visual di HP
+
+Siapkan:
+- Developer options › **Smallest width = 360**.
+- Pengaturan › Tampilan › **Ukuran font terbesar**.
+- Developer options › **Animator duration scale = Off** (animasi dimatikan).
+
+Uji setiap butir dalam dua kondisi: normal, lalu dengan ketiga pengaturan di atas.
+
+1. **Login:**
+   - Ilustrasi tampil, wordmark navy, form di kartu putih.
+   - Error login tampil merah dengan ikon.
+   - Tombol "Masuk dengan Wajah" tidak terpotong.
+2. **Mahasiswa, Beranda:**
+   - Header navy dengan salam sesuai jam dan avatar bercincin putih.
+   - Ubin IPK, SKS lulus, dan Tugas aktif sejajar tanpa terpotong.
+   - Kartu NIM/prodi tampil. Jadwal, pengumuman, dan agenda memakai ikon tonal.
+   - Tarik untuk muat ulang berjalan.
+3. **Mahasiswa, Kelas, Detail tugas, Transkrip:**
+   - Kartu berbayang dan ikon berkas biru.
+   - Kolom tanggal tugas mendesak berwarna emas.
+4. **Mahasiswa, Profil:**
+   - Kepala profil berupa kartu dan "Ganti foto" berfungsi.
+   - Menu Keamanan berikon emas, Transkrip biru, Keluar merah.
+5. **Dosen, Beranda:**
+   - Ubin Kelas diampu dan Tugas dibuat, kartu NIP utuh (18 digit).
+   - Untuk Kaprodi: menu Pengesahan Nilai berikon hijau.
+6. **Dosen, Detail kelas, Pengumpulan, Penilaian, Presensi:** tidak ada overflow, ikon nilai hijau, lampiran biru.
+7. **Admin, Beranda:**
+   - Ubin 2×2 dengan angka sesuai.
+   - Aksi cepat dan "Permintaan reset password" berikon emas.
+8. **Admin, Kelola:**
+   - Warna ikon per kategori sesuai DESIGN_SYSTEM §5.
+   - Admin prodi tidak melihat menu jurusan.
+9. **Admin, Peringatan Keamanan:** ikon emas, daftar terbaca.
+10. **Navigasi bawah:** indikator pill pada tab aktif, label selalu terlihat, bayangan di atas bar.
+11. **Bottom sheet** (foto profil): sudut atas membulat 24.

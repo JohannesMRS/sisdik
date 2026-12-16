@@ -20,6 +20,10 @@ import '../../services/home_service.dart';
 import '../home/home_info_section.dart';
 import '../../services/student_service.dart';
 import '../../core/formatters.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/home_header.dart';
+import '../../core/widgets/tonal_icon.dart';
+import '../home/home_stats.dart';
 
 class LecturerHomeScreen extends StatefulWidget {
   // Dapat diganti saat pengujian.
@@ -103,46 +107,50 @@ class _LecturerHomeScreenState extends State<LecturerHomeScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user ?? const {};
+    final isKaprodi = (user['positions'] as List? ?? []).any((p) => (p as Map)['position'] == 'kaprodi');
     return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, AppSpacing.s32),
-            children: [
-              Row(children: [
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${greeting(DateTime.now())},', style: AppText.caption),
-                  Text(user['name']?.toString() ?? '-', style: AppText.display, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ])),
-                const SizedBox(width: AppSpacing.s12),
-                ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 40),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+          children: [
+            GradientHeader(
+              greeting: '${greetingFor(DateTime.now())},',
+              name: user['name']?.toString() ?? '-',
+              trailing: ProfileAvatar(name: user['name']?.toString(), photo: auth.photoBytes, size: 48),
+              bottom: StatTileGrid(
+                perRow: 2,
+                items: lecturerStats(courseCount, loading || error != null ? null : assignments.length),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.gutter, AppSpacing.s24, AppSpacing.gutter, 0),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                // NIP 18 digit dalam kartu identitas.
+                AppCard(
+                  child: KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
+                ),
+                // Menu pengesahan hanya untuk dosen yang sedang menjabat Kaprodi.
+                if (isKaprodi) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  ListGroup(children: [
+                    ListRow(
+                      leading: const Icon(Icons.verified_rounded),
+                      leadingTone: Tone.success,
+                      title: const Text('Pengesahan Nilai'),
+                      subtitle: Text('Sahkan nilai akhir dan revisi prodi Anda', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+                      onTap: () => context.push('/lecturer/grade-approvals'),
+                    ),
+                  ]),
+                ],
+                const SizedBox(height: AppSpacing.section),
+                HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
+                const SizedBox(height: AppSpacing.section),
+                const SectionHeader(title: 'Tugas yang Anda buat'),
+                _assignments(),
               ]),
-              const SizedBox(height: AppSpacing.s24),
-              // NIP 18 digit butuh kolom lebih lebar agar tidak terpotong.
-              KeyValueRow(flex: const [3, 2], children: [
-                KeyValue(label: 'NIP', value: (user['nip'] ?? user['identifier'] ?? '-').toString(), isData: true),
-                KeyValue(label: 'Kelas diampu', value: courseCount?.toString() ?? '-', isData: true),
-              ]),
-              // Menu pengesahan hanya untuk dosen yang sedang menjabat Kaprodi.
-              if ((user['positions'] as List? ?? []).any((p) => (p as Map)['position'] == 'kaprodi')) ...[
-                const SizedBox(height: AppSpacing.s24),
-                ListGroup(children: [
-                  ListRow(
-                    leading: const Icon(Icons.verified_outlined, color: AppColors.navy),
-                    title: const Text('Pengesahan Nilai'),
-                    subtitle: Text('Sahkan nilai akhir dan revisi prodi Anda', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
-                    onTap: () => context.push('/lecturer/grade-approvals'),
-                  ),
-                ]),
-              ],
-              const SizedBox(height: AppSpacing.section),
-              HomeInfoSection(service: widget.homeService, showSchedule: true, refreshToken: refreshToken),
-              const SizedBox(height: AppSpacing.section),
-              const SectionHeader(title: 'Tugas yang Anda buat'),
-              _assignments(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

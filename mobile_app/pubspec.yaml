@@ -76,20 +76,16 @@ flutter:
     - assets/fonts/
 
   fonts:
-    # Design System v2 (docs/DESIGN_SYSTEM.md §4). Instance statis dari google/fonts (OFL).
-    - family: CrimsonPro
+    # Design System v3 (docs/DESIGN_SYSTEM.md). Instance statis resmi tokotype/PlusJakartaSans (OFL).
+    - family: PlusJakartaSans
       fonts:
-        - asset: assets/fonts/CrimsonPro-SemiBold.ttf
-          weight: 600
-    - family: AtkinsonNext
-      fonts:
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Medium.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
     - family: AtkinsonMono
       fonts:

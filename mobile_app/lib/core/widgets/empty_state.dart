@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'tonal_icon.dart';
 
-/// Keadaan kosong: ikon outline polos tanpa lingkaran berwarna (DESIGN_SYSTEM.md §6.12).
+/// Keadaan kosong: ikon tonal besar, judul, dan deskripsi di tengah.
 class EmptyState extends StatelessWidget {
   final String title;
   final String description;
@@ -18,8 +19,8 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ExcludeSemantics(child: Icon(icon, size: 32, color: AppColors.inkMuted)),
-            const SizedBox(height: AppSpacing.s12),
+            TonalIcon(icon: icon, size: 64),
+            const SizedBox(height: AppSpacing.s16),
             Text(title, textAlign: TextAlign.center, style: AppText.bodyStrong),
             if (description.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s4),

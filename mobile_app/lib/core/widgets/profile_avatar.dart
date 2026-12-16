@@ -13,7 +13,17 @@ class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({super.key, required this.name, this.photo, this.size = 40});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DecoratedBox(
+    // Cincin putih + bayangan lembut agar avatar terangkat dari latar (Soft UI).
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: size >= 56 ? 3 : 2),
+      boxShadow: AppShadows.card,
+    ),
+    child: _image(),
+  );
+
+  Widget _image() {
     final fallback = Container(
       width: size,
       height: size,

@@ -31,7 +31,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
         duration: AppMotion.fast,
         curve: Curves.easeOut,
         child: SizedBox(
-          height: 48,
+          height: 52,
           width: double.infinity,
           child: ElevatedButton(
             onPressed: widget.loading ? null : widget.onPressed,

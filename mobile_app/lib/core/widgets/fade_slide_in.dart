@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+/// Tunda masuk item daftar ke-[index]: 40 ms per item, maksimal 8 item (sebagai pecahan `AppMotion.pageEnter`).
+double staggerDelay(int index) => (index.clamp(0, 8) * 40) / AppMotion.pageEnter.inMilliseconds;
+
 /// Muncul halus: fade + naik 8 px. `delay` (0–1) menunda dalam durasi total agar bisa bertahap.
 /// Bila pengguna meminta gerak dikurangi, anak langsung tampil tanpa animasi.
 class FadeSlideIn extends StatelessWidget {

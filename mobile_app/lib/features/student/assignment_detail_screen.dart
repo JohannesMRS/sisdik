@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../core/api_client.dart';
@@ -120,7 +121,8 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
         const SizedBox(height: AppSpacing.s12),
         ListGroup(children: [
           ListRow(
-            leading: const Icon(Icons.insert_drive_file_outlined, color: AppColors.inkMuted),
+            leading: const Icon(Icons.insert_drive_file_outlined),
+            leadingTone: Tone.secondary,
             title: Text(fileInfo['filename']?.toString() ?? '', overflow: TextOverflow.ellipsis),
             subtitle: Text(formatFileSize(fileInfo['sizeBytes']), style: AppText.dataCaption),
           ),
@@ -202,7 +204,8 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
               const SizedBox(height: AppSpacing.s16),
               ListGroup(children: [
                 ListRow(
-                  leading: const Icon(Icons.attach_file_rounded, color: AppColors.inkMuted),
+                  leading: const Icon(Icons.attach_file_rounded),
+                  leadingTone: Tone.secondary,
                   title: Text(assignment!['attachment']['filename']?.toString() ?? '', overflow: TextOverflow.ellipsis),
                   subtitle: Text(formatFileSize(assignment!['attachment']['sizeBytes']), style: AppText.dataCaption),
                 ),

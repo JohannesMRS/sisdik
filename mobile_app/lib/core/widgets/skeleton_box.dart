@@ -27,7 +27,7 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-/// Placeholder berbentuk baris list (kolom kiri + tiga baris teks), di dalam permukaan bergaris tipis.
+/// Placeholder berbentuk baris list (kolom kiri + tiga baris teks) di dalam kartu.
 class SkeletonCard extends StatelessWidget {
   const SkeletonCard({super.key});
 
@@ -37,7 +37,7 @@ class SkeletonCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      border: Border.all(color: AppColors.hairline),
+      boxShadow: AppShadows.card,
     ),
     child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SkeletonBox(width: 40, height: 48),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Blok tunggal: radius 12, garis netral tipis, tanpa bayangan (DESIGN_SYSTEM.md §6.3).
+/// Blok tunggal: kartu putih radius 16 dengan bayangan lembut (Soft UI).
 /// Untuk daftar item sejenis pakai `ListGroup`, bukan satu AppCard per item.
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -18,7 +18,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
         borderRadius: radius,
-        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
       ),
       child: Material(
         color: Colors.transparent,
@@ -26,8 +26,8 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          splashColor: Colors.transparent,
-          highlightColor: AppColors.surfaceSunken,
+          splashColor: AppColors.primarySoft,
+          highlightColor: AppColors.muted.withValues(alpha: 0.6),
           child: Padding(padding: padding, child: child),
         ),
       ),
