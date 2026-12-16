@@ -6,7 +6,9 @@ import '../../core/theme/app_theme.dart';
 import '../../core/validators.dart';
 import '../../core/widgets/app_bottom_sheet.dart';
 import '../../core/widgets/app_text_field.dart';
-import '../../core/widgets/key_value.dart';
+import '../../core/widgets/list_group.dart';
+import '../../core/widgets/tonal_icon.dart';
+import 'profile_widgets.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/section_header.dart';
 import '../../services/profile_service.dart';
@@ -36,14 +38,13 @@ class ProfileAboutSection extends StatelessWidget {
     final bio = profile['bio']?.toString();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionHeader(title: 'Tentang & kontak', actionLabel: 'Ubah', onAction: () => _edit(context)),
-      Wrap(spacing: AppSpacing.s24, runSpacing: AppSpacing.s12, children: [
-        if (profile['role'] == 'lecturer') KeyValue(label: 'Gelar', value: _title.isEmpty ? '-' : _title),
-        KeyValue(label: 'Jenis kelamin', value: genderLabel(profile['gender'])),
-        KeyValue(label: 'Email', value: (profile['email'] ?? '-').toString()),
-        KeyValue(label: 'WhatsApp', value: formatPhone(profile['phone']), isData: true),
+      ListGroup(children: [
+        if (profile['role'] == 'lecturer') ProfileInfoRow(icon: Icons.workspace_premium_outlined, label: 'Gelar', value: _title.isEmpty ? '-' : _title),
+        ProfileInfoRow(icon: Icons.wc_rounded, label: 'Jenis kelamin', value: genderLabel(profile['gender'])),
+        ProfileInfoRow(icon: Icons.mail_outline_rounded, label: 'Email', value: (profile['email'] ?? '-').toString(), tone: Tone.secondary),
+        ProfileInfoRow(icon: Icons.chat_outlined, label: 'WhatsApp', value: formatPhone(profile['phone']), isData: true, tone: Tone.success),
+        ProfileInfoRow(icon: Icons.notes_rounded, label: 'Bio', value: bio == null || bio.isEmpty ? '-' : bio),
       ]),
-      const SizedBox(height: AppSpacing.s12),
-      KeyValue(label: 'Bio', value: bio == null || bio.isEmpty ? '-' : bio),
       const SizedBox(height: AppSpacing.s8),
       Text('Gelar dan jenis kelamin diubah oleh admin.', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
     ]);
