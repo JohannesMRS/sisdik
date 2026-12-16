@@ -127,8 +127,8 @@ class _LoginScreenState extends State<LoginScreen> {
               FadeSlideIn(
                 child: Column(
                   children: [
-                    // Wordmark serif: identitas tanpa warna merek berlebihan.
-                    Text('SISDIK', textAlign: TextAlign.center, style: AppText.display.copyWith(letterSpacing: 0.5)),
+                    // Wordmark: identitas dengan warna primer.
+                    Text('SISDIK', textAlign: TextAlign.center, style: AppText.display.copyWith(letterSpacing: 0.5, color: AppColors.primary)),
                     const SizedBox(height: AppSpacing.s4),
                     Text('Sistem Informasi Akademik', textAlign: TextAlign.center, style: AppText.caption),
                   ],
@@ -137,7 +137,12 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: AppSpacing.s32),
               FadeSlideIn(
                 delay: 0.25,
-                child: Column(
+                // Form masuk dalam kartu putih berbayang lembut di atas latar.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.xl), boxShadow: AppShadows.raised),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s20),
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('Masuk ke akun Anda', style: AppText.heading),
@@ -193,6 +198,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => context.push('/face?mode=login&identifier=${Uri.encodeComponent(identifierController.text.trim())}'),
                       ),
                   ],
+                ),
+                  ),
                 ),
               ),
             ],

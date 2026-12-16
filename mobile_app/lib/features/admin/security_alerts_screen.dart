@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../core/widgets/tonal_icon.dart';
 import '../../core/api_client.dart';
 import '../../core/formatters.dart';
 import '../../core/theme/app_theme.dart';
@@ -48,7 +49,8 @@ class _SecurityAlertsScreenState extends State<SecurityAlertsScreen> {
     final first = formatDateTime(parseDeadline(item['firstAt']));
     final last = formatDateTime(parseDeadline(item['lastAt']));
     return ListRow(
-      leading: Icon(user == null ? Icons.public_rounded : Icons.gpp_maybe_outlined, color: AppColors.amber),
+      leading: Icon(user == null ? Icons.public_rounded : Icons.gpp_maybe_outlined),
+      leadingTone: Tone.gold,
       title: Text(item['label']?.toString() ?? '', style: AppText.bodyMedium),
       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(who),
