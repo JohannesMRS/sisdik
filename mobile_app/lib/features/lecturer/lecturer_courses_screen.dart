@@ -4,13 +4,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_group.dart';
+import '../../core/widgets/tonal_icon.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton_box.dart';
-import '../../core/widgets/status_text.dart';
 import '../../services/lecturer_service.dart';
-import '../../core/formatters.dart';
 
 /// "Kelas Saya": kelas yang diampu dosen (MK × rombel × periode) dan rombel perwaliannya.
 class LecturerCoursesScreen extends StatefulWidget {
@@ -42,26 +41,23 @@ class _LecturerCoursesScreenState extends State<LecturerCoursesScreen> {
     finally { if (mounted) setState(() => loading = false); }
   }
 
+  /// Baris kelas ringkas: nama MK, lalu kode · rombel (riwayat menambah label periode). Detail ada di layar kelas.
   Widget _classRow(Map<String, dynamic> item) {
     final course = Map<String, dynamic>.from(item['course'] as Map? ?? {});
     final period = Map<String, dynamic>.from(item['period'] as Map? ?? {});
-    final schedules = List<dynamic>.from(item['schedules'] as List? ?? []);
+    final meta = [
+      course['code'],
+      item['classGroupName'],
+      if (period['isActive'] != true) period['label'],
+    ].where((part) => part != null && part.toString().isNotEmpty).join(' · ');
     return ListRow(
-      crossAxisAlignment: CrossAxisAlignment.start,
       onTap: () async {
         await context.push('/lecturer/classes/${item['id']}');
         if (mounted) await _load();
       },
-      title: Text('${course['code'] ?? ''} · ${course['name'] ?? ''}'),
-      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(item['classGroupName']?.toString() ?? '', style: AppText.bodyMedium),
-        Text('${course['credits']} SKS · ${item['memberCount'] ?? 0} mahasiswa${period['isActive'] == true ? '' : ' · ${period['label'] ?? ''}'}', style: AppText.dataCaption),
-        for (final scheduleItem in schedules) Text(formatSchedule(Map<String, dynamic>.from(scheduleItem))),
-        if (item['isCoordinator'] == true) ...[
-          const SizedBox(height: AppSpacing.s4),
-          const StatusText(text: 'Koordinator', icon: Icons.star_rounded, color: AppColors.navy),
-        ],
-      ]),
+      leading: const Icon(Icons.class_rounded),
+      title: Text(course['name']?.toString() ?? '-', style: AppText.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(meta, style: AppText.dataCaption),
     );
   }
 
@@ -96,7 +92,8 @@ class _LecturerCoursesScreenState extends State<LecturerCoursesScreen> {
                           final students = List<dynamic>.from(item['students'] as List? ?? []);
                           return ListRow(
                             onTap: () => context.push('/lecturer/advisees', extra: item),
-                            leading: const Icon(Icons.groups_2_outlined, color: AppColors.inkMuted),
+                            leading: const Icon(Icons.groups_2_outlined),
+                            leadingTone: Tone.secondary,
                             title: Text(group['name']?.toString() ?? ''),
                             subtitle: Text('${students.length} mahasiswa', style: AppText.dataCaption),
                           );
